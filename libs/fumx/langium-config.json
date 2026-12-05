@@ -1,0 +1,12 @@
+{
+  "projectName": "Fumx",
+  "languages": [
+    {
+      "id": "fumx",
+      "grammar": "src/features/read-song/model/fumx.langium",
+      "fileExtensions": [".fumx"]
+    }
+  ],
+  "out": "generated/langium",
+  "importExtension": ".ts"
+}
