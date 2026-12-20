@@ -18,5 +18,8 @@ export const fumx = defineTool({
 export const defineRule = <Given extends Rule>(rule: Given): Given =>
   linter.defineRule({ ...rule, meta: { ...rule.meta, readsOtherFiles: true } });
 
-/** @hime5 fumx.fumx.plugins */
-export const { definePlugin, nativePlugin } = linter;
+/** @hime5 fumx.fumx.define-plugin */
+export const definePlugin: typeof linter.definePlugin = (plugin) => linter.definePlugin(plugin);
+
+/** @hime5 fumx.fumx.native-plugin */
+export const nativePlugin: typeof linter.nativePlugin = (plugin) => linter.nativePlugin(plugin);

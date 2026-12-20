@@ -6,7 +6,8 @@ import { MEASURE, MEASURES } from "./measures.ts";
 import type { From } from "./problem.ts";
 import { fits, scalar } from "./types.ts";
 import type { Scalar, Type } from "./types.ts";
-import { boolValue, numberValue, sameValue } from "./values.ts";
+import { sameValue } from "./value-text.ts";
+import { boolValue, numberValue } from "./values.ts";
 import type { Value } from "./values.ts";
 
 /** @hime5 fumx.operators.cents */

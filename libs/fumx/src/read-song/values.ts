@@ -1,15 +1,11 @@
-import { Array as Arr, Match, Option, Predicate, pipe } from "effect";
-import { Note } from "tonal";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 
-import { fractionOf, ticksOf } from "#/ticks.ts";
+import { ticksOf } from "#/ticks.ts";
 import { decibelsOf, hertzOf, millisecondsOf, percentOf, pitchOf, semitonesOf } from "#/units.ts";
 import type { Literal } from "#generated/langium/ast.ts";
 
 import type { MEASURES } from "./measures.ts";
 import type { From } from "./problem.ts";
-
-/** @hime5 fumx.values.no-cents */
-const NONE = 0;
 
 export type Measure = (typeof MEASURES)[number];
 
@@ -95,40 +91,3 @@ export const literalValue: From<Literal, Option.Option<Value>> = (literal) => {
     Arr.findFirst((reader) => readWith(literal)(reader)),
   );
 };
-
-export const pitchText: From<Extract<Value, { readonly kind: "pitch" }>, string> = (pitch) => {
-  const name = Note.fromMidi(pitch.midi);
-  if (pitch.cents === NONE) {
-    return name;
-  }
-  if (pitch.cents > NONE) {
-    return `${name}+${String(pitch.cents)}c`;
-  }
-  return `${name}${String(pitch.cents)}c`;
-};
-
-export const describe: From<Value, string> = (value) =>
-  Match.value(value).pipe(
-    Match.discriminatorsExhaustive("kind")({
-      pitch: (pitch) => pitchText(pitch),
-      duration: (duration) => fractionOf(duration.ticks),
-      list: (list) =>
-        `[${pipe(
-          list.items,
-          Arr.map((item) => describe(item)),
-          Arr.join(", "),
-        )}]`,
-      none: () => "なし",
-      number: (number) => String(number.value),
-      decibels: (amount) => `${String(amount.value)}dB`,
-      percent: (amount) => `${String(amount.value)}%`,
-      hertz: (amount) => `${String(amount.value)}Hz`,
-      time: (amount) => `${String(amount.value)}ms`,
-      semitones: (amount) => `${String(amount.value)}st`,
-      string: (text) => `"${text.value}"`,
-      bool: (truth) => String(truth.value),
-    }),
-  );
-
-export const sameValue: From<Value, From<Value, boolean>> = (left) => (right) =>
-  describe(left) === describe(right);

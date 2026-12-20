@@ -99,7 +99,6 @@
     "string-width": "catalog:",
     "ts-content-mapper": "catalog:",
     "tsrs": "catalog:stack",
-    "verovio": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:stack"
   },

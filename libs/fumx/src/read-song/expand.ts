@@ -18,7 +18,7 @@ import type {
 } from "#generated/langium/ast.ts";
 
 import type { From } from "./problem.ts";
-import { pitchText } from "./values.ts";
+import { pitchText } from "./value-text.ts";
 import type { Value } from "./values.ts";
 
 /** @hime5 fumx.expand.failure */

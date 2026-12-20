@@ -37,7 +37,7 @@ export interface SongInput {
   readonly path: string;
   readonly text: string;
   readonly source: SongSource;
-  readonly rules: readonly Active[];
+  readonly rules: readonly ActiveRule<Rule | NativeRule>[];
 }
 
 const NativeSongSchema = Schema.encodeEffect(SongSchema);
