@@ -6,7 +6,7 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import manifest from "#package.json" with { type: "json" };
 
-import { genreFileOf } from "./build-style-table/write-genre-tables.ts";
+import { genreFileOf } from "./build-style-table/index.ts";
 import {
   BACH_TABLE,
   DEFAULT_LIMITS,
