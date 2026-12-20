@@ -1,3 +1,4 @@
+import { toolFailed } from "@r_masseater/vpa";
 import { Array as Arr, Console, Effect, FileSystem, Path, Schema, pipe } from "effect";
 import { Argument, Command } from "effect/cli";
 
@@ -52,7 +53,7 @@ export const reportCommand = Command.make(
       }
       const encoded = yield* encodeReport(analyze(source.song));
       return yield* Console.log(encoded);
-    }),
+    }).pipe(Effect.mapError(toolFailed("fumx"))),
 ).pipe(
   Command.withDescription(
     "Prints, as JSON, the keys, chords and repeated bars read from the notes of a .fumx song",

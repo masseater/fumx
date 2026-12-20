@@ -2,6 +2,7 @@ import { defineTool } from "@r_masseater/vpa";
 
 import manifest from "#package.json" with { type: "json" };
 
+import { withOwnCommands } from "./cli.ts";
 import { linter } from "./linter.ts";
 import type { Rule } from "./types.ts";
 
@@ -12,6 +13,7 @@ export const fumx = defineTool({
   module: import.meta.url,
   settings: linter.settings,
   check: linter.check,
+  cli: withOwnCommands,
 });
 
 export const defineRule = <Given extends Rule>(rule: Given): Given =>

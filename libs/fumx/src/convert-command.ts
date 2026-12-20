@@ -1,3 +1,4 @@
+import { toolFailed } from "@r_masseater/vpa";
 import { Console, Effect, FileSystem, Option, Path, Schema, String as Str } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
@@ -92,6 +93,7 @@ export const convertCommand = Command.make(
           }),
       ),
       Effect.asVoid,
+      Effect.mapError(toolFailed("fumx")),
     ),
 ).pipe(
   Command.withDescription(

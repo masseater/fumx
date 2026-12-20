@@ -12,9 +12,9 @@ catalogMode: prefer
 catalog:
   publint: 0.3.25
   string-width: 9.0.0
-  "@r_masseater/msch": 0.193.2
-  "@r_masseater/vpa": 0.1.0
-  "@r_masseater/vpa-lintframe": 0.1.0
+  "@r_masseater/msch": 0.195.2
+  "@r_masseater/vpa": 0.2.0
+  "@r_masseater/vpa-lintframe": 0.2.0
   ableton-als: 0.5.1
   fast-xml-parser: 5.12.1
   langium: 4.5.0
@@ -90,3 +90,6 @@ minimumReleaseAgeExclude:
   - "@oxc-project/*"
   - "@tsrs/*"
   - "@vitest/*"
+
+cargo:
+  enabled: true

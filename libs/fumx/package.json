@@ -110,7 +110,7 @@
     "string-width": "catalog:",
     "ts-content-mapper": ">=0.1.1",
     "vite": "*",
-    "vite-plus": "^1.8.0"
+    "vite-plus": "^1.10.0"
   },
   "peerDependenciesMeta": {
     "ts-content-mapper": {

@@ -1,3 +1,4 @@
+import { toolFailed } from "@r_masseater/vpa";
 import { Effect, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 import { inject } from "langium";
@@ -47,7 +48,7 @@ export const languageServerCommand = Command.make(
     if (!stdio) {
       return Effect.fail(
         MissingTransport.make({ message: "start it with --stdio, the way an editor does" }),
-      );
+      ).pipe(Effect.mapError(toolFailed("fumx")));
     }
     return Effect.sync(startServer).pipe(Effect.andThen(Effect.never));
   },
