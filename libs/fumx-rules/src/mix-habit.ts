@@ -1,11 +1,10 @@
+import { MIXER_PARAMETERS } from "@r_masseater/fumx";
 import { Match, Schema } from "effect";
 
-import { MIXER_PARAMETERS } from "#/index.ts";
-
-/** @hime5 fumx.mix-habit.track-schema */
+/** @hime5 fumx-rules.mix-habit.track-schema */
 const Track = Schema.String;
 
-/** @hime5 fumx.mix-habit.move-schema */
+/** @hime5 fumx-rules.mix-habit.move-schema */
 export const MoveSchema = Schema.Struct({
   type: Schema.Literal("move"),
   track: Track,
@@ -14,21 +13,21 @@ export const MoveSchema = Schema.Struct({
   edge: Schema.Literals(["before", "after"]),
 });
 
-/** @hime5 fumx.mix-habit.level-schema */
+/** @hime5 fumx-rules.mix-habit.level-schema */
 export const LevelSchema = Schema.Struct({
   type: Schema.Literal("level"),
   track: Track,
   decibels: Schema.Finite,
 });
 
-/** @hime5 fumx.mix-habit.pan-schema */
+/** @hime5 fumx-rules.mix-habit.pan-schema */
 export const PanSchema = Schema.Struct({
   type: Schema.Literal("pan"),
   track: Track,
   pan: Schema.Finite,
 });
 
-/** @hime5 fumx.mix-habit.send-schema */
+/** @hime5 fumx-rules.mix-habit.send-schema */
 export const SendSchema = Schema.Struct({
   type: Schema.Literal("send"),
   track: Track,
@@ -36,17 +35,17 @@ export const SendSchema = Schema.Struct({
   amount: Schema.Finite,
 });
 
-/** @hime5 fumx.mix-habit.mix-habit-schema */
+/** @hime5 fumx-rules.mix-habit.mix-habit-schema */
 export const MixHabitSchema = Schema.Union([MoveSchema, LevelSchema, PanSchema, SendSchema]);
 
 export type MixHabit = typeof MixHabitSchema.Type;
 
-/** @hime5 fumx.mix-habit.percent */
+/** @hime5 fumx-rules.mix-habit.percent */
 const PERCENT = 100;
 
 const percentOf = (share: number): string => `${String(Math.round(share * PERCENT))}%`;
 
-/** @hime5 fumx.mix-habit.arrows */
+/** @hime5 fumx-rules.mix-habit.arrows */
 const ARROWS = { up: "↑", down: "↓" } as const;
 
 export const mixKeyOf: (habit: MixHabit) => string = Match.type<MixHabit>().pipe(

@@ -1,13 +1,13 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { hasRole, overlappingPairs, reporterOf } from "#/presets/voices.ts";
-import type { Pair, Reporter } from "#/presets/voices.ts";
+import { numberOption } from "#/number-option.ts";
+import { hasRole, overlappingPairs, reporterOf } from "#/voices.ts";
+import type { Pair, Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.chord-above-melody.unison */
+/** @hime5 fumx-rules.chord-above-melody.unison */
 const UNISON = 0;
 
 const within = numberOption({ key: "within", fallback: UNISON });
@@ -47,7 +47,7 @@ const checkPair =
 
 const isPart = (sounding: Sounding): boolean => isMelody(sounding) || isHarmony(sounding);
 
-/** @hime5 fumx.chord-above-melody.rule */
+/** @hime5 fumx-rules.chord-above-melody.rule */
 export const chordAboveMelody: Rule = defineRule({
   meta: { description: "Chord parts stay below the lead melody" },
   check: (context) => {

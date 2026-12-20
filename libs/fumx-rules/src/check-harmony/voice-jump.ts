@@ -1,29 +1,28 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, pipe } from "effect";
 import { Note, VoiceLeading } from "tonal";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-import { hasRole, neighborsOf, onsetsOf, reporterOf, tracksOf } from "#/presets/voices.ts";
-import type { Onset, Reporter } from "#/presets/voices.ts";
+import { numberOption } from "#/number-option.ts";
+import { hasRole, neighborsOf, onsetsOf, reporterOf, tracksOf } from "#/voices.ts";
+import type { Onset, Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.voice-jump.major-third */
+/** @hime5 fumx-rules.voice-jump.major-third */
 const MAJOR_THIRD = 4;
 
-/** @hime5 fumx.voice-jump.min-voices */
+/** @hime5 fumx-rules.voice-jump.min-voices */
 const MIN_VOICES = 3;
 
-/** @hime5 fumx.voice-jump.nearby-wholes */
+/** @hime5 fumx-rules.voice-jump.nearby-wholes */
 const NEARBY_WHOLES = 1.5;
 
-/** @hime5 fumx.voice-jump.nearby */
+/** @hime5 fumx-rules.voice-jump.nearby */
 const NEARBY = NEARBY_WHOLES * TICKS_PER_WHOLE;
 
 const maxMove = numberOption({ key: "max", fallback: MAJOR_THIRD });
 
-/** @hime5 fumx.voice-jump.chord */
+/** @hime5 fumx-rules.voice-jump.chord */
 interface Chord {
   readonly first: Sounding;
   readonly pitches: readonly number[];
@@ -78,7 +77,7 @@ const chordsOf = (track: readonly Sounding[]): readonly Chord[] =>
     Arr.filter((chord) => chord.pitches.length >= MIN_VOICES),
   );
 
-/** @hime5 fumx.voice-jump.rule */
+/** @hime5 fumx-rules.voice-jump.rule */
 export const voiceJump: Rule = defineRule({
   meta: { description: "Chord voices move to the nearest note of the next chord" },
   check: (context) => {

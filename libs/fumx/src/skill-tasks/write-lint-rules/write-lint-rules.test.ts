@@ -1,19 +1,23 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
+import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { definePlugin, defineRule, format, lintSection, lintText } from "@r_masseater/fumx/lint";
-import type { LintConfig, Plugin } from "@r_masseater/fumx/lint";
 import {
   Array as Arr,
   Config,
   Effect,
   FileSystem,
+  Layer,
   Option,
   Predicate,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
 
-import { AS_ERRORS, EXPECTED, NOTE_LINE, RAISED } from "./write-lint-rules.test.fixture.ts";
+import { definePlugin, defineRule, format, linter, lintText } from "#/index.ts";
+import type { FumxSettings, LintPlugin as Plugin } from "#/index.ts";
+
+import { EXPECTED, NOTE_LINE, RAISED } from "./write-lint-rules.test.fixture.ts";
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.here */
 const HERE = new URL("../../../tests/skills/write-lint-rules/", import.meta.url).pathname;
@@ -31,7 +35,7 @@ const RULE_ID = "local/bass-ceiling";
 const C3 = 48;
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.position-words */
-const POSITION_WORDS = 3;
+const POSITION_WORDS = 2;
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.raised-max */
 const RAISED_MAX = 50;
@@ -89,15 +93,24 @@ const noteLinePlugin: Plugin = definePlugin({
   },
 });
 
-const configWith = (plugin: Plugin, rules: LintConfig["rules"]): unknown => ({
-  fumx: { lint: { plugins: { local: plugin }, rules } },
+const configWith = (plugin: Plugin, rules: FumxSettings["rules"]): unknown => ({
+  fumx: { plugins: { local: plugin }, rules },
 });
 
-/** @hime5 fumx.test.skill-tasks.write-lint-rules.expected-config */
-const EXPECTED_CONFIG = configWith(expectedPlugin, { [RULE_ID]: "warn" });
+const settingsOf = (config: unknown): Effect.Effect<FumxSettings, Schema.SchemaError> =>
+  Schema.decodeUnknownEffect(linter.settings)(
+    pipe(
+      Option.liftPredicate(config, (given) => Predicate.hasProperty(given, "fumx")),
+      Option.map((given) => given.fumx),
+      Option.getOrElse((): unknown => ({})),
+    ),
+  );
 
-const positionsIn = Effect.fn(function* positionsIn(config: LintConfig, text: string) {
-  const found = yield* lintText({ path: PATH, text, config });
+/** @hime5 fumx.test.skill-tasks.write-lint-rules.expected-config */
+const EXPECTED_CONFIG = configWith(expectedPlugin, { [RULE_ID]: "error" });
+
+const positionsIn = Effect.fn(function* positionsIn(config: FumxSettings, text: string) {
+  const found = yield* lintText({ path: PATH, text, settings: config });
   return pipe(
     found,
     Arr.filter((diagnostic) => diagnostic.rule === RULE_ID),
@@ -107,11 +120,11 @@ const positionsIn = Effect.fn(function* positionsIn(config: LintConfig, text: st
 });
 
 const grade = Effect.fn(function* grade(config: unknown, text: string) {
-  const section = lintSection(config);
+  const settings = yield* settingsOf(config);
   return {
-    configured: yield* positionsIn(section, text),
+    configured: yield* positionsIn(settings, text),
     raised: yield* positionsIn(
-      { extends: [section], rules: { [RULE_ID]: ["warn", { max: RAISED_MAX }] } },
+      { extends: [settings], rules: { [RULE_ID]: ["error", { max: RAISED_MAX }] } },
       text,
     ),
   };
@@ -132,8 +145,8 @@ const songIn = Effect.fn(function* songIn(directory: string) {
   return yield* fileSystem.readFileString(`${directory}/song.fumx`);
 });
 
-layer(NodeFileSystem.layer)("skill task: write-lint-rules", (it) => {
-  it.effect("accepts a rule over soundings registered as a warning", () =>
+layer(Layer.mergeAll(NodeFileSystem.layer, services))("skill task: write-lint-rules", (it) => {
+  it.effect("accepts a rule over soundings turned on as an error", () =>
     Effect.gen(function* correct() {
       const text = yield* songIn(`${HERE}start`);
 
@@ -146,19 +159,19 @@ layer(NodeFileSystem.layer)("skill task: write-lint-rules", (it) => {
   it.effect("rejects a rule that reports at note.line", () =>
     Effect.gen(function* noteLine() {
       const text = yield* songIn(`${HERE}start`);
-      const graded = yield* grade(configWith(noteLinePlugin, { [RULE_ID]: "warn" }), text);
+      const graded = yield* grade(configWith(noteLinePlugin, { [RULE_ID]: "error" }), text);
 
       expect(graded).not.toStrictEqual(PASSING);
       expect(graded.configured).toContain(NOTE_LINE);
     }),
   );
 
-  it.effect("rejects a plugin registered without a severity", () =>
+  it.effect("rejects a plugin that no rule entry turns on", () =>
     Effect.gen(function* noSeverity() {
       const text = yield* songIn(`${HERE}start`);
       const graded = yield* grade(configWith(expectedPlugin, {}), text);
 
-      expect(graded.configured).toStrictEqual(AS_ERRORS);
+      expect(graded.configured).toStrictEqual([]);
     }),
   );
 

@@ -15,13 +15,13 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { CHORDONOMICON_SOURCE, genreTablesOf } from "./genre-tables.ts";
 import type { GenreTable } from "./genre-tables.ts";
 
-/** @hime5 fumx.write-genre-tables.csv-url */
+/** @hime5 fumx-rules.write-genre-tables.csv-url */
 const CSV_URL = `${CHORDONOMICON_SOURCE}/resolve/main/chordonomicon_v2.csv`;
 
-/** @hime5 fumx.write-genre-tables.csv-name */
+/** @hime5 fumx-rules.write-genre-tables.csv-name */
 const CSV_NAME = "chordonomicon_v2.csv";
 
-/** @hime5 fumx.write-genre-tables.limits */
+/** @hime5 fumx-rules.write-genre-tables.limits */
 const LIMITS = { order: 3, minCount: 20 };
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));

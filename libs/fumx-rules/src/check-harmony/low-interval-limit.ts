@@ -1,12 +1,12 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { nameOf } from "#/presets/pitch.ts";
-import { isPitched, overlappingPairs, reporterOf } from "#/presets/voices.ts";
-import type { Pair, Reporter } from "#/presets/voices.ts";
+import { nameOf } from "#/pitch.ts";
+import { isPitched, overlappingPairs, reporterOf } from "#/voices.ts";
+import type { Pair, Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.low-interval-limit.limits */
+/** @hime5 fumx-rules.low-interval-limit.limits */
 const LIMITS: Readonly<Record<string, number>> = {
   "1": 52,
   "2": 51,
@@ -42,7 +42,7 @@ const checkPair =
     }
   };
 
-/** @hime5 fumx.low-interval-limit.rule */
+/** @hime5 fumx-rules.low-interval-limit.rule */
 export const lowIntervalLimit: Rule = defineRule({
   meta: { description: "Close intervals stay above the pitch where they turn muddy" },
   check: (context) => {

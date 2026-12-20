@@ -1,29 +1,29 @@
-import manifest from "@r_masseater/fumx/package.json" with { type: "json" };
+import { alsToFumx } from "@r_masseater/fumx/convert-als";
 import { cacheRootEffect } from "@r_masseater/node-repo/cache";
 import { runMain } from "@r_masseater/node-repo/node-main";
 import { Console, Effect, FileSystem, Path, Schema, String as Str } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { alsToFumx } from "#/convert-als/index.ts";
+import manifest from "#package.json" with { type: "json" };
 
+import { genreFileOf } from "./build-style-table/write-genre-tables.ts";
 import {
   BACH_TABLE,
-  genreFileOf,
   DEFAULT_LIMITS,
   habitsOf,
   styleSongFromText,
   StyleTableSchema,
-} from "./presets/index.ts";
+} from "./index.ts";
 
-/** @hime5 fumx.find-habits-command.indent */
+/** @hime5 fumx-rules.find-habits-command.indent */
 const INDENT = 2;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: INDENT }));
 
-/** @hime5 fumx.find-habits-command.bach */
+/** @hime5 fumx-rules.find-habits-command.bach */
 const BACH = "bach";
 
-/** @hime5 fumx.find-habits-command.min-files */
+/** @hime5 fumx-rules.find-habits-command.min-files */
 const MIN_FILES = 1;
 
 const decodeTable = Schema.decodeUnknownEffect(Schema.fromJsonString(StyleTableSchema));
@@ -56,7 +56,7 @@ const styleSongOf = Effect.fn(function* styleSongOf(file: string) {
   return yield* styleSongFromText({ name, text });
 });
 
-/** @hime5 fumx.find-habits-command.command */
+/** @hime5 fumx-rules.find-habits-command.command */
 const command = Command.make(
   "find-habits",
   {

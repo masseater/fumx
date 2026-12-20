@@ -1,9 +1,14 @@
-import type { RuleEntry, RuleOptions, Severity } from "@r_masseater/lint-host";
+import type {
+  LintSettings,
+  Plugin as FramePlugin,
+  RuleMeta,
+  RuleOptions,
+} from "@r_masseater/vpa-lintframe";
 
 import type { Sounding } from "#/analyze-song/index.ts";
 import type { Song } from "#/song/index.ts";
 
-export type { RuleEntry, RuleOptions, Severity } from "@r_masseater/lint-host";
+export type { RuleEntry, RuleOptions } from "@r_masseater/vpa-lintframe";
 
 /** @hime5 fumx.types.report */
 export interface Report {
@@ -23,28 +28,18 @@ export interface RuleContext {
 }
 
 /** @hime5 fumx.types.rule */
-export interface Rule {
-  readonly meta: { readonly description: string };
+export interface Rule extends RuleMeta {
   readonly check: (context: RuleContext) => void;
 }
 
 /** @hime5 fumx.types.plugin */
-export interface Plugin {
-  readonly rules: Readonly<Record<string, Rule>>;
-}
+export type Plugin = FramePlugin<Rule>;
 
-/** @hime5 fumx.types.lint-config */
-export interface LintConfig {
-  readonly extends?: readonly LintConfig[];
-  readonly plugins?: Readonly<Record<string, Plugin>>;
-  readonly rules?: Readonly<Record<string, RuleEntry>>;
-  readonly ignores?: readonly string[];
-}
+/** @hime5 fumx.types.own */
+export type Own = unknown;
 
-/** @hime5 fumx.types.fumx-config */
-export interface FumxConfig {
-  readonly lint?: LintConfig;
-}
+/** @hime5 fumx.types.settings */
+export type FumxSettings = LintSettings<Rule, Own>;
 
 /** @hime5 fumx.types.diagnostic */
 export interface Diagnostic {
@@ -54,5 +49,4 @@ export interface Diagnostic {
   readonly rule: string;
   readonly message: string;
   readonly detail?: string;
-  readonly severity: Exclude<Severity, "off">;
 }

@@ -1,12 +1,12 @@
-import { expect, it } from "@effect/vitest";
-import { formatDiagnostic as format } from "@r_masseater/lint-host";
+import { layer as services } from "@effect/platform-node/NodeServices";
+import { expect, layer } from "@effect/vitest";
+import type { ToolError, ToolServices } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
-import { definePlugin, defineRule } from "#/check-songs/index.ts";
-import type { LintConfig, Rule } from "#/check-songs/index.ts";
-import type { LintError } from "#/errors.ts";
-
-import { lintText } from "./run-lint.ts";
+import { format } from "./format.ts";
+import { definePlugin, defineRule } from "./fumx.ts";
+import { lintText } from "./lint-text.ts";
+import type { FumxSettings, Rule } from "./types.ts";
 
 /** @hime5 fumx.test.suppressions.high-midi */
 const HIGH_MIDI = 72;
@@ -61,9 +61,9 @@ const tooLow: Rule = defineRule({
 const range = definePlugin({ rules: { "too-high": tooHigh, "too-low": tooLow } });
 
 /** @hime5 fumx.test.suppressions.config */
-const CONFIG: LintConfig = {
+const CONFIG: FumxSettings = {
   plugins: { range },
-  rules: { "range/too-high": "warn", "range/too-low": "warn" },
+  rules: { "range/too-high": "error", "range/too-low": "error" },
 };
 
 const titled =
@@ -82,11 +82,11 @@ ${body}
 
 const song = titled("test");
 
-const linesOf = (text: string): Effect.Effect<readonly string[], LintError> =>
-  pipe(lintText({ path: PATH, text, config: CONFIG }), Effect.map(Arr.map(format)));
+const linesOf = (text: string): Effect.Effect<readonly string[], ToolError, ToolServices> =>
+  pipe(lintText({ path: PATH, text, settings: CONFIG }), Effect.map(Arr.map(format)));
 
 /** @hime5 fumx.test.suppressions.high */
-const HIGH = "warn range/too-high lead is too high [Move it down an octave]";
+const HIGH = "range/too-high lead is too high [Move it down an octave]";
 
 /** @hime5 fumx.test.suppressions.at-8 */
 const AT_8 = `/song.fumx:8:9 ${HIGH}`;
@@ -98,7 +98,7 @@ const AT_9 = `/song.fumx:9:9 ${HIGH}`;
 const AT_10 = `/song.fumx:10:9 ${HIGH}`;
 
 /** @hime5 fumx.test.suppressions.low-at-9 */
-const LOW_AT_9 = "/song.fumx:9:17 warn range/too-low lead is too low";
+const LOW_AT_9 = "/song.fumx:9:17 range/too-low lead is too low";
 
 /** @hime5 fumx.test.suppressions.note */
 const NOTE = "  lead: D6 1/1";
@@ -318,10 +318,12 @@ const RANGE: readonly Case[] = [
   },
 ];
 
-for (const testCase of [...SAME_LINE, ...NEXT_LINE, ...FILE, ...RANGE]) {
-  it.effect(`follows ${testCase.name}`, () =>
-    Effect.map(linesOf(testCase.text), (found) => {
-      expect(found).toStrictEqual(testCase.found);
-    }),
-  );
-}
+layer(services)("suppression comments", (it) => {
+  for (const testCase of [...SAME_LINE, ...NEXT_LINE, ...FILE, ...RANGE]) {
+    it.effect(`follows ${testCase.name}`, () =>
+      Effect.map(linesOf(testCase.text), (found) => {
+        expect(found).toStrictEqual(testCase.found);
+      }),
+    );
+  }
+});

@@ -1,18 +1,19 @@
-import { expect, it } from "@effect/vitest";
+import { layer as services } from "@effect/platform-node/NodeServices";
+import { expect, layer } from "@effect/vitest";
+import type { Diagnostic, LintPlugin as Plugin, RuleEntry, RuleOptions } from "@r_masseater/fumx";
+import { lintText } from "@r_masseater/fumx";
+import type { ToolServices } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
-
-import type { Diagnostic, Plugin, RuleEntry, RuleOptions } from "#/check-songs/index.ts";
-import { lintText } from "#/run-lint.ts";
 
 import { popPlugin } from "./preset.ts";
 
-/** @hime5 fumx.test.out-of-key.path */
+/** @hime5 fumx-rules.test.out-of-key.path */
 const PATH = "/song.fumx";
 
-/** @hime5 fumx.test.out-of-key.namespace */
+/** @hime5 fumx-rules.test.out-of-key.namespace */
 const NAMESPACE = "under-test";
 
-/** @hime5 fumx.test.out-of-key.header */
+/** @hime5 fumx-rules.test.out-of-key.header */
 const HEADER = `song "test"
 
 instrument keys sample "keys.flac" root C4
@@ -26,7 +27,7 @@ track free instrument keys
 
 `;
 
-/** @hime5 fumx.test.out-of-key.header-lines */
+/** @hime5 fumx-rules.test.out-of-key.header-lines */
 const HEADER_LINES = pipe(
   HEADER,
   Str.split(""),
@@ -34,19 +35,19 @@ const HEADER_LINES = pipe(
   Arr.length,
 );
 
-/** @hime5 fumx.test.out-of-key.rule-case */
+/** @hime5 fumx-rules.test.out-of-key.rule-case */
 interface RuleCase {
   readonly name: string;
   readonly song: string;
   readonly options?: RuleOptions;
 }
 
-/** @hime5 fumx.test.out-of-key.invalid-case */
+/** @hime5 fumx-rules.test.out-of-key.invalid-case */
 interface InvalidCase extends RuleCase {
   readonly errors: readonly string[];
 }
 
-/** @hime5 fumx.test.out-of-key.rule-cases */
+/** @hime5 fumx-rules.test.out-of-key.rule-cases */
 interface RuleCases {
   readonly plugin: Plugin;
   readonly rule: string;
@@ -75,19 +76,22 @@ const entryOf = (options: RuleOptions | undefined): RuleEntry =>
   pipe(
     Option.fromUndefinedOr(options),
     Option.match({
-      onNone: (): RuleEntry => "warn",
-      onSome: (some): RuleEntry => ["warn", some],
+      onNone: (): RuleEntry => "error",
+      onSome: (some): RuleEntry => ["error", some],
     }),
   );
 
 type LintError = Effect.Error<ReturnType<typeof lintText>>;
 
-const found = (cases: RuleCases, testCase: RuleCase): Effect.Effect<readonly string[], LintError> =>
+const found = (
+  cases: RuleCases,
+  testCase: RuleCase,
+): Effect.Effect<readonly string[], LintError, ToolServices> =>
   pipe(
     lintText({
       path: PATH,
       text: `${HEADER}${testCase.song}\n`,
-      config: {
+      settings: {
         plugins: { [NAMESPACE]: cases.plugin },
         rules: {
           ...othersOff(cases),
@@ -99,23 +103,25 @@ const found = (cases: RuleCases, testCase: RuleCase): Effect.Effect<readonly str
   );
 
 const ruleCases = (cases: RuleCases): void => {
-  for (const testCase of cases.valid) {
-    it.effect(`${cases.rule} allows ${testCase.name}`, () =>
-      Effect.map(found(cases, testCase), (lines) => {
-        expect(lines).toStrictEqual([]);
-      }),
-    );
-  }
-  for (const testCase of cases.invalid) {
-    it.effect(`${cases.rule} flags ${testCase.name}`, () =>
-      Effect.map(found(cases, testCase), (lines) => {
-        expect(lines).toStrictEqual(testCase.errors);
-      }),
-    );
-  }
+  layer(services)(cases.rule, (it) => {
+    for (const testCase of cases.valid) {
+      it.effect(`${cases.rule} allows ${testCase.name}`, () =>
+        Effect.map(found(cases, testCase), (lines) => {
+          expect(lines).toStrictEqual([]);
+        }),
+      );
+    }
+    for (const testCase of cases.invalid) {
+      it.effect(`${cases.rule} flags ${testCase.name}`, () =>
+        Effect.map(found(cases, testCase), (lines) => {
+          expect(lines).toStrictEqual(testCase.errors);
+        }),
+      );
+    }
+  });
 };
 
-/** @hime5 fumx.test.out-of-key.c-major-cadence */
+/** @hime5 fumx-rules.test.out-of-key.c-major-cadence */
 const C_MAJOR = `bar meter 4/4 tempo 120bpm {
   lead: E4 1/4, D4 1/4, C4 1/2
   pad: [C3 E3 G3] 1/1

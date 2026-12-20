@@ -1,14 +1,14 @@
-import { definePlugin } from "#/check-songs/index.ts";
-import type { LintConfig, Plugin } from "#/check-songs/index.ts";
+import { definePlugin } from "@r_masseater/fumx";
+import type { FumxSettings, LintPlugin as Plugin } from "@r_masseater/fumx";
 
 import { namedProgression } from "./named.ts";
 
-/** @hime5 fumx.preset.progressions-plugin */
+/** @hime5 fumx-rules.preset.progressions-plugin */
 export const progressionsPlugin: Plugin = definePlugin({
   rules: { named: namedProgression },
 });
 
-export const progressions = (): LintConfig => ({
+export const progressions = (): FumxSettings => ({
   plugins: { progressions: progressionsPlugin },
-  rules: { "progressions/named": "warn" },
+  rules: { "progressions/named": "error" },
 });

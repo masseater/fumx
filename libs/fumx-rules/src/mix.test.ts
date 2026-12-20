@@ -1,17 +1,16 @@
-import { expect, it } from "@effect/vitest";
-import { formatDiagnostic as format } from "@r_masseater/lint-host";
+import { layer as services } from "@effect/platform-node/NodeServices";
+import { expect, layer } from "@effect/vitest";
+import { format, lintText } from "@r_masseater/fumx";
+import type { FumxSettings } from "@r_masseater/fumx";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { LintConfig } from "#/check-songs/index.ts";
-import { lintText } from "#/run-lint.ts";
+import { styleRules } from "./index.ts";
+import type { StyleRules } from "./index.ts";
 
-import { styleRules } from "./presets/index.ts";
-import type { StyleRules } from "./presets/index.ts";
-
-/** @hime5 fumx.test.mix.path */
+/** @hime5 fumx-rules.test.mix.path */
 const PATH = "/song.fumx";
 
-/** @hime5 fumx.test.mix.song */
+/** @hime5 fumx-rules.test.mix.song */
 const SONG = `song "mix"
 
 instrument keys sample "keys.flac" root C4
@@ -29,7 +28,7 @@ bar section chorus {
 }
 `;
 
-/** @hime5 fumx.test.mix.style-rules */
+/** @hime5 fumx-rules.test.mix.style-rules */
 const RULES: StyleRules = {
   name: "test style",
   habits: [
@@ -43,19 +42,21 @@ const RULES: StyleRules = {
   ],
 };
 
-/** @hime5 fumx.test.mix.mix-config */
-const MIX: LintConfig = styleRules({ plugin: "mine", rules: RULES });
+/** @hime5 fumx-rules.test.mix.mix-config */
+const MIX: FumxSettings = styleRules({ plugin: "mine", rules: RULES });
 
-it.effect("mix rules check placement and the moves around a section change", () =>
-  Effect.gen(function* mixed() {
-    const found = yield* pipe(
-      lintText({ path: PATH, text: SONG, config: MIX }),
-      Effect.map(Arr.map(format)),
-    );
+layer(services)("mix rules check placement and the moves around a section change", (it) => {
+  it.effect("mix rules check placement and the moves around a section change", () =>
+    Effect.gen(function* mixed() {
+      const found = yield* pipe(
+        lintText({ path: PATH, text: SONG, settings: MIX }),
+        Effect.map(Arr.map(format)),
+      );
 
-    expect(found).toStrictEqual([
-      "/song.fumx:10:9 warn mine/keep test style keeps pad pan 0% here [centered pads]",
-      "/song.fumx:14:9 error mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
-    ]);
-  }),
-);
+      expect(found).toStrictEqual([
+        "/song.fumx:10:9 mine/keep test style keeps pad pan 0% here [centered pads]",
+        "/song.fumx:14:9 mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
+      ]);
+    }),
+  );
+});

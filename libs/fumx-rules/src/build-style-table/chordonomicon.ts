@@ -10,34 +10,34 @@ import {
 } from "effect";
 import { Chord, Note } from "tonal";
 
-import { chordOf, degreeOf } from "#/presets/degrees.ts";
-import type { ReadChord } from "#/presets/degrees.ts";
+import { chordOf, degreeOf } from "#/degrees.ts";
+import type { ReadChord } from "#/degrees.ts";
 
-/** @hime5 fumx.chordonomicon.pitch-classes */
+/** @hime5 fumx-rules.chordonomicon.pitch-classes */
 const PITCH_CLASSES = 12;
 
-/** @hime5 fumx.chordonomicon.default-tonic */
+/** @hime5 fumx-rules.chordonomicon.default-tonic */
 const DEFAULT_TONIC = 0;
 
-/** @hime5 fumx.chordonomicon.section-open */
+/** @hime5 fumx-rules.chordonomicon.section-open */
 const SECTION_OPEN = "<";
 
-/** @hime5 fumx.chordonomicon.section-close */
+/** @hime5 fumx-rules.chordonomicon.section-close */
 const SECTION_CLOSE = ">";
 
-/** @hime5 fumx.chordonomicon.min-prefix */
+/** @hime5 fumx-rules.chordonomicon.min-prefix */
 const MIN_PREFIX = "min";
 
-/** @hime5 fumx.chordonomicon.chord-spelling */
+/** @hime5 fumx-rules.chordonomicon.chord-spelling */
 const SPELLING = /^(?<root>[A-G])(?<accidental>s|b)?(?<rest>[^/]*)/u;
 
-/** @hime5 fumx.chordonomicon.accidentals */
+/** @hime5 fumx-rules.chordonomicon.accidentals */
 const ACCIDENTALS: Readonly<Record<string, string>> = Rec.fromEntries([
   ["s", "#"],
   ["b", "b"],
 ]);
 
-/** @hime5 fumx.chordonomicon.diatonic-degrees */
+/** @hime5 fumx-rules.chordonomicon.diatonic-degrees */
 const DIATONIC: ReadonlySet<string> = new Set([
   "I",
   "IM7",
@@ -89,7 +89,7 @@ export const symbolOf = (symbol: string): string =>
     Option.match({ onNone: () => symbol, onSome: spelled }),
   );
 
-/** @hime5 fumx.chordonomicon.reading */
+/** @hime5 fumx-rules.chordonomicon.reading */
 interface Reading {
   readonly root: Option.Option<number>;
   readonly chord: Option.Option<ReadChord>;
@@ -105,25 +105,25 @@ const readOnce = (symbol: string): Option.Option<Reading> =>
     })),
   );
 
-/** @hime5 fumx.chordonomicon.readings-cache */
+/** @hime5 fumx-rules.chordonomicon.readings-cache */
 const readings = new Map<string, Option.Option<Reading>>();
 
 const read = (symbol: string): Option.Option<Reading> =>
   readings.getOrInsertComputed(symbol, readOnce);
 
-/** @hime5 fumx.chordonomicon.major-key */
+/** @hime5 fumx-rules.chordonomicon.major-key */
 interface MajorKey {
   readonly pitchClass: number;
   readonly mode: "major";
 }
 
-/** @hime5 fumx.chordonomicon.fit */
+/** @hime5 fumx-rules.chordonomicon.fit */
 interface Fit {
   readonly key: MajorKey;
   readonly tokens: readonly string[];
 }
 
-/** @hime5 fumx.chordonomicon.major-keys */
+/** @hime5 fumx-rules.chordonomicon.major-keys */
 const majorKeys: readonly MajorKey[] = Arr.makeBy(PITCH_CLASSES, (pitchClass) => ({
   pitchClass,
   mode: "major",

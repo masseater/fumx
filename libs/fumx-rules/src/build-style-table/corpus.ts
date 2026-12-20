@@ -1,31 +1,31 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-/** @hime5 fumx.corpus.bach-commit */
+/** @hime5 fumx-rules.corpus.bach-commit */
 const BACH_COMMIT = "a95574f9e93b4d72a96cd390a059df4f8471ddb6";
 
-/** @hime5 fumx.corpus.bach-base */
+/** @hime5 fumx-rules.corpus.bach-base */
 const BACH_BASE = `https://raw.githubusercontent.com/craigsapp/bach-370-chorales/${BACH_COMMIT}/kern`;
 
-/** @hime5 fumx.corpus.bach-numbers */
+/** @hime5 fumx-rules.corpus.bach-numbers */
 const BACH_NUMBERS = 371;
 
-/** @hime5 fumx.corpus.digits */
+/** @hime5 fumx-rules.corpus.digits */
 const DIGITS = 3;
 
-/** @hime5 fumx.corpus.first */
+/** @hime5 fumx-rules.corpus.first */
 const FIRST = 1;
 
-/** @hime5 fumx.corpus.not-found */
+/** @hime5 fumx-rules.corpus.not-found */
 const NOT_FOUND = 404;
 
-/** @hime5 fumx.corpus.parallel */
+/** @hime5 fumx-rules.corpus.parallel */
 const PARALLEL = 16;
 
-/** @hime5 fumx.corpus.bach-source */
+/** @hime5 fumx-rules.corpus.bach-source */
 export const BACH_SOURCE = `https://github.com/craigsapp/bach-370-chorales/tree/${BACH_COMMIT}`;
 
-/** @hime5 fumx.corpus.score */
+/** @hime5 fumx-rules.corpus.score */
 export interface Score {
   readonly name: string;
   readonly kern: string;

@@ -1,31 +1,31 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
 
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { progressionOf } from "#/presets/degrees.ts";
-import type { Step } from "#/presets/degrees.ts";
-import { longestContext } from "#/presets/style-table.ts";
-import type { Context, StyleTable } from "#/presets/style-table.ts";
-import { reporterOf } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { progressionOf } from "#/degrees.ts";
+import type { Step } from "#/degrees.ts";
+import { numberOption } from "#/number-option.ts";
+import { longestContext } from "#/style-table.ts";
+import type { Context, StyleTable } from "#/style-table.ts";
+import { reporterOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.rare-transition.default-share */
+/** @hime5 fumx-rules.rare-transition.default-share */
 const DEFAULT_SHARE = 0.03;
 
-/** @hime5 fumx.rare-transition.default-seen */
+/** @hime5 fumx-rules.rare-transition.default-seen */
 const DEFAULT_SEEN = 8;
 
-/** @hime5 fumx.rare-transition.percent */
+/** @hime5 fumx-rules.rare-transition.percent */
 const PERCENT = 100;
 
-/** @hime5 fumx.rare-transition.suggestions */
+/** @hime5 fumx-rules.rare-transition.suggestions */
 const SUGGESTIONS = 3;
 
-/** @hime5 fumx.rare-transition.first */
+/** @hime5 fumx-rules.rare-transition.first */
 const FIRST = 1;
 
-/** @hime5 fumx.rare-transition.never */
+/** @hime5 fumx-rules.rare-transition.never */
 const NEVER = 0;
 
 const minShare = numberOption({ key: "share", fallback: DEFAULT_SHARE });
@@ -44,7 +44,7 @@ const suggestionsOf = (context: Context): string =>
     Arr.join(", "),
   );
 
-/** @hime5 fumx.rare-transition.limits */
+/** @hime5 fumx-rules.rare-transition.limits */
 interface Limits {
   readonly share: number;
   readonly seen: number;

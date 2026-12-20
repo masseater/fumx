@@ -1,31 +1,30 @@
+import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { KeySpan, Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
 
-import type { KeySpan, Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-import { isCommonChord } from "#/presets/chords.ts";
-import { keyAt, keysOf } from "#/presets/keys.ts";
-import { pitchClassOf } from "#/presets/pitch.ts";
-import { hasRole, isPitched, reporterOf, soundingAt, tracksOf } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { isCommonChord } from "#/chords.ts";
+import { keyAt, keysOf } from "#/keys.ts";
+import { pitchClassOf } from "#/pitch.ts";
+import { hasRole, isPitched, reporterOf, soundingAt, tracksOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.out-of-key.eighths-per-whole */
+/** @hime5 fumx-rules.out-of-key.eighths-per-whole */
 const EIGHTHS_PER_WHOLE = 8;
 
-/** @hime5 fumx.out-of-key.ornament-length */
+/** @hime5 fumx-rules.out-of-key.ornament-length */
 const ORNAMENT = TICKS_PER_WHOLE / EIGHTHS_PER_WHOLE;
 
-/** @hime5 fumx.out-of-key.half-step */
+/** @hime5 fumx-rules.out-of-key.half-step */
 const HALF_STEP = 1;
 
-/** @hime5 fumx.out-of-key.whole-step */
+/** @hime5 fumx-rules.out-of-key.whole-step */
 const WHOLE_STEP = 2;
 
-/** @hime5 fumx.out-of-key.major-steps */
+/** @hime5 fumx-rules.out-of-key.major-steps */
 const MAJOR_STEPS = { tonic: 0, second: 2, third: 4, fourth: 5, fifth: 7, sixth: 9, seventh: 11 };
 
-/** @hime5 fumx.out-of-key.minor-steps */
+/** @hime5 fumx-rules.out-of-key.minor-steps */
 const MINOR_STEPS = {
   tonic: 0,
   second: 2,
@@ -38,10 +37,10 @@ const MINOR_STEPS = {
   leadingTone: 11,
 };
 
-/** @hime5 fumx.out-of-key.major-pitch-classes */
+/** @hime5 fumx-rules.out-of-key.major-pitch-classes */
 const MAJOR = Rec.values(MAJOR_STEPS);
 
-/** @hime5 fumx.out-of-key.minor-pitch-classes */
+/** @hime5 fumx-rules.out-of-key.minor-pitch-classes */
 const MINOR = Rec.values(MINOR_STEPS);
 
 const stepsOf = (key: KeySpan): readonly number[] => {
@@ -56,7 +55,7 @@ const inScale =
   (midi: number): boolean =>
     Arr.contains(stepsOf(key), pitchClassOf(midi - key.pitchClass));
 
-/** @hime5 fumx.out-of-key.fits */
+/** @hime5 fumx-rules.out-of-key.fits */
 type Fits = (sounding: Sounding) => boolean;
 
 const inChordOf = (soundings: readonly Sounding[]): Fits => {
@@ -123,7 +122,7 @@ const fitsOf =
       Option.match({ onNone: () => true, onSome: (key) => inScale(key)(sounding.midi) }),
     );
 
-/** @hime5 fumx.out-of-key.note-check */
+/** @hime5 fumx-rules.out-of-key.note-check */
 interface NoteCheck {
   readonly report: Reporter;
   readonly keys: readonly KeySpan[];
@@ -161,7 +160,7 @@ const checkNote =
     }
   };
 
-/** @hime5 fumx.check-pop.out-of-key */
+/** @hime5 fumx-rules.check-pop.out-of-key */
 export const outOfKey: Rule = defineRule({
   meta: { description: "Notes stay in the key the notes around them imply" },
   check: (context) => {

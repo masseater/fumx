@@ -1,18 +1,17 @@
+import type { Bar, Song } from "@r_masseater/fumx";
+import { TICKS_PER_WHOLE } from "@r_masseater/fumx";
 import { Array as Arr, pipe } from "effect";
 
-import type { Bar, Song } from "#/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-
-/** @hime5 fumx.time.seconds-per-minute */
+/** @hime5 fumx-rules.time.seconds-per-minute */
 const SECONDS_PER_MINUTE = 60;
 
-/** @hime5 fumx.time.quarters-per-whole */
+/** @hime5 fumx-rules.time.quarters-per-whole */
 const QUARTERS_PER_WHOLE = 4;
 
-/** @hime5 fumx.time.zero-seconds */
+/** @hime5 fumx-rules.time.zero-seconds */
 const NONE = 0;
 
-/** @hime5 fumx.time.segment */
+/** @hime5 fumx-rules.time.segment */
 interface Segment {
   readonly start: number;
   readonly end: number;

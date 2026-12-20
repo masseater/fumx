@@ -1,23 +1,15 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule, Song } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import type { Song } from "#/index.ts";
-import { pitchClassOf } from "#/presets/pitch.ts";
-import {
-  MELODIC,
-  hasRole,
-  neighborsOf,
-  reporterOf,
-  topLineOf,
-  tracksOf,
-} from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { pitchClassOf } from "#/pitch.ts";
+import { MELODIC, hasRole, neighborsOf, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
 import { outerVoicesOf } from "./outer-voices.ts";
 
-/** @hime5 fumx.unresolved-dissonance.dissonant-steps */
+/** @hime5 fumx-rules.unresolved-dissonance.dissonant-steps */
 const DISSONANT_STEPS = {
   minorSecond: 1,
   majorSecond: 2,
@@ -27,16 +19,16 @@ const DISSONANT_STEPS = {
   majorSeventh: 11,
 };
 
-/** @hime5 fumx.unresolved-dissonance.dissonant */
+/** @hime5 fumx-rules.unresolved-dissonance.dissonant */
 const DISSONANT = Rec.values(DISSONANT_STEPS);
 
-/** @hime5 fumx.unresolved-dissonance.step-down */
+/** @hime5 fumx-rules.unresolved-dissonance.step-down */
 const STEP_DOWN = Rec.values({ halfStep: -1, wholeStep: -2 });
 
-/** @hime5 fumx.unresolved-dissonance.halves */
+/** @hime5 fumx-rules.unresolved-dissonance.halves */
 const HALVES = 2;
 
-/** @hime5 fumx.unresolved-dissonance.on-beat */
+/** @hime5 fumx-rules.unresolved-dissonance.on-beat */
 const ON_BEAT = 0;
 
 const strongLength = (length: number, numerator: number): number => {
@@ -58,7 +50,7 @@ const isStrongBeat =
       ),
     );
 
-/** @hime5 fumx.unresolved-dissonance.bass-at */
+/** @hime5 fumx-rules.unresolved-dissonance.bass-at */
 type BassAt = (tick: number) => Option.Option<Sounding>;
 
 const bassOf = (soundings: readonly Sounding[]): BassAt => {
@@ -107,7 +99,7 @@ const withNext = (
   ),
 ];
 
-/** @hime5 fumx.unresolved-dissonance.rule */
+/** @hime5 fumx-rules.unresolved-dissonance.rule */
 export const unresolvedDissonance: Rule = defineRule({
   meta: { description: "A dissonant melody note on a strong beat steps down to resolve" },
   check: (context) => {

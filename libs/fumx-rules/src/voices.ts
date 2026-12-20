@@ -1,18 +1,16 @@
+import { TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import type { Report, RuleContext, Role } from "@r_masseater/fumx";
+import { overlapOf } from "@r_masseater/fumx/analysis";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
 
-import { overlapOf } from "#/analysis.ts";
-import type { Sounding } from "#/analysis.ts";
-import type { Report, RuleContext } from "#/check-songs/index.ts";
-import type { Role } from "#/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-
-/** @hime5 fumx.voices.sixteenths-per-whole */
+/** @hime5 fumx-rules.voices.sixteenths-per-whole */
 const SIXTEENTHS_PER_WHOLE = 16;
 
-/** @hime5 fumx.voices.sixteenth */
+/** @hime5 fumx-rules.voices.sixteenth */
 const SIXTEENTH = TICKS_PER_WHOLE / SIXTEENTHS_PER_WHOLE;
 
-/** @hime5 fumx.voices.melodic-roles */
+/** @hime5 fumx-rules.voices.melodic-roles */
 export const MELODIC: readonly Role[] = ["melody", "countermelody"];
 
 export const hasRole =
@@ -39,7 +37,7 @@ export const highest = (soundings: Arr.NonEmptyReadonlyArray<Sounding>): Soundin
 export const lowest = (soundings: Arr.NonEmptyReadonlyArray<Sounding>): Sounding =>
   Arr.min(soundings, byPitch);
 
-/** @hime5 fumx.voices.pair */
+/** @hime5 fumx-rules.voices.pair */
 export type Pair = readonly [Sounding, Sounding];
 
 const stillSounding =
@@ -65,7 +63,7 @@ export const overlappingPairs = (soundings: readonly Sounding[]): readonly Pair[
   return pairs;
 };
 
-/** @hime5 fumx.voices.reporter */
+/** @hime5 fumx-rules.voices.reporter */
 export type Reporter = (key: string, report: Report) => void;
 
 export const reporterOf = (context: RuleContext): Reporter => {
@@ -97,7 +95,7 @@ export const soundingAt =
       Arr.filter((sounding) => sounding.start <= tick && tick < sounding.end),
     );
 
-/** @hime5 fumx.voices.onset */
+/** @hime5 fumx-rules.voices.onset */
 export type Onset = Arr.NonEmptyReadonlyArray<Sounding>;
 
 const byOnset = Order.mapInput(byStart, (group: Onset) => Arr.headNonEmpty(group));
@@ -111,7 +109,7 @@ export const onsetsOf = (soundings: readonly Sounding[]): readonly Onset[] =>
 export const topLineOf = (soundings: readonly Sounding[]): readonly Sounding[] =>
   pipe(onsetsOf(soundings), Arr.map(highest));
 
-/** @hime5 fumx.voices.next-offset */
+/** @hime5 fumx-rules.voices.next-offset */
 export const NEXT = 1;
 
 export const neighborsOf = <Value>(

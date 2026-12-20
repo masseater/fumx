@@ -1,19 +1,21 @@
-import { expect, it } from "@effect/vitest";
+import { layer as services } from "@effect/platform-node/NodeServices";
+import { expect, layer } from "@effect/vitest";
+import type { Diagnostic, LintPlugin as Plugin, RuleEntry, RuleOptions } from "@r_masseater/fumx";
+import { lintText } from "@r_masseater/fumx";
+import type { ToolServices } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Diagnostic, Plugin, RuleEntry, RuleOptions } from "#/check-songs/index.ts";
-import type { StyleTable } from "#/presets/style-table.ts";
-import { lintText } from "#/run-lint.ts";
+import type { StyleTable } from "#/style-table.ts";
 
 import { bachPlugin, stylePluginOf } from "./preset.ts";
 
-/** @hime5 fumx.test.rare-transition.path */
+/** @hime5 fumx-rules.test.rare-transition.path */
 const PATH = "/song.fumx";
 
-/** @hime5 fumx.test.rare-transition.namespace */
+/** @hime5 fumx-rules.test.rare-transition.namespace */
 const NAMESPACE = "under-test";
 
-/** @hime5 fumx.test.rare-transition.header */
+/** @hime5 fumx-rules.test.rare-transition.header */
 const HEADER = `song "test"
 
 instrument keys sample "keys.flac" root C4
@@ -27,7 +29,7 @@ track free instrument keys
 
 `;
 
-/** @hime5 fumx.test.rare-transition.header-lines */
+/** @hime5 fumx-rules.test.rare-transition.header-lines */
 const HEADER_LINES = pipe(
   HEADER,
   Str.split(""),
@@ -35,19 +37,19 @@ const HEADER_LINES = pipe(
   Arr.length,
 );
 
-/** @hime5 fumx.test.rare-transition.rule-case */
+/** @hime5 fumx-rules.test.rare-transition.rule-case */
 interface RuleCase {
   readonly name: string;
   readonly song: string;
   readonly options?: RuleOptions;
 }
 
-/** @hime5 fumx.test.rare-transition.invalid-case */
+/** @hime5 fumx-rules.test.rare-transition.invalid-case */
 interface InvalidCase extends RuleCase {
   readonly errors: readonly string[];
 }
 
-/** @hime5 fumx.test.rare-transition.rule-cases */
+/** @hime5 fumx-rules.test.rare-transition.rule-cases */
 interface RuleCases {
   readonly plugin: Plugin;
   readonly rule: string;
@@ -76,19 +78,22 @@ const entryOf = (options: RuleOptions | undefined): RuleEntry =>
   pipe(
     Option.fromUndefinedOr(options),
     Option.match({
-      onNone: (): RuleEntry => "warn",
-      onSome: (some): RuleEntry => ["warn", some],
+      onNone: (): RuleEntry => "error",
+      onSome: (some): RuleEntry => ["error", some],
     }),
   );
 
 type LintError = Effect.Error<ReturnType<typeof lintText>>;
 
-const found = (cases: RuleCases, testCase: RuleCase): Effect.Effect<readonly string[], LintError> =>
+const found = (
+  cases: RuleCases,
+  testCase: RuleCase,
+): Effect.Effect<readonly string[], LintError, ToolServices> =>
   pipe(
     lintText({
       path: PATH,
       text: `${HEADER}${testCase.song}\n`,
-      config: {
+      settings: {
         plugins: { [NAMESPACE]: cases.plugin },
         rules: {
           ...othersOff(cases),
@@ -100,23 +105,25 @@ const found = (cases: RuleCases, testCase: RuleCase): Effect.Effect<readonly str
   );
 
 const ruleCases = (cases: RuleCases): void => {
-  for (const testCase of cases.valid) {
-    it.effect(`${cases.rule} allows ${testCase.name}`, () =>
-      Effect.map(found(cases, testCase), (lines) => {
-        expect(lines).toStrictEqual([]);
-      }),
-    );
-  }
-  for (const testCase of cases.invalid) {
-    it.effect(`${cases.rule} flags ${testCase.name}`, () =>
-      Effect.map(found(cases, testCase), (lines) => {
-        expect(lines).toStrictEqual(testCase.errors);
-      }),
-    );
-  }
+  layer(services)(cases.rule, (it) => {
+    for (const testCase of cases.valid) {
+      it.effect(`${cases.rule} allows ${testCase.name}`, () =>
+        Effect.map(found(cases, testCase), (lines) => {
+          expect(lines).toStrictEqual([]);
+        }),
+      );
+    }
+    for (const testCase of cases.invalid) {
+      it.effect(`${cases.rule} flags ${testCase.name}`, () =>
+        Effect.map(found(cases, testCase), (lines) => {
+          expect(lines).toStrictEqual(testCase.errors);
+        }),
+      );
+    }
+  });
 };
 
-/** @hime5 fumx.test.rare-transition.chords */
+/** @hime5 fumx-rules.test.rare-transition.chords */
 const CHORDS: ReadonlyMap<string, readonly [string, string]> = new Map([
   ["C", ["C2", "[C3 E3 G3]"]],
   ["Dm", ["D2", "[D3 F3 A3]"]],
@@ -152,19 +159,19 @@ const chordBars = (names: readonly string[]): string =>
     Str.replace("bar {", "bar meter 4/4 tempo 120bpm {"),
   );
 
-/** @hime5 fumx.test.rare-transition.usual-count */
+/** @hime5 fumx-rules.test.rare-transition.usual-count */
 const USUAL = 9;
 
-/** @hime5 fumx.test.rare-transition.rare-count */
+/** @hime5 fumx-rules.test.rare-transition.rare-count */
 const RARE = 1;
 
-/** @hime5 fumx.test.rare-transition.always-count */
+/** @hime5 fumx-rules.test.rare-transition.always-count */
 const ALWAYS = 10;
 
-/** @hime5 fumx.test.rare-transition.few-count */
+/** @hime5 fumx-rules.test.rare-transition.few-count */
 const FEW = 2;
 
-/** @hime5 fumx.test.rare-transition.style-table */
+/** @hime5 fumx-rules.test.rare-transition.style-table */
 const TABLE: StyleTable = {
   name: "test style",
   source: "test",
@@ -182,7 +189,7 @@ const TABLE: StyleTable = {
   ]),
 };
 
-/** @hime5 fumx.test.rare-transition.limits */
+/** @hime5 fumx-rules.test.rare-transition.limits */
 const LIMITS = { share: 0.2, seen: 5 };
 
 ruleCases({

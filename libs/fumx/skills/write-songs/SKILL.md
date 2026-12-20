@@ -55,7 +55,7 @@ A song that reads prints its keys, chords and repeated bars as JSON. A song that
 - `kit <name> { <voice> "<file>" ... }` holds drum voices; a kit track writes voice names (`kick 1/4`), never pitches.
 - `track <name> kit <kit>`, `track <name> instrument <instrument>` or `track <name> audio`.
 - After the source, a track takes in this order: `into <track>`, `mono`, `role <role>`, `volume <n>dB`, `pan <n>%`, `mute`, `fx [ ... ]`, `send <bus> <n>%`.
-- `role` is one of `melody`, `countermelody`, `harmony`, `bass`, `drums`, `texture`. The lint presets find parts only by role, so give every pitched track one.
+- `role` is one of `melody`, `countermelody`, `harmony`, `bass`, `drums`, `texture`. The lint rules find parts only by role, so give every pitched track one.
 - Names are lowercase words joined by hyphens (`lead`, `grand-piano`). Capitals or underscores are a syntax error.
 
 ### Write bars that add up

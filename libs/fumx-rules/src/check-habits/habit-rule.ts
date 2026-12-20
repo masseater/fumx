@@ -1,21 +1,21 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { defineRule } from "#/lint.ts";
-import type { Rule } from "#/lint.ts";
-import { subjectKeyOf } from "#/presets/style-rules.ts";
-import type { HabitKind, HabitRule, StyleRules } from "#/presets/style-rules.ts";
-import { reporterOf } from "#/presets/voices.ts";
+import { subjectKeyOf } from "#/style-rules.ts";
+import type { HabitKind, HabitRule, StyleRules } from "#/style-rules.ts";
+import { reporterOf } from "#/voices.ts";
 
 import { occasionsOf } from "./occasions.ts";
 
-/** @hime5 fumx.habit-rule.wording */
+/** @hime5 fumx-rules.habit-rule.wording */
 type Wording = Readonly<{
   description: (name: string) => string;
   reportsWhen: boolean;
   message: (name: string, key: string) => string;
 }>;
 
-/** @hime5 fumx.habit-rule.wordings */
+/** @hime5 fumx-rules.habit-rule.wordings */
 const WORDINGS: Readonly<Record<HabitKind, Wording>> = {
   keep: {
     description: (name) => `Songs keep the habits of ${name}`,
@@ -43,7 +43,7 @@ const detailOf = (habit: HabitRule): string =>
     }),
   );
 
-/** @hime5 fumx.habit-rule.habit-rule-input */
+/** @hime5 fumx-rules.habit-rule.habit-rule-input */
 export type HabitRuleInput = Readonly<{ rules: StyleRules; kind: HabitKind }>;
 
 export const habitRuleOf = ({ rules, kind }: HabitRuleInput): Rule => {

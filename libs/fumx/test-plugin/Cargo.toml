@@ -1,0 +1,21 @@
+[package]
+name = "fumx-test-plugin"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/masseater/fumx"
+rust-version = "1.100"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fumx-core = { path = "../crate" }
+serde_json = "=1.0.157"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

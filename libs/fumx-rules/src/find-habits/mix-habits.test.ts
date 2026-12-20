@@ -1,26 +1,26 @@
 import { expect, it } from "@effect/vitest";
 import { Array as Arr, pipe } from "effect";
 
-import type { MixFact } from "#/presets/mix-facts.ts";
-import type { MixHabit } from "#/presets/mix-habit.ts";
+import type { MixFact } from "#/mix-facts.ts";
+import type { MixHabit } from "#/mix-habit.ts";
 
 import type { StyleSong } from "./habits.ts";
 import { mixHabitsOf } from "./mix-habits.ts";
 import type { MixHabitFound } from "./mix-habits.ts";
 
-/** @hime5 fumx.test.mix-habits.level */
+/** @hime5 fumx-rules.test.mix-habits.level */
 const LEVEL: MixHabit = { type: "level", track: "bass", decibels: -3 };
 
-/** @hime5 fumx.test.mix-habits.pan */
+/** @hime5 fumx-rules.test.mix-habits.pan */
 const PAN: MixHabit = { type: "pan", track: "lead", pan: 0.5 };
 
-/** @hime5 fumx.test.mix-habits.send */
+/** @hime5 fumx-rules.test.mix-habits.send */
 const SEND: MixHabit = { type: "send", track: "kit", bus: "reverb", amount: 0.3 };
 
-/** @hime5 fumx.test.mix-habits.column */
+/** @hime5 fumx-rules.test.mix-habits.column */
 const COLUMN = 1;
 
-/** @hime5 fumx.test.mix-habits.bars */
+/** @hime5 fumx-rules.test.mix-habits.bars */
 const BARS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5 } as const;
 
 const factAt = (habit: MixHabit, bar: number): MixFact => ({
@@ -30,14 +30,14 @@ const factAt = (habit: MixHabit, bar: number): MixFact => ({
 
 const songOf = (name: string, mix: readonly MixFact[]): StyleSong => ({ name, steps: [], mix });
 
-/** @hime5 fumx.test.mix-habits.songs */
+/** @hime5 fumx-rules.test.mix-habits.songs */
 const SONGS: readonly StyleSong[] = [
   songOf("one", [factAt(LEVEL, BARS.first), factAt(PAN, BARS.second), factAt(SEND, BARS.third)]),
   songOf("two", [factAt(LEVEL, BARS.third), factAt(LEVEL, BARS.fourth), factAt(PAN, BARS.first)]),
   songOf("three", [factAt(PAN, BARS.fifth)]),
 ];
 
-/** @hime5 fumx.test.mix-habits.summary */
+/** @hime5 fumx-rules.test.mix-habits.summary */
 interface Summary {
   readonly key: string;
   readonly songs: number;

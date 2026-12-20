@@ -1,33 +1,33 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { clockOf } from "#/presets/time.ts";
-import { MELODIC, hasRole, reporterOf, topLineOf, tracksOf } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { numberOption } from "#/number-option.ts";
+import { clockOf } from "#/time.ts";
+import { MELODIC, hasRole, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.breath.default-seconds */
+/** @hime5 fumx-rules.breath.default-seconds */
 const DEFAULT_SECONDS = 8;
 
-/** @hime5 fumx.breath.default-rest */
+/** @hime5 fumx-rules.breath.default-rest */
 const DEFAULT_REST = 0.15;
 
-/** @hime5 fumx.breath.message-digits */
+/** @hime5 fumx-rules.breath.message-digits */
 const DIGITS = 1;
 
-/** @hime5 fumx.breath.last-phrase-count */
+/** @hime5 fumx-rules.breath.last-phrase-count */
 const LAST = 1;
 
 const maxSeconds = numberOption({ key: "seconds", fallback: DEFAULT_SECONDS });
 
 const minRest = numberOption({ key: "rest", fallback: DEFAULT_REST });
 
-/** @hime5 fumx.breath.clock */
+/** @hime5 fumx-rules.breath.clock */
 type Clock = (tick: number) => number;
 
-/** @hime5 fumx.breath.phrase */
+/** @hime5 fumx-rules.breath.phrase */
 type Phrase = Arr.NonEmptyReadonlyArray<Sounding>;
 
 const phrasesOf =
@@ -66,7 +66,7 @@ const checkPhrase =
     }
   };
 
-/** @hime5 fumx.check-pop.breath */
+/** @hime5 fumx-rules.check-pop.breath */
 export const breath: Rule = defineRule({
   meta: { description: "A sung line leaves room to breathe" },
   check: (context) => {

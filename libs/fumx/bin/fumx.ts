@@ -5,5 +5,4 @@ enableCompileCache();
 setSourceMapsSupport(true, { nodeModules: true });
 
 const { runCli } = await import("#/cli.ts");
-
 runCli();

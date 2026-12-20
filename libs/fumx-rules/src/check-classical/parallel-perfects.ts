@@ -1,21 +1,21 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
 import { Match, Option } from "effect";
 
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { pitchClassOf } from "#/presets/pitch.ts";
-import { neighborsOf, reporterOf } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { pitchClassOf } from "#/pitch.ts";
+import { neighborsOf, reporterOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
 import { outerVoicesOf } from "./outer-voices.ts";
 import type { OuterPair } from "./outer-voices.ts";
 
-/** @hime5 fumx.parallel-perfects.unison */
+/** @hime5 fumx-rules.parallel-perfects.unison */
 const UNISON = 0;
 
-/** @hime5 fumx.parallel-perfects.fifth */
+/** @hime5 fumx-rules.parallel-perfects.fifth */
 const FIFTH = 7;
 
-/** @hime5 fumx.parallel-perfects.still */
+/** @hime5 fumx-rules.parallel-perfects.still */
 const STILL = 0;
 
 const perfectName = (interval: number): Option.Option<string> =>
@@ -50,7 +50,7 @@ const checkMove =
     }
   };
 
-/** @hime5 fumx.parallel-perfects.rule */
+/** @hime5 fumx-rules.parallel-perfects.rule */
 export const parallelPerfects: Rule = defineRule({
   meta: { description: "Melody and bass do not move in parallel fifths or octaves" },
   check: (context) => {

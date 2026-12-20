@@ -1,24 +1,24 @@
-import { sortedRecord } from "@r_masseater/lint-host/collections";
+import { readSong } from "@r_masseater/fumx";
+import { soundingsOf } from "@r_masseater/fumx/analysis";
+import { midiToFumx } from "@r_masseater/fumx/convert-midi";
 import { Array as Arr, Effect, Record as Rec, Schema, pipe } from "effect";
 import { VerovioToolkit } from "verovio/esm";
 import createVerovioModule from "verovio/wasm-hum";
 
-import { soundingsOf } from "#/analysis.ts";
-import { midiToFumx } from "#/convert-midi/index.ts";
-import { readSong } from "#/index.ts";
-import { progressionOf } from "#/presets/degrees.ts";
-import type { StyleTable, Transitions } from "#/presets/style-table.ts";
+import { progressionOf } from "#/degrees.ts";
+import { sortedRecord } from "#/sorted-record.ts";
+import type { StyleTable, Transitions } from "#/style-table.ts";
 
 import { BACH_SOURCE, bachChorales } from "./corpus.ts";
 import type { Score } from "./corpus.ts";
 
-/** @hime5 fumx.build.order */
+/** @hime5 fumx-rules.build.order */
 const ORDER = 3;
 
-/** @hime5 fumx.build.min-count */
+/** @hime5 fumx-rules.build.min-count */
 const MIN_COUNT = 2;
 
-/** @hime5 fumx.build.first */
+/** @hime5 fumx-rules.build.first */
 const FIRST = 1;
 
 const taggedError = Schema.TaggedError;
@@ -28,7 +28,7 @@ export class UnreadableScore extends taggedError<
   { readonly brand: unique symbol }
 >()("UnreadableScore", { message: Schema.String }) {}
 
-/** @hime5 fumx.build.transition */
+/** @hime5 fumx-rules.build.transition */
 interface Transition {
   readonly context: string;
   readonly next: string;

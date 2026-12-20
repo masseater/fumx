@@ -1,0 +1,74 @@
+{
+  "name": "@r_masseater/fumx-rules",
+  "version": "0.1.0",
+  "description": "The official lint rules for .fumx songs: pop and harmony checks, classical voice leading, named progressions, a Bach chord table and rules built from the habits of a style, with recommended() and the functions that turn each into fumx settings.",
+  "keywords": [
+    "fumx",
+    "lint",
+    "music",
+    "music-theory",
+    "tanstack-intent",
+    "voicing"
+  ],
+  "homepage": "https://github.com/masseater/fumx/tree/main/libs/fumx-rules#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/fumx/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/fumx.git",
+    "directory": "libs/fumx-rules"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs",
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@r_masseater/node-repo": "catalog:",
+    "tonal": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@r_masseater/fumx": "workspace:*",
+    "@r_masseater/vpa": "catalog:",
+    "@r_masseater/vpa-lintframe": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:stack",
+    "publint": "catalog:",
+    "tsrs": "catalog:stack",
+    "verovio": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@effect/platform-node-shared": "^4.1.0",
+    "@r_masseater/fumx": "workspace:*",
+    "effect": "^4.1.0",
+    "vite-plus": "^1.8.0"
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}

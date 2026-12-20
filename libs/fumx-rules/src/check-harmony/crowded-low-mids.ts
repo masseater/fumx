@@ -1,30 +1,28 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import type { Rule, Bar } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import type { Bar } from "#/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-import { hasRole, isPitched, reporterOf, soundingAt } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { numberOption } from "#/number-option.ts";
+import { hasRole, isPitched, reporterOf, soundingAt } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.crowded-low-mids.sixteenths-per-whole */
+/** @hime5 fumx-rules.crowded-low-mids.sixteenths-per-whole */
 const SIXTEENTHS_PER_WHOLE = 16;
 
-/** @hime5 fumx.crowded-low-mids.sixteenth */
+/** @hime5 fumx-rules.crowded-low-mids.sixteenth */
 const SIXTEENTH = TICKS_PER_WHOLE / SIXTEENTHS_PER_WHOLE;
 
-/** @hime5 fumx.crowded-low-mids.low-mid-floor */
+/** @hime5 fumx-rules.crowded-low-mids.low-mid-floor */
 const LOW_MID_FLOOR = 45;
 
-/** @hime5 fumx.crowded-low-mids.bass-floor */
+/** @hime5 fumx-rules.crowded-low-mids.bass-floor */
 const BASS_FLOOR = 40;
 
-/** @hime5 fumx.crowded-low-mids.low-mid-ceiling */
+/** @hime5 fumx-rules.crowded-low-mids.low-mid-ceiling */
 const LOW_MID_CEILING = 59;
 
-/** @hime5 fumx.crowded-low-mids.default-max */
+/** @hime5 fumx-rules.crowded-low-mids.default-max */
 const DEFAULT_MAX = 3;
 
 const maxNotes = numberOption({ key: "max", fallback: DEFAULT_MAX });
@@ -77,7 +75,7 @@ const checkBar =
     }
   };
 
-/** @hime5 fumx.crowded-low-mids.rule */
+/** @hime5 fumx-rules.crowded-low-mids.rule */
 export const crowdedLowMids: Rule = defineRule({
   meta: { description: "Few notes pile up between A2 and B3 at once" },
   check: (context) => {

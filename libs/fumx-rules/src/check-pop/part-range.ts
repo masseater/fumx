@@ -1,33 +1,33 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule, RuleOptions } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, Predicate, Record as Rec, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule, RuleOptions } from "#/check-songs/index.ts";
-import { midiOf } from "#/presets/pitch.ts";
-import { reporterOf } from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { midiOf } from "#/pitch.ts";
+import { reporterOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.part-range.range */
+/** @hime5 fumx-rules.part-range.range */
 export type Range = readonly [string, string];
 
-/** @hime5 fumx.part-range.ranges */
+/** @hime5 fumx-rules.part-range.ranges */
 export type Ranges = Readonly<Record<string, Range>>;
 
-/** @hime5 fumx.part-range.default-ranges */
+/** @hime5 fumx-rules.part-range.default-ranges */
 export const DEFAULT_RANGES: Ranges = {
   melody: ["C3", "C6"],
   countermelody: ["C3", "C6"],
   bass: ["E1", "C4"],
 };
 
-/** @hime5 fumx.part-range.bounds */
+/** @hime5 fumx-rules.part-range.bounds */
 interface Bounds {
   readonly low: number;
   readonly high: number;
   readonly name: string;
 }
 
-/** @hime5 fumx.part-range.range-length */
+/** @hime5 fumx-rules.part-range.range-length */
 const RANGE_LENGTH = 2;
 
 const isRange = (value: unknown): value is Range =>
@@ -86,7 +86,7 @@ const checkNote =
     }
   };
 
-/** @hime5 fumx.check-pop.part-range */
+/** @hime5 fumx-rules.check-pop.part-range */
 export const partRange: Rule = defineRule({
   meta: { description: "Each part stays inside the range its singer or instrument can play" },
   check: (context) => {

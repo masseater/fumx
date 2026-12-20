@@ -2,7 +2,7 @@ import { Array as Arr, Number as Num, Option, Record as Rec, Schema, pipe } from
 
 import type { Step } from "./degrees.ts";
 
-/** @hime5 fumx.style-table.style-table-schema */
+/** @hime5 fumx-rules.style-table.style-table-schema */
 export const StyleTableSchema = Schema.Struct({
   name: Schema.String,
   source: Schema.String,
@@ -14,14 +14,14 @@ export type StyleTable = typeof StyleTableSchema.Type;
 
 export type Transitions = StyleTable["transitions"];
 
-/** @hime5 fumx.style-table.context */
+/** @hime5 fumx-rules.style-table.context */
 export interface Context {
   readonly words: string;
   readonly next: Readonly<Record<string, number>>;
   readonly total: number;
 }
 
-/** @hime5 fumx.style-table.first */
+/** @hime5 fumx-rules.style-table.first */
 const FIRST = 1;
 
 const contextOf =
@@ -39,7 +39,7 @@ const contextOf =
     );
   };
 
-/** @hime5 fumx.style-table.judge */
+/** @hime5 fumx-rules.style-table.judge */
 export interface Judge {
   readonly table: StyleTable;
   readonly seen: number;

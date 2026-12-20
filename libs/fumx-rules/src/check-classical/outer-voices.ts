@@ -1,9 +1,9 @@
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, Order, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { MELODIC, hasRole, highest, lowest, soundingAt } from "#/presets/voices.ts";
+import { MELODIC, hasRole, highest, lowest, soundingAt } from "#/voices.ts";
 
-/** @hime5 fumx.outer-voices.outer-pair */
+/** @hime5 fumx-rules.outer-voices.outer-pair */
 export interface OuterPair {
   readonly tick: number;
   readonly melody: Sounding;

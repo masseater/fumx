@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Array as Arr, Effect, Record as Rec, Stream, pipe } from "effect";
 
-import type { Transitions } from "#/presets/style-table.ts";
+import type { Transitions } from "#/style-table.ts";
 
 import { genreTablesOf } from "./genre-tables.ts";
 
-/** @hime5 fumx.test.genre-tables.csv */
+/** @hime5 fumx-rules.test.genre-tables.csv */
 const CSV = Arr.join(
   [
     "id,chords,release_date,genres,decade,rock_genre,artist_id,main_genre,spotify_song_id,spotify_artist_id",
@@ -18,10 +18,10 @@ const CSV = Arr.join(
   "\n",
 );
 
-/** @hime5 fumx.test.genre-tables.limits */
+/** @hime5 fumx-rules.test.genre-tables.limits */
 const LIMITS = { order: 2, minCount: 2 };
 
-/** @hime5 fumx.test.genre-tables.change */
+/** @hime5 fumx-rules.test.genre-tables.change */
 interface Change {
   readonly context: string;
   readonly chord: string;

@@ -1,7 +1,8 @@
-import { definePlugin } from "#/lint.ts";
-import type { LintConfig, Plugin } from "#/lint.ts";
-import { HABIT_KIND } from "#/presets/style-rules.ts";
-import type { StyleRules } from "#/presets/style-rules.ts";
+import { definePlugin } from "@r_masseater/fumx";
+import type { FumxSettings, LintPlugin as Plugin } from "@r_masseater/fumx";
+
+import { HABIT_KIND } from "#/style-rules.ts";
+import type { StyleRules } from "#/style-rules.ts";
 
 import { habitRuleOf } from "./habit-rule.ts";
 
@@ -14,14 +15,14 @@ export const styleRulesPluginOf = (rules: StyleRules): Plugin =>
     },
   });
 
-/** @hime5 fumx.preset.style-rules-preset */
+/** @hime5 fumx-rules.preset.style-rules-preset */
 export type StyleRulesPreset = Readonly<{ plugin: string; rules: StyleRules }>;
 
-export const styleRules = ({ plugin, rules }: StyleRulesPreset): LintConfig => ({
+export const styleRules = ({ plugin, rules }: StyleRulesPreset): FumxSettings => ({
   plugins: { [plugin]: styleRulesPluginOf(rules) },
   rules: {
-    [`${plugin}/keep`]: "warn",
+    [`${plugin}/keep`]: "error",
     [`${plugin}/fix`]: "error",
-    [`${plugin}/suggest`]: "warn",
+    [`${plugin}/suggest`]: "error",
   },
 });

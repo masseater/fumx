@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 import { Chord } from "tonal";
 
-/** @hime5 fumx.chords.common-qualities */
+/** @hime5 fumx-rules.chords.common-qualities */
 const COMMON = [
   "M",
   "m",
@@ -28,7 +28,7 @@ const COMMON = [
   "5",
 ];
 
-/** @hime5 fumx.chords.dyad */
+/** @hime5 fumx-rules.chords.dyad */
 const DYAD = 2;
 
 const isCommonName = (name: string): boolean =>

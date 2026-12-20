@@ -1,18 +1,18 @@
+import type { RuleContext } from "@r_masseater/fumx";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { RuleContext } from "#/lint.ts";
-import { progressionOf } from "#/presets/degrees.ts";
-import type { Step } from "#/presets/degrees.ts";
-import { mixFactsOf, placeIn, trackKeyOf } from "#/presets/mix-facts.ts";
-import type { MixFact, MixPlace } from "#/presets/mix-facts.ts";
-import { mixKeyOf } from "#/presets/mix-habit.ts";
-import type { MixHabit } from "#/presets/mix-habit.ts";
-import type { Subject } from "#/presets/style-rules.ts";
+import { progressionOf } from "#/degrees.ts";
+import type { Step } from "#/degrees.ts";
+import { mixFactsOf, placeIn, trackKeyOf } from "#/mix-facts.ts";
+import type { MixFact, MixPlace } from "#/mix-facts.ts";
+import { mixKeyOf } from "#/mix-habit.ts";
+import type { MixHabit } from "#/mix-habit.ts";
+import type { Subject } from "#/style-rules.ts";
 
-/** @hime5 fumx.occasions.first */
+/** @hime5 fumx-rules.occasions.first */
 const FIRST = 1;
 
-/** @hime5 fumx.occasions.occasion */
+/** @hime5 fumx-rules.occasions.occasion */
 export interface Occasion {
   readonly id: string;
   readonly line: number;

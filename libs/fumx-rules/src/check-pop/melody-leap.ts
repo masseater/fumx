@@ -1,21 +1,13 @@
-import { numberOption } from "@r_masseater/lint-host";
+import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { TICKS_PER_WHOLE } from "#/index.ts";
-import {
-  MELODIC,
-  hasRole,
-  neighborsOf,
-  reporterOf,
-  topLineOf,
-  tracksOf,
-} from "#/presets/voices.ts";
-import type { Reporter } from "#/presets/voices.ts";
+import { numberOption } from "#/number-option.ts";
+import { MELODIC, hasRole, neighborsOf, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
+import type { Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.melody-leap.octave */
+/** @hime5 fumx-rules.melody-leap.octave */
 const OCTAVE = 12;
 
 const maxLeap = numberOption({ key: "max", fallback: OCTAVE });
@@ -34,7 +26,7 @@ const checkStep =
     }
   };
 
-/** @hime5 fumx.check-pop.melody-leap */
+/** @hime5 fumx-rules.check-pop.melody-leap */
 export const melodyLeap: Rule = defineRule({
   meta: { description: "A melody does not jump further than an octave from one note to the next" },
   check: (context) => {

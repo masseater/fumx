@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["src", "generated", "bin", "*.ts", "../lint-host/src"],
+  "include": ["src", "generated", "bin", "*.ts"],
   "compilerOptions": {
     "allowArbitraryExtensions": true
   },

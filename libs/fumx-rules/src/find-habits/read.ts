@@ -1,9 +1,9 @@
+import { readSong } from "@r_masseater/fumx";
+import { soundingsOf } from "@r_masseater/fumx/analysis";
 import { Effect, Schema } from "effect";
 
-import { soundingsOf } from "#/analysis.ts";
-import { readSong } from "#/index.ts";
-import { progressionOf } from "#/presets/degrees.ts";
-import { mixFactsOf } from "#/presets/mix-facts.ts";
+import { progressionOf } from "#/degrees.ts";
+import { mixFactsOf } from "#/mix-facts.ts";
 
 import type { StyleSong } from "./habits.ts";
 
@@ -14,7 +14,7 @@ export class UnreadableSong extends taggedError<
   { readonly brand: unique symbol }
 >()("UnreadableSong", { message: Schema.String }, { identifier: "UnreadableSong" }) {}
 
-/** @hime5 fumx.read.song-text */
+/** @hime5 fumx-rules.read.song-text */
 export interface SongText {
   readonly name: string;
   readonly text: string;

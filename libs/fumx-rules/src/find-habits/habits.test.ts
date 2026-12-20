@@ -1,13 +1,13 @@
 import { expect, it } from "@effect/vitest";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { StyleTable } from "#/presets/style-table.ts";
+import type { StyleTable } from "#/style-table.ts";
 
 import { habitsOf } from "./habits.ts";
 import type { Habit, HabitLimits, StyleSong } from "./habits.ts";
 import { styleSongFromText } from "./read.ts";
 
-/** @hime5 fumx.test.habits.header */
+/** @hime5 fumx-rules.test.habits.header */
 const HEADER = `song "test"
 
 instrument keys sample "keys.flac" root C4
@@ -21,7 +21,7 @@ track free instrument keys
 
 `;
 
-/** @hime5 fumx.test.habits.chords */
+/** @hime5 fumx-rules.test.habits.chords */
 const CHORDS: ReadonlyMap<string, readonly [string, string]> = new Map([
   ["C", ["C2", "[C3 E3 G3]"]],
   ["Dm", ["D2", "[D3 F3 A3]"]],
@@ -59,19 +59,19 @@ const chordBars = (names: readonly string[]): string =>
 
 const songText = (body: string): string => `${HEADER}${body}\n`;
 
-/** @hime5 fumx.test.habits.often */
+/** @hime5 fumx-rules.test.habits.often */
 const OFTEN = 18;
 
-/** @hime5 fumx.test.habits.rare */
+/** @hime5 fumx-rules.test.habits.rare */
 const RARE = 1;
 
-/** @hime5 fumx.test.habits.always */
+/** @hime5 fumx-rules.test.habits.always */
 const ALWAYS = 10;
 
-/** @hime5 fumx.test.habits.percent */
+/** @hime5 fumx-rules.test.habits.percent */
 const PERCENT = 100;
 
-/** @hime5 fumx.test.habits.baseline */
+/** @hime5 fumx-rules.test.habits.baseline */
 const BASELINE: StyleTable = {
   name: "baseline",
   source: "test",
@@ -90,13 +90,13 @@ const BASELINE: StyleTable = {
   ]),
 };
 
-/** @hime5 fumx.test.habits.limits */
+/** @hime5 fumx-rules.test.habits.limits */
 const LIMITS: HabitLimits = { songs: 2, share: 0.3, baseline: 0.1, seen: 5 };
 
 const songOf = (name: string, chords: readonly string[]): Effect.Effect<StyleSong> =>
   styleSongFromText({ name, text: songText(chordBars(chords)) }).pipe(Effect.orDie);
 
-/** @hime5 fumx.test.habits.summary */
+/** @hime5 fumx-rules.test.habits.summary */
 interface Summary {
   readonly context: string;
   readonly next: string;

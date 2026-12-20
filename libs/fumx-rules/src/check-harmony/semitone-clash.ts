@@ -1,9 +1,9 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Match, Option, pipe } from "effect";
 
-import type { Sounding } from "#/analysis.ts";
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { pitchClassOf } from "#/presets/pitch.ts";
+import { pitchClassOf } from "#/pitch.ts";
 import {
   hasRole,
   isPitched,
@@ -11,27 +11,27 @@ import {
   reporterOf,
   soundingAt,
   sortByPitch,
-} from "#/presets/voices.ts";
-import type { Pair, Reporter } from "#/presets/voices.ts";
+} from "#/voices.ts";
+import type { Pair, Reporter } from "#/voices.ts";
 
-/** @hime5 fumx.semitone-clash.minor-second */
+/** @hime5 fumx-rules.semitone-clash.minor-second */
 const MINOR_SECOND = 1;
 
-/** @hime5 fumx.semitone-clash.minor-ninth */
+/** @hime5 fumx-rules.semitone-clash.minor-ninth */
 const MINOR_NINTH = 13;
 
-/** @hime5 fumx.semitone-clash.cluster-floor */
+/** @hime5 fumx-rules.semitone-clash.cluster-floor */
 const CLUSTER_FLOOR = 59;
 
-/** @hime5 fumx.semitone-clash.major-third */
+/** @hime5 fumx-rules.semitone-clash.major-third */
 const MAJOR_THIRD = 4;
 
-/** @hime5 fumx.semitone-clash.minor-seventh */
+/** @hime5 fumx-rules.semitone-clash.minor-seventh */
 const MINOR_SEVENTH = 10;
 
 const isBass = hasRole(["bass"]);
 
-/** @hime5 fumx.semitone-clash.excused */
+/** @hime5 fumx-rules.semitone-clash.excused */
 type Excused = (bottom: Sounding, top: Sounding) => boolean;
 
 const dominantOver =
@@ -81,7 +81,7 @@ const checkPair =
     }
   };
 
-/** @hime5 fumx.semitone-clash.rule */
+/** @hime5 fumx-rules.semitone-clash.rule */
 export const semitoneClash: Rule = defineRule({
   meta: {
     description:

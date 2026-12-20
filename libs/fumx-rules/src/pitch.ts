@@ -1,21 +1,21 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/** @hime5 fumx.pitch.class-names */
+/** @hime5 fumx-rules.pitch.class-names */
 const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 
-/** @hime5 fumx.pitch.name-pattern */
+/** @hime5 fumx-rules.pitch.name-pattern */
 const PITCH = /^(?<letter>[A-G])(?<accidental>##|#|bb|b)?(?<octave>-?\d+)$/u;
 
-/** @hime5 fumx.pitch.octave-semitones */
+/** @hime5 fumx-rules.pitch.octave-semitones */
 const OCTAVE = 12;
 
-/** @hime5 fumx.pitch.octave-offset */
+/** @hime5 fumx-rules.pitch.octave-offset */
 const OCTAVE_OFFSET = 1;
 
-/** @hime5 fumx.pitch.sharp */
+/** @hime5 fumx-rules.pitch.sharp */
 const SHARP = "#";
 
-/** @hime5 fumx.pitch.flat */
+/** @hime5 fumx-rules.pitch.flat */
 const FLAT = "b";
 
 export const pitchClassOf = (midi: number): number => ((midi % OCTAVE) + OCTAVE) % OCTAVE;
@@ -31,7 +31,7 @@ const countOf =
       Arr.filter((character) => character === mark),
     ).length;
 
-/** @hime5 fumx.pitch.pitch-parts */
+/** @hime5 fumx-rules.pitch.pitch-parts */
 interface PitchParts {
   readonly letter: string;
   readonly accidental: string;

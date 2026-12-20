@@ -1,18 +1,18 @@
+import { defineRule } from "@r_masseater/fumx";
+import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { defineRule } from "#/check-songs/index.ts";
-import type { Rule } from "#/check-songs/index.ts";
-import { progressionOf } from "#/presets/degrees.ts";
-import type { Step } from "#/presets/degrees.ts";
-import { reporterOf } from "#/presets/voices.ts";
+import { progressionOf } from "#/degrees.ts";
+import type { Step } from "#/degrees.ts";
+import { reporterOf } from "#/voices.ts";
 
-/** @hime5 fumx.named.progression */
+/** @hime5 fumx-rules.named.progression */
 export interface Progression {
   readonly name: string;
   readonly degrees: readonly string[];
 }
 
-/** @hime5 fumx.named.progressions */
+/** @hime5 fumx-rules.named.progressions */
 export const PROGRESSIONS: readonly Progression[] = [
   { name: "丸サ進行 (Just the Two of Us)", degrees: ["IVM7", "III7", "VIm7"] },
   { name: "王道進行", degrees: ["IV", "V", "IIIm", "VIm"] },
@@ -22,10 +22,10 @@ export const PROGRESSIONS: readonly Progression[] = [
   { name: "Andalusian cadence", degrees: ["VIm", "V", "IV", "III"] },
 ];
 
-/** @hime5 fumx.named.token-start */
+/** @hime5 fumx-rules.named.token-start */
 const START = 0;
 
-/** @hime5 fumx.named.chord-families */
+/** @hime5 fumx-rules.named.chord-families */
 const FAMILIES = [
   ["M7", ""],
   ["m7b5", "dim"],
@@ -58,7 +58,7 @@ const matches =
       ),
     );
 
-/** @hime5 fumx.named.named-progression-rule */
+/** @hime5 fumx-rules.named.named-progression-rule */
 export const namedProgression: Rule = defineRule({
   meta: { description: "Names the well-known chord progressions a song uses" },
   check: (context) => {

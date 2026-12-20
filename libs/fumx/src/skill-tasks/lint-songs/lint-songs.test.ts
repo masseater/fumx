@@ -1,20 +1,22 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
+import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { readSong } from "@r_masseater/fumx";
-import { format, lintSection, lintText } from "@r_masseater/fumx/lint";
-import type { RuleEntry } from "@r_masseater/fumx/lint";
-import { recommended } from "@r_masseater/fumx/presets";
+import { recommended } from "@r_masseater/fumx-rules";
 import {
   Array as Arr,
   Config,
   Effect,
   FileSystem,
+  Layer,
   Option,
   Predicate,
-  Record as Rec,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
+
+import { format, linter, lintText, readSong } from "#/index.ts";
+import type { FumxSettings } from "#/index.ts";
 
 import { EXPECTED, NOTES, OUT_OF_KEY, PLUGINS } from "./lint-songs.test.fixture.ts";
 
@@ -36,10 +38,8 @@ const KEPT_BY_UNNAMED = 1;
 /** @hime5 fumx.test.skill-tasks.lint-songs.expected-config */
 const EXPECTED_CONFIG = {
   fumx: {
-    lint: {
-      extends: [recommended({ ranges: { vox: ["A3", "E5"] } })],
-      rules: { "harmony/voice-jump": "off" },
-    },
+    extends: [recommended({ ranges: { vox: ["A3", "E5"] } })],
+    rules: { "harmony/voice-jump": "off" },
   },
 } as const;
 
@@ -57,25 +57,33 @@ const notesOf = Effect.fn(function* notesOf(text: string) {
   );
 });
 
-const isOff = (entry: RuleEntry): boolean =>
-  entry === "off" ||
-  (Arr.isArray(entry) && Option.exists(Arr.head(entry), (severity) => severity === "off"));
+/** @hime5 fumx.test.skill-tasks.lint-songs.root */
+const ROOT = "/";
 
-const voiceJumpOff = (config: unknown): boolean =>
-  pipe(
-    Option.fromNullishOr(lintSection(config).rules),
-    Option.flatMap(Rec.get("harmony/voice-jump")),
-    Option.exists(isOff),
+const settingsOf = (config: unknown): Effect.Effect<FumxSettings, Schema.SchemaError> =>
+  Schema.decodeUnknownEffect(linter.settings)(
+    pipe(
+      Option.liftPredicate(config, (given) => Predicate.hasProperty(given, "fumx")),
+      Option.map((given) => given.fumx),
+      Option.getOrElse((): unknown => ({})),
+    ),
   );
 
+const pluginOf = (id: string): string => pipe(Str.split(id, "/"), Arr.headNonEmpty);
+
 const grade = Effect.fn(function* grade(config: unknown, text: string) {
-  const section = lintSection(config);
-  const found = yield* lintText({ path: PATH, text, config: section });
+  const settings = yield* settingsOf(config);
+  const found = yield* lintText({ path: PATH, text, settings });
+  const active = yield* linter.resolve({ root: ROOT, settings, file: PATH });
+  const ids = pipe(
+    active,
+    Arr.map(({ id }) => id),
+  );
   return {
     findings: pipe(found, Arr.map(format), Arr.map(withoutPosition)),
     notes: yield* notesOf(text),
-    plugins: Arr.sort(Rec.keys(section.plugins ?? {}), Str.Order),
-    voiceJumpOff: voiceJumpOff(config),
+    plugins: pipe(ids, Arr.map(pluginOf), Arr.dedupe, Arr.sortBy(Str.Order)),
+    voiceJumpOff: !Arr.contains(ids, "harmony/voice-jump"),
     reason: Str.includes(" -- ")(text),
   };
 });
@@ -113,7 +121,7 @@ const gradeIn = Effect.fn(function* gradeIn(directory: string, config: unknown) 
   return yield* grade(config, text);
 });
 
-layer(NodeFileSystem.layer)("skill task: lint-songs", (it) => {
+layer(Layer.mergeAll(NodeFileSystem.layer, services))("skill task: lint-songs", (it) => {
   it.effect("accepts the expected config and song", () =>
     Effect.gen(function* correct() {
       const graded = yield* gradeIn(`${HERE}correct`, EXPECTED_CONFIG);

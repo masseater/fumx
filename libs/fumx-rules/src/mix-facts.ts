@@ -1,37 +1,36 @@
+import { MIXER_PARAMETERS } from "@r_masseater/fumx";
+import type { MixerParameter, Song } from "@r_masseater/fumx";
+import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
-
-import type { Sounding } from "#/analysis.ts";
-import { MIXER_PARAMETERS } from "#/index.ts";
-import type { MixerParameter, Song } from "#/index.ts";
 
 import type { MixHabit } from "./mix-habit.ts";
 
-/** @hime5 fumx.mix-facts.decibel-step */
+/** @hime5 fumx-rules.mix-facts.decibel-step */
 const DECIBEL_STEP = 3;
 
-/** @hime5 fumx.mix-facts.pan-steps */
+/** @hime5 fumx-rules.mix-facts.pan-steps */
 const PAN_STEPS = 4;
 
-/** @hime5 fumx.mix-facts.send-steps */
+/** @hime5 fumx-rules.mix-facts.send-steps */
 const SEND_STEPS = 10;
 
-/** @hime5 fumx.mix-facts.first-line */
+/** @hime5 fumx-rules.mix-facts.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 fumx.mix-facts.first-column */
+/** @hime5 fumx-rules.mix-facts.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 fumx.mix-facts.copy-suffix */
+/** @hime5 fumx-rules.mix-facts.copy-suffix */
 const COPY = /-\d+$/u;
 
-/** @hime5 fumx.mix-facts.mix-place */
+/** @hime5 fumx-rules.mix-facts.mix-place */
 export interface MixPlace {
   readonly bar: number;
   readonly line: number;
   readonly column: number;
 }
 
-/** @hime5 fumx.mix-facts.mix-fact */
+/** @hime5 fumx-rules.mix-facts.mix-fact */
 export interface MixFact {
   readonly habit: MixHabit;
   readonly place: MixPlace;
@@ -111,7 +110,7 @@ const directionOf = (automation: Automation): "up" | "down" => {
   return "down";
 };
 
-/** @hime5 fumx.mix-facts.moved */
+/** @hime5 fumx-rules.mix-facts.moved */
 type Moved = Readonly<{ habit: MixHabit; bar: number; target: string }>;
 
 const movesOf =

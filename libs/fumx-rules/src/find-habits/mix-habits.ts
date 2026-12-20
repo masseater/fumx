@@ -1,11 +1,11 @@
 import { Array as Arr, Number as Num, Order, Record as Rec, pipe } from "effect";
 
-import { mixKeyOf } from "#/presets/mix-habit.ts";
-import type { MixHabit } from "#/presets/mix-habit.ts";
+import { mixKeyOf } from "#/mix-habit.ts";
+import type { MixHabit } from "#/mix-habit.ts";
 
 import type { Place, StyleSong } from "./habits.ts";
 
-/** @hime5 fumx.habits.mix-habit-found */
+/** @hime5 fumx-rules.habits.mix-habit-found */
 export interface MixHabitFound {
   readonly habit: MixHabit;
   readonly key: string;
@@ -14,13 +14,13 @@ export interface MixHabitFound {
   readonly evidence: readonly Place[];
 }
 
-/** @hime5 fumx.habits.mix-habit-input */
+/** @hime5 fumx-rules.habits.mix-habit-input */
 export interface MixHabitInput {
   readonly songs: readonly StyleSong[];
   readonly minSongs: number;
 }
 
-/** @hime5 fumx.habits.mix-seen */
+/** @hime5 fumx-rules.habits.mix-seen */
 interface Seen {
   readonly habit: MixHabit;
   readonly key: string;

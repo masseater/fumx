@@ -1,5 +1,5 @@
-import { definePlugin } from "#/check-songs/index.ts";
-import type { LintConfig, Plugin } from "#/check-songs/index.ts";
+import { definePlugin } from "@r_masseater/fumx";
+import type { FumxSettings, LintPlugin as Plugin } from "@r_masseater/fumx";
 
 import { chordAboveMelody } from "./chord-above-melody.ts";
 import { crowdedLowMids } from "./crowded-low-mids.ts";
@@ -7,7 +7,7 @@ import { lowIntervalLimit } from "./low-interval-limit.ts";
 import { semitoneClash } from "./semitone-clash.ts";
 import { voiceJump } from "./voice-jump.ts";
 
-/** @hime5 fumx.preset.harmony-plugin */
+/** @hime5 fumx-rules.preset.harmony-plugin */
 export const harmonyPlugin: Plugin = definePlugin({
   rules: {
     "semitone-clash": semitoneClash,
@@ -18,13 +18,13 @@ export const harmonyPlugin: Plugin = definePlugin({
   },
 });
 
-export const harmony = (): LintConfig => ({
+export const harmony = (): FumxSettings => ({
   plugins: { harmony: harmonyPlugin },
   rules: {
-    "harmony/semitone-clash": "warn",
-    "harmony/low-interval-limit": "warn",
-    "harmony/crowded-low-mids": "warn",
-    "harmony/chord-above-melody": "warn",
-    "harmony/voice-jump": "warn",
+    "harmony/semitone-clash": "error",
+    "harmony/low-interval-limit": "error",
+    "harmony/crowded-low-mids": "error",
+    "harmony/chord-above-melody": "error",
+    "harmony/voice-jump": "error",
   },
 });

@@ -1,4 +1,3 @@
-import { sortedRecord } from "@r_masseater/lint-host/collections";
 import {
   Array as Arr,
   Effect,
@@ -11,29 +10,30 @@ import {
 } from "effect";
 import { Csv } from "effect/encoding";
 
-import type { StyleTable } from "#/presets/style-table.ts";
+import { sortedRecord } from "#/sorted-record.ts";
+import type { StyleTable } from "#/style-table.ts";
 
 import { tokensOf } from "./chordonomicon.ts";
 
-/** @hime5 fumx.genre-tables.one */
+/** @hime5 fumx-rules.genre-tables.one */
 const ONE = 1;
 
-/** @hime5 fumx.genre-tables.none */
+/** @hime5 fumx-rules.genre-tables.none */
 const NONE = 0;
 
-/** @hime5 fumx.genre-tables.all-genres */
+/** @hime5 fumx-rules.genre-tables.all-genres */
 const ALL = "all";
 
-/** @hime5 fumx.genre-tables.corpus-name */
+/** @hime5 fumx-rules.genre-tables.corpus-name */
 const NAME = "Chordonomicon";
 
-/** @hime5 fumx.genre-tables.chords-column */
+/** @hime5 fumx-rules.genre-tables.chords-column */
 const CHORDS = "chords";
 
-/** @hime5 fumx.genre-tables.genre-column */
+/** @hime5 fumx-rules.genre-tables.genre-column */
 const GENRE = "main_genre";
 
-/** @hime5 fumx.genre-tables.chordonomicon-source */
+/** @hime5 fumx-rules.genre-tables.chordonomicon-source */
 export const CHORDONOMICON_SOURCE = "https://huggingface.co/datasets/ailsntua/Chordonomicon";
 
 const taggedError = Schema.TaggedError;
@@ -43,25 +43,25 @@ export class UnreadableCorpus extends taggedError<
   { readonly brand: unique symbol }
 >()("UnreadableCorpus", { message: Schema.String }, { identifier: "UnreadableCorpus" }) {}
 
-/** @hime5 fumx.genre-tables.table-limits */
+/** @hime5 fumx-rules.genre-tables.table-limits */
 export interface TableLimits {
   readonly order: number;
   readonly minCount: number;
 }
 
-/** @hime5 fumx.genre-tables.genre-table */
+/** @hime5 fumx-rules.genre-tables.genre-table */
 export interface GenreTable {
   readonly genre: string;
   readonly table: StyleTable;
 }
 
-/** @hime5 fumx.genre-tables.genre-tables */
+/** @hime5 fumx-rules.genre-tables.genre-tables */
 export interface GenreTables {
   readonly songs: number;
   readonly tables: readonly GenreTable[];
 }
 
-/** @hime5 fumx.genre-tables.cell */
+/** @hime5 fumx-rules.genre-tables.cell */
 interface Cell {
   count: number;
 }
@@ -73,7 +73,7 @@ const nameOf = (genre: string): string =>
     Option.match({ onNone: () => NAME, onSome: (name) => `${NAME} ${name}` }),
   );
 
-/** @hime5 fumx.genre-tables.counter */
+/** @hime5 fumx-rules.genre-tables.counter */
 interface Counter {
   readonly add: (genre: string, tokens: readonly string[]) => void;
   readonly tableOf: (genre: string) => GenreTable;

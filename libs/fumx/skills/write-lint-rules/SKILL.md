@@ -1,18 +1,17 @@
 ---
 name: write-lint-rules
-description: Use when a .fumx song needs a check of its own that the presets of @r_masseater/fumx do not provide, such as keeping a part below a pitch, limiting note density or enforcing a house style, by writing a lint rule in TypeScript with defineRule and definePlugin, reading the notes it sees with their positions and roles, taking options, registering the plugin under fumx.lint in vite.config.ts, and testing the rule against song text. Not for choosing or configuring the bundled presets.
+description: Use when a .fumx song needs a check of its own that the rules of @r_masseater/fumx-rules do not provide, such as keeping a part below a pitch, limiting note density or enforcing a house style, by writing a lint rule in TypeScript with defineRule and definePlugin, reading the notes it sees with their positions and roles, taking options, registering the plugin under the fumx key in vite.config.ts, and testing the rule against song text. Not for choosing or configuring the official rules.
 ---
 
 # write-lint-rules
 
-A rule is a plain object with `meta.description` and a synchronous `check(context)` that calls `context.report` once per finding. Rules live in a plugin, the plugin is registered under a name in `fumx.lint.plugins`, and the rule's id is `<plugin name>/<rule key>`.
+A rule is a plain object with `meta.description` and a synchronous `check(context)` that calls `context.report` once per finding. Rules live in a plugin, the plugin is registered under a name in `plugins` of the `fumx` key, the rule's id is `<plugin name>/<rule key>`, and a rule runs only when `rules` turns it on.
 
 ## 前提
 
 - <skill:@r_masseater/fumx#lint-songs>
-- [rule types](../../src/check-songs/types.ts)
-- [the rule runner](../../src/check-songs/run.ts)
-- [rule resolution](../../src/check-songs/resolve.ts)
+- [rule types](../../src/types.ts)
+- [the check of one song](../../src/lint.ts)
 - [the notes a rule sees](../../src/analyze-song/sounding.ts)
 - [the compiled note](../../src/song/events.ts)
 - [lint tests](../../src/lint.test.ts)
@@ -21,7 +20,7 @@ A rule is a plain object with `meta.description` and a synchronous `check(contex
 
 ```ts
 // lint/bass-ceiling.ts
-import { definePlugin, defineRule } from "@r_masseater/fumx/lint";
+import { definePlugin, defineRule } from "@r_masseater/fumx";
 import { Option, Predicate } from "effect";
 
 const C3 = 48;
@@ -48,25 +47,24 @@ export const local = definePlugin({ rules: { "bass-ceiling": bassCeiling } });
 ```
 
 ```ts
+import { fumx } from "@r_masseater/fumx";
+import { recommended } from "@r_masseater/fumx-rules";
 // vite.config.ts
-import "@r_masseater/fumx/vite";
-import { recommended } from "@r_masseater/fumx/presets";
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "@r_masseater/vpa";
 
 import { local } from "./lint/bass-ceiling.ts";
 
 export default defineConfig({
   fumx: {
-    lint: {
-      extends: [recommended()],
-      plugins: { local },
-      rules: { "local/bass-ceiling": ["warn", { max: 50 }] },
-    },
+    extends: [recommended()],
+    plugins: { local },
+    rules: { "local/bass-ceiling": ["error", { max: 50 }] },
   },
+  run: { tasks: { fumx: fumx.task } },
 });
 ```
 
-`vp exec fumx lint` then prints findings such as `song.fumx:12:9 warn local/bass-ceiling E3 in low is above the bass ceiling [Move it down an octave]`.
+`vp exec fumx` then prints findings such as `song.fumx:12:9 local/bass-ceiling E3 in low is above the bass ceiling [Move it down an octave]`.
 
 ## Core Patterns
 
@@ -89,13 +87,71 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Take options
 
-`context.options` is the second element of the rule's tuple in `rules`, typed as `Record<string, unknown>`. Check each value's type and fall back to a default, as above. A severity alone (`"warn"`) passes `{}`.
+`context.options` is the second element of the rule's tuple in `rules`, typed as `Record<string, unknown>`. Check each value's type and fall back to a default, as above. `"error"` alone passes `{}`.
+
+### Write the rule in Rust
+
+A rule can be Rust instead. The `fumx-core` crate in the package's `crate/` directory re-exports `Rule`, `Context`, `Finding` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module.
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fumx-core = { path = "../node_modules/@r_masseater/fumx/crate" }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "deny"
+```
+
+```rust
+use fumx_core::{Context, Finding, Read, Role, Rule, plugin};
+
+pub struct BassCeiling;
+
+impl Rule for BassCeiling {
+    type Read = Read;
+    const NAME: &'static str = "bass-ceiling";
+    const DESCRIPTION: &'static str = "The bass stays at or below C3";
+
+    fn check(&self, context: &mut Context<'_, Self::Read>) {
+        let found: Vec<Finding> = context
+            .read()
+            .notes
+            .iter()
+            .filter(|note| context.read().role_of(&note.track) == Some(Role::Bass) && note.midi > 48)
+            .map(|note| Finding {
+                file: context.files()[0].path.clone(),
+                line: Some(note.source_line),
+                column: Some(note.source_column),
+                message: format!("{} is above the bass ceiling", note.spelling),
+                ..Finding::default()
+            })
+            .collect();
+        for finding in found {
+            context.report(finding);
+        }
+    }
+}
+
+plugin!(BassCeiling);
+```
+
+```ts
+import { nativePlugin } from "@r_masseater/fumx";
+
+export const rust = nativePlugin(import.meta.url);
+```
+
+The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`.
 
 ### Test the rule against song text
 
 ```ts
+import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx/lint";
+import { format, lintText } from "@r_masseater/fumx";
 import { Array as Arr, Effect } from "effect";
 
 import { local } from "./bass-ceiling.ts";
@@ -113,13 +169,13 @@ it.effect("reports a bass note above C3", () =>
     const found = yield* lintText({
       path: "/song.fumx",
       text: song,
-      config: { plugins: { local }, rules: { "local/bass-ceiling": "warn" } },
+      settings: { plugins: { local }, rules: { "local/bass-ceiling": "error" } },
     });
 
     expect(Arr.map(found, format)).toStrictEqual([
-      "/song.fumx:5:16 warn local/bass-ceiling D3 in low is above the bass ceiling [Move it down an octave]",
+      "/song.fumx:5:16 local/bass-ceiling D3 in low is above the bass ceiling [Move it down an octave]",
     ]);
-  }),
+  }).pipe(Effect.provide(services)),
 );
 ```
 
@@ -141,9 +197,9 @@ for (const note of context.song.notes) {
 
 `note.line` counts the lines inside a bar from 0, so the finding points at the top of the file and a `fumx-ignore` on the note's line does not match it. Use `context.soundings` (`line`, `column`) or `note.sourceLine` and `note.sourceColumn`. Iterating `song.notes` also includes muted tracks, which `soundings` leave out.
 
-### HIGH: registering the plugin without a severity
+### HIGH: registering the plugin without turning the rule on
 
-`plugins: { local }` with no `"local/bass-ceiling"` entry in `rules` runs the rule as `error`, so `fumx lint` exits non-zero on the first finding. Set `"warn"` unless the finding must fail the run.
+`plugins: { local }` with no `"local/bass-ceiling"` entry in `rules` runs nothing, and a key that enables no rule at all fails with `有効なルールが 0 個`. Set `"error"` in `rules`.
 
 ### HIGH: a rule that throws
 
@@ -151,8 +207,8 @@ An exception in `check` fails the whole run with `local/bass-ceiling failed: Err
 
 ### MEDIUM: a mistyped rule id
 
-A key in `rules` whose plugin is not in `plugins`, or whose rule is not in that plugin, fails the run with `rules name plugins that are not configured: …` or `rules name rules that their plugins do not have: …`. The id is `<key in plugins>/<key in the plugin's rules>`.
+A key in `rules` whose plugin is not in `plugins`, or whose rule is not in that plugin, fails the run before any song is read. The id is `<key in plugins>/<key in the plugin's rules>`.
 
 ## Completion
 
-The rule is done when a `lintText` test shows the expected `path:line:column severity id message` for a song that breaks the rule and nothing for one that keeps it, and `vp exec fumx lint` loads the config without a `rules name …` failure and prints the rule's findings at the notes' own lines.
+The rule is done when a `lintText` test shows the expected `path:line:column id message` for a song that breaks the rule and nothing for one that keeps it, and `vp exec fumx` loads the key without a failure and prints the rule's findings at the notes' own lines.

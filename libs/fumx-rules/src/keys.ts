@@ -1,13 +1,12 @@
+import type { Bar, Song } from "@r_masseater/fumx";
+import { keyIn } from "@r_masseater/fumx/analysis";
+import type { BarRange, KeySpan } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
 
-import { keyIn } from "#/analysis.ts";
-import type { BarRange, KeySpan } from "#/analysis.ts";
-import type { Bar, Song } from "#/index.ts";
-
-/** @hime5 fumx.keys.unlabeled */
+/** @hime5 fumx-rules.keys.unlabeled */
 const UNLABELED = "#song";
 
-/** @hime5 fumx.keys.labeled */
+/** @hime5 fumx-rules.keys.labeled */
 interface Labeled {
   readonly bar: Bar;
   readonly label: string;

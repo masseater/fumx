@@ -1,15 +1,14 @@
+import type { Song } from "@r_masseater/fumx";
+import { chordsOf } from "@r_masseater/fumx/analysis";
+import type { ChordSpan, KeySpan, Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import { Chord, Note } from "tonal";
-
-import { chordsOf } from "#/analysis.ts";
-import type { ChordSpan, KeySpan, Sounding } from "#/analysis.ts";
-import type { Song } from "#/index.ts";
 
 import { keyAt, keysOf } from "./keys.ts";
 import { pitchClassOf } from "./pitch.ts";
 import { isPitched, sortByStart } from "./voices.ts";
 
-/** @hime5 fumx.degrees.roman-numerals */
+/** @hime5 fumx-rules.degrees.roman-numerals */
 const DEGREES = {
   first: "I",
   flatSecond: "bII",
@@ -25,10 +24,10 @@ const DEGREES = {
   seventh: "VII",
 };
 
-/** @hime5 fumx.degrees.numerals-by-semitone */
+/** @hime5 fumx-rules.degrees.numerals-by-semitone */
 const DEGREE_NAMES = Rec.values(DEGREES);
 
-/** @hime5 fumx.degrees.seventh-suffixes */
+/** @hime5 fumx-rules.degrees.seventh-suffixes */
 const SEVENTHS: Readonly<Record<string, string>> = {
   "dominant seventh": "7",
   "major seventh": "M7",
@@ -37,7 +36,7 @@ const SEVENTHS: Readonly<Record<string, string>> = {
   "diminished seventh": "dim7",
 };
 
-/** @hime5 fumx.degrees.triad-suffixes */
+/** @hime5 fumx-rules.degrees.triad-suffixes */
 const TRIADS: Readonly<Record<string, string>> = {
   Major: "",
   Minor: "m",
@@ -45,13 +44,13 @@ const TRIADS: Readonly<Record<string, string>> = {
   Augmented: "aug",
 };
 
-/** @hime5 fumx.degrees.relative-major-offset */
+/** @hime5 fumx-rules.degrees.relative-major-offset */
 const RELATIVE_MAJOR = 3;
 
-/** @hime5 fumx.degrees.previous-offset */
+/** @hime5 fumx-rules.degrees.previous-offset */
 const FIRST = 1;
 
-/** @hime5 fumx.degrees.step */
+/** @hime5 fumx-rules.degrees.step */
 export interface Step {
   readonly token: string;
   readonly bar: number;
@@ -72,7 +71,7 @@ const majorTonicOf = (key: Pick<KeySpan, "mode" | "pitchClass">): number => {
   return key.pitchClass;
 };
 
-/** @hime5 fumx.degrees.read-chord */
+/** @hime5 fumx-rules.degrees.read-chord */
 export interface ReadChord {
   readonly chroma: number;
   readonly kind: string;
