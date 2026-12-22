@@ -4,6 +4,12 @@
 
 The official lint rules for `.fumx` songs: pop and harmony checks, classical voice leading, named chord progressions, chord changes that the Bach chorales rarely make, and rules built from the habits of a style. `fumx` enables no rule by itself, so a rule runs once one of these functions is in `extends`.
 
+## Core Concepts
+
+- **Config function**: such as `recommended()`, `classical()` or `bach()`, each turning on the rules of one style.
+- **Track role**: how rules find the parts of a song.
+- **Habit**: something your own songs do, which `styleRules()` checks.
+
 ## Usage
 
 Requires Node.js 26.13.1 or later and [Vite+](https://viteplus.dev) 1.10 or later.
