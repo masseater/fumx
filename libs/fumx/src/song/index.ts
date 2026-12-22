@@ -1,6 +1,6 @@
 export type { Edit, Hit, Lyric, Note, Slice } from "./events.ts";
 export { MEASURE, MEASURES } from "./plugin.ts";
-export type { Plugin, PluginArgument, PluginUse, PluginValue } from "./plugin.ts";
+export type { Plugin, PluginUse, PluginValue } from "./plugin.ts";
 export type { Effect, PlayParam } from "./sound.ts";
 export type {
   Amount,
@@ -17,4 +17,4 @@ export type {
   TempoStep,
   Track,
 } from "./song.ts";
-export { MIXER_PARAMETERS, SongSchema } from "./song.ts";
+export { MIXER_PARAMETERS, SongSchema, mixerParameters, songSchema } from "./song.ts";

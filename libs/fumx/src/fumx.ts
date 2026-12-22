@@ -4,10 +4,10 @@ import manifest from "#package.json" with { type: "json" };
 
 import { withOwnCommands } from "./cli.ts";
 import { linter } from "./linter.ts";
-import type { Rule } from "./types.ts";
+import type { FumxSettings, Plugin, Rule } from "./types.ts";
 
 /** @hime5 fumx.fumx.tool */
-export const fumx = defineTool({
+const FUMX: ReturnType<typeof defineTool<"fumx", FumxSettings, unknown>> = defineTool({
   key: "fumx",
   manifest,
   module: import.meta.url,
@@ -16,7 +16,12 @@ export const fumx = defineTool({
   cli: withOwnCommands,
 });
 
+/** @stability experimental */
+export const fumx = (): typeof FUMX => FUMX;
+
 export const defineRule = <Given extends Rule>(rule: Given): Given =>
   linter.defineRule({ ...rule, meta: { ...rule.meta, readsOtherFiles: true } });
 
-export const { definePlugin, nativePlugin } = linter;
+export const definePlugin: (plugin: Plugin) => Plugin = linter.definePlugin;
+
+export const nativePlugin: typeof linter.nativePlugin = linter.nativePlugin;

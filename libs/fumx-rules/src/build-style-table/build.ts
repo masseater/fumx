@@ -1,6 +1,5 @@
-import { readSong } from "@r_masseater/fumx";
-import { soundingsOf } from "@r_masseater/fumx/analysis";
 import { midiToFumx } from "@r_masseater/fumx/convert-midi";
+import { readSong, soundingsOf } from "@r_masseater/fumx/song";
 import { Array as Arr, Effect, Record as Rec, Schema, pipe } from "effect";
 import { VerovioToolkit } from "verovio/esm";
 import createVerovioModule from "verovio/wasm-hum";

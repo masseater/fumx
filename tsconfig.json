@@ -31,6 +31,7 @@
         "allowedDuplicatedPackages": ["@r_masseater/fumx", "@r_masseater/vite-plus-adopt"],
         "allowedExperimentalApis": [
           "@r_masseater/fumx",
+          "@r_masseater/lumbrixa",
           "@r_masseater/node-repo",
           "@r_masseater/vpa",
           "@r_masseater/vpa-lintframe"

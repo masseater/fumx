@@ -1,5 +1,5 @@
 import { toolFailed } from "@r_masseater/vpa";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Order, pipe } from "effect";
 
 import { readSong } from "#/read-song/index.ts";
@@ -7,6 +7,12 @@ import { readSong } from "#/read-song/index.ts";
 import { diagnosticsOf } from "./lint.ts";
 import { linter } from "./linter.ts";
 import type { Diagnostic, FumxSettings } from "./types.ts";
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx.lint-text.root */
 const ROOT = "/";

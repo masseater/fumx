@@ -1,35 +1,28 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { expect, expectTypeOf, it, layer } from "@effect/vitest";
-import { renderSegments } from "@r_masseater/node-repo/mapped-import";
-import { declarationPathOf } from "@r_masseater/node-repo/mapped-import/vite";
+import { withoutSuffix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, FileSystem, Option, String as Str, pipe } from "effect";
 
 import { FumxLanguageMetaData } from "#generated/langium/module.ts";
 
-import { song } from "./fixtures/two-five-one.fumx";
-import { songModuleOf } from "./song-module.ts";
+import { song } from "./build-song-module/fixtures/two-five-one.fumx";
+import { songFormat } from "./song-format.ts";
 
 const [EXTENSION] = FumxLanguageMetaData.fileExtensions;
 
-/** @hime5 fumx.test.song-module.fixtures */
-const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
-
-const declarationOf = (path: string, content: string): Effect.Effect<Option.Option<string>> =>
-  songModuleOf({ path, content, read: () => Effect.succeed("") }).pipe(
-    Effect.map(({ mapped }) => {
-      if (mapped.status === "error") {
-        return Option.none();
-      }
-      return Option.some(renderSegments({ content, segments: mapped.segments }));
-    }),
-  );
+/** @hime5 fumx.test.song-format.fixtures */
+const FIXTURES = new URL("./build-song-module/fixtures/", import.meta.url).pathname;
 
 const pairOf = Effect.fn(function* pairOf(path: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const content = yield* fileSystem.readFileString(path);
-  const written = yield* fileSystem.readFileString(declarationPathOf(EXTENSION)(path));
-  const mapped = yield* declarationOf(path, content);
-  return { written: Option.some(written), mapped };
+  const written = yield* fileSystem.readFileString(
+    `${withoutSuffix(EXTENSION)(path)}.d${EXTENSION}.ts`,
+  );
+  const mapped = yield* Effect.promise(() =>
+    songFormat.transform({ fileName: path, content, positionEncoding: "utf-16" }),
+  );
+  return { written, mapped: mapped.text };
 });
 
 it("読み込んだ曲の名前がリテラル型になる", () => {

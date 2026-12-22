@@ -1,8 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
 import { Match, Option } from "effect";
 
 import { pitchClassOf } from "#/pitch.ts";
+import type { Rule } from "#/song-types.ts";
 import { neighborsOf, reporterOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 

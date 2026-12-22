@@ -1,9 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import { numberOption } from "#/number-option.ts";
+import type { Rule, Sounding } from "#/song-types.ts";
 import { clockOf } from "#/time.ts";
 import { MELODIC, hasRole, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";

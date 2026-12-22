@@ -1,1 +1,1 @@
-export { classical, classicalPlugin } from "./preset.ts";
+export { classical } from "./preset.ts";

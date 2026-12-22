@@ -1,12 +1,18 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
 import { format } from "./format.ts";
 import { definePlugin, defineRule } from "./fumx.ts";
 import { lintText } from "./lint-text.ts";
 import type { FumxSettings, Rule } from "./types.ts";
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx.test.suppressions.high-midi */
 const HIGH_MIDI = 72;

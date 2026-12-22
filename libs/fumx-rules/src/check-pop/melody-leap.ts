@@ -1,9 +1,9 @@
-import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
+import { defineRule } from "@r_masseater/fumx";
+import { ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, pipe } from "effect";
 
 import { numberOption } from "#/number-option.ts";
+import type { Rule, Sounding } from "#/song-types.ts";
 import { MELODIC, hasRole, neighborsOf, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 
@@ -16,7 +16,7 @@ const checkStep =
   (report: Reporter, max: number) =>
   ([previous, next]: readonly [Sounding, Sounding]): void => {
     const leap = Math.abs(next.midi - previous.midi);
-    if (leap > max && next.start - previous.end < TICKS_PER_WHOLE) {
+    if (leap > max && next.start - previous.end < ticksPerWhole()) {
       report(`${String(next.line)}:${String(next.start)}`, {
         line: next.line,
         column: next.column,

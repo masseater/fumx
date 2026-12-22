@@ -1,8 +1,10 @@
-import { groupsOf } from "@r_masseater/node-repo/text";
+import { groupsOf } from "@r_masseater/quinvaro";
 import { Option, pipe } from "effect";
 
 /** @hime5 fumx.ticks.ticks-per-whole */
 export const TICKS_PER_WHOLE = 129_024_000;
+
+export const ticksPerWhole = (): typeof TICKS_PER_WHOLE => TICKS_PER_WHOLE;
 
 /** @hime5 fumx.ticks.fraction-pattern */
 const FRACTION = /^(?<numerator>\d+)\/(?<denominator>\d+)$/u;

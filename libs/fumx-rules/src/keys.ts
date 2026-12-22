@@ -1,7 +1,7 @@
-import type { Bar, Song } from "@r_masseater/fumx";
-import { keyIn } from "@r_masseater/fumx/analysis";
-import type { BarRange, KeySpan } from "@r_masseater/fumx/analysis";
+import { keyIn } from "@r_masseater/fumx/song";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+
+import type { Bar, BarRange, KeySpan, Song } from "#/song-types.ts";
 
 /** @hime5 fumx-rules.keys.unlabeled */
 const UNLABELED = "#song";

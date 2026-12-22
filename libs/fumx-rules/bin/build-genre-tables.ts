@@ -1,12 +1,5 @@
-import { enableCompileCache } from "node:module";
+import { start } from "@r_masseater/node-repo/command";
 
-enableCompileCache();
+import manifest from "#package.json" with { type: "json" };
 
-const { cacheRootEffect } = await import("@r_masseater/node-repo/cache");
-const { runMain } = await import("@r_masseater/node-repo/node-main");
-const { Effect, pipe } = await import("effect");
-const { writeGenreTables } = await import("#/build-style-table/index.ts");
-
-runMain("build-genre-tables")(
-  pipe(cacheRootEffect(["fumx", "chordonomicon"]), Effect.andThen(writeGenreTables)),
-);
+start(manifest, import("#/build-genre-tables-command.ts"));

@@ -1,6 +1,6 @@
-import { contentImport } from "@r_masseater/node-repo/mapped-import/vite";
 import type { Plugin } from "vite-plus";
 
-import { fumxContent } from "./content.ts";
+import { songFormat } from "./song-format.ts";
 
-export const fumx = (): Plugin => contentImport(fumxContent);
+/** @hime5 fumx.vite.fumx */
+export const fumx: () => Plugin = songFormat.vite;

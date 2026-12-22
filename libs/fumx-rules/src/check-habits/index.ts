@@ -1,2 +1,1 @@
-export { styleRules, styleRulesPluginOf } from "./preset.ts";
-export type { StyleRulesPreset } from "./preset.ts";
+export { styleRules } from "./preset.ts";

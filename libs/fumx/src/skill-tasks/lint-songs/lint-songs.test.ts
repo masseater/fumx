@@ -15,8 +15,10 @@ import {
   pipe,
 } from "effect";
 
-import { format, linter, lintText, readSong } from "#/index.ts";
-import type { FumxSettings } from "#/index.ts";
+import { format, lintText } from "#/index.ts";
+import { linter } from "#/linter.ts";
+import { readSong } from "#/song.ts";
+import type { FumxSettings } from "#/types.ts";
 
 import { EXPECTED, NOTES, OUT_OF_KEY, PLUGINS } from "./lint-songs.test.fixture.ts";
 

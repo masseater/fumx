@@ -1,11 +1,19 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import type { Diagnostic, LintPlugin as Plugin, RuleEntry, RuleOptions } from "@r_masseater/fumx";
 import { lintText } from "@r_masseater/fumx";
-import type { ToolServices } from "@r_masseater/vpa";
+import type { format } from "@r_masseater/fumx";
+import type { defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
+import type { Plugin, RuleEntry, RuleOptions } from "#/song-types.ts";
+
 import { popPlugin } from "./preset.ts";
+
+type Diagnostic = Parameters<typeof format>[0];
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx-rules.test.part-range.path */
 const PATH = "/song.fumx";

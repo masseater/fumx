@@ -6,4 +6,6 @@ Add a new style of writing music as a new function and plugin under `src/check-<
 
 `bach` reads a precomputed table of chord transitions. Regenerate it with `vp run build-style-tables`, which downloads the corpus; commit only the table, never the scores. `vp run find-habits -- <songs...> --against <baseline>` lists the chord changes that songs of one style (`.fumx` or `.als`) share and the baseline (`bach` or a Chordonomicon genre table) rarely makes; it is a development tool and is not published. `vp run build-genre-tables` writes the Chordonomicon genre tables to `$XDG_CACHE_HOME/fumx/chordonomicon/`. Chordonomicon is CC BY-NC, so never commit the corpus or the tables and never ship them with a function.
 
+`@r_masseater/fumx-rules/habits` finds the habits of songs and holds the schemas of a style, without Node.js, for apps such as fushi. The rules stay in the main entry, which loads the linter.
+
 Rules over the song's notes read `context.soundings`.

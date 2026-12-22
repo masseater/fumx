@@ -13,9 +13,11 @@ description: Use when TypeScript code must load a .fumx song of @r_masseater/fum
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { readSong } from "@r_masseater/fumx";
-import type { Song } from "@r_masseater/fumx";
+import { readSong } from "@r_masseater/fumx/song";
+import type { songSchema } from "@r_masseater/fumx/song";
 import { Effect } from "effect";
+
+type Song = ReturnType<typeof songSchema>["Type"];
 
 export const loadSong = async (file: string): Promise<Song> => {
   const source = await Effect.runPromise(
@@ -43,7 +45,7 @@ export const loadSong = async (file: string): Promise<Song> => {
 For songs held in memory, look the path up in a map:
 
 ```ts
-import { readSong } from "@r_masseater/fumx";
+import { readSong } from "@r_masseater/fumx/song";
 import { Effect, Option } from "effect";
 
 declare const mainText: string;
@@ -81,12 +83,12 @@ Most issue messages are in Japanese (`lead の合計は 1/2 で、この小節�
 
 Optional fields are Effect `Option`s, not `undefined`: `track.role`, `bar.section`, `bar.mark`, `note.lyric`, `song.groove`. Test them with `Option.exists(track.role, (role) => role === "melody")` or unwrap with `Option.getOrElse`.
 
-Times are integer ticks: `TICKS_PER_WHOLE` (from `@r_masseater/fumx`) is a whole note, so a quarter note is `TICKS_PER_WHOLE / 4`. Seconds depend on the tempo of each bar.
+Times are integer ticks: `ticksPerWhole()` (from `@r_masseater/fumx/song`) is a whole note, so a quarter note is `ticksPerWhole() / 4`. Seconds depend on the tempo of each bar.
 
 ### Ask what the notes imply
 
 ```ts
-import { analyze, chordsOf, keyIn, soundingsOf } from "@r_masseater/fumx/analysis";
+import { analyze, chordsOf, keyIn, soundingsOf } from "@r_masseater/fumx/song";
 
 const report = analyze(song); // { bars, key, keys, chords, repeats }
 const verseKey = keyIn(song)({ fromBar: 1, toBar: 8 }); // Option of { tonic, mode, correlation, … }
@@ -157,7 +159,7 @@ This works only while the song imports nothing. With an `import`, the imported p
 
 ### MEDIUM: treating ticks as seconds or beats
 
-`note.start` and `note.length` are ticks; divide by `TICKS_PER_WHOLE` for whole notes. `note.offset` is from the bar's start, `note.start` from the song's start.
+`note.start` and `note.length` are ticks; divide by `ticksPerWhole()` for whole notes. `note.offset` is from the bar's start, `note.start` from the song's start.
 
 ## Completion
 
@@ -172,5 +174,5 @@ The code is done when it reads a song that imports another file, returns the exp
 - [analysis](../../src/analyze-song/analysis.ts)
 - [soundings](../../src/analyze-song/sounding.ts)
 - [the Vite plugin](../../src/vite.ts), [the register hook](../../src/register.ts) and [its test](../../src/register.test.ts)
-- [song module tests](../../src/build-song-module/song-module.test.ts)
+- [song format tests](../../src/song-format.test.ts)
 - [README](../../README.md)

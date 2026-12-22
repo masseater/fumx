@@ -1,5 +1,5 @@
 import { library } from "@r_masseater/msch/library";
-import { LOCKED } from "@r_masseater/msch/locked-inputs";
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 import { fumx } from "./src/vite.ts";
@@ -14,8 +14,8 @@ export default defineConfig({
       grammar: "langium generate",
       "grammar:check": "langium generate && git diff --exit-code -- generated",
       typecheck: "tsrs --runExternalCode",
-      test: { command: "vp test run", cache: LOCKED },
-      build: { command: "vp pack", cache: LOCKED },
+      test: { command: "vp test run", cache: lockedCache() },
+      build: { command: "vp pack", cache: lockedCache() },
       verify: { command: [], dependsOn: ["grammar:check", "typecheck", "build"] },
     },
   },
@@ -23,7 +23,7 @@ export default defineConfig({
     directory: import.meta.dirname,
     tsconfig: "tsconfig.build.json",
     dts: true,
-    groups: [{ subpaths: ["./mapper", "fumx"], dts: false }],
+    groups: [{ subpaths: ["./mapper"] }, { subpaths: ["fumx"], dts: false }],
   }),
   test: {
     include: ["src/**/*.test.ts"],

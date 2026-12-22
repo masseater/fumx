@@ -48,7 +48,7 @@ export default defineConfig({
       }),
     ],
   },
-  run: { tasks: { fumx: fumx.task } },
+  run: { tasks: { fumx: fumx().task } },
 });
 ```
 

@@ -1,10 +1,5 @@
-import { enableCompileCache } from "node:module";
+import { start } from "@r_masseater/node-repo/command";
 
-enableCompileCache();
+import manifest from "#package.json" with { type: "json" };
 
-const { runMain } = await import("@r_masseater/node-repo/node-main");
-const { writeStyleTables } = await import("#/build-style-table/index.ts");
-
-/** @hime5 fumx-rules.build-style-tables.output */
-const output = new URL("../src/check-style/data", import.meta.url).pathname;
-runMain("build-style-tables")(writeStyleTables(output));
+start(manifest, import("#/build-style-tables-command.ts"));

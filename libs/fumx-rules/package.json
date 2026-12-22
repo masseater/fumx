@@ -12,7 +12,7 @@
   ],
   "homepage": "https://github.com/masseater/fumx/tree/main/libs/fumx-rules#readme",
   "bugs": {
-    "url": "https://github.com/masseater/fumx/issues"
+    "url": "https://github.com/masseater/masseater.dev/issues"
   },
   "license": "MIT",
   "repository": {
@@ -33,11 +33,13 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./habits": "./src/habits.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.mjs",
+      "./habits": "./dist/habits.mjs",
       "./package.json": "./package.json"
     },
     "access": "public",
@@ -50,6 +52,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@r_masseater/fumx": "workspace:*",
     "@r_masseater/vpa": "catalog:",
@@ -64,6 +67,7 @@
   },
   "peerDependencies": {
     "@effect/platform-node-shared": "^4.1.0",
+    "@effect/sql-sqlite-node": ">=4.1.5",
     "@r_masseater/fumx": "workspace:*",
     "@r_masseater/vpa": "catalog:",
     "@r_masseater/vpa-lintframe": "catalog:",

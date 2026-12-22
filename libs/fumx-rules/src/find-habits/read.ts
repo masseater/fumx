@@ -1,5 +1,4 @@
-import { readSong } from "@r_masseater/fumx";
-import { soundingsOf } from "@r_masseater/fumx/analysis";
+import { readSong, soundingsOf } from "@r_masseater/fumx/song";
 import { Effect, Schema } from "effect";
 
 import { progressionOf } from "#/degrees.ts";

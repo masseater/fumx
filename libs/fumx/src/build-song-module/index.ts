@@ -1,1 +1,1 @@
-export { songCodeOf, songModuleOf } from "./song-module.ts";
+export { readSongModule } from "./song-module.ts";

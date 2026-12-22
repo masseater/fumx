@@ -1,3 +1,4 @@
+import { localDirectory } from "@r_masseater/node-repo/local-state";
 import {
   Clock,
   Console,
@@ -51,12 +52,18 @@ const writeTable = Effect.fn(function* writeTable(cache: string, { genre, table 
   yield* Console.log(`${table.name}: ${String(contexts)} contexts, ${String(text.length)} bytes`);
 });
 
+/** @hime5 fumx-rules.write-genre-tables.place */
+const PLACE = { owner: "fumx", name: "chordonomicon" } as const;
+
 /** @internal */
-export const writeGenreTables = Effect.fn(function* writeGenreTables(cache: string) {
+export const genreTablesPlace = (): typeof PLACE => PLACE;
+
+/** @internal */
+export const writeGenreTables = Effect.fn(function* writeGenreTables() {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const started = yield* Clock.currentTimeMillis;
-  yield* fileSystem.makeDirectory(cache, { recursive: true });
+  const cache = yield* localDirectory(PLACE);
   const csv = path.join(cache, CSV_NAME);
   yield* download(csv);
   const built = yield* genreTablesOf(fileSystem.stream(csv), LIMITS);

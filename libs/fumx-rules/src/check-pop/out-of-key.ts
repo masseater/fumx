@@ -1,11 +1,11 @@
-import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
-import type { KeySpan, Sounding } from "@r_masseater/fumx/analysis";
+import { defineRule } from "@r_masseater/fumx";
+import { ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
 
 import { isCommonChord } from "#/chords.ts";
 import { keyAt, keysOf } from "#/keys.ts";
 import { pitchClassOf } from "#/pitch.ts";
+import type { KeySpan, Rule, Sounding } from "#/song-types.ts";
 import { hasRole, isPitched, reporterOf, soundingAt, tracksOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 
@@ -13,7 +13,7 @@ import type { Reporter } from "#/voices.ts";
 const EIGHTHS_PER_WHOLE = 8;
 
 /** @hime5 fumx-rules.out-of-key.ornament-length */
-const ORNAMENT = TICKS_PER_WHOLE / EIGHTHS_PER_WHOLE;
+const ORNAMENT = ticksPerWhole() / EIGHTHS_PER_WHOLE;
 
 /** @hime5 fumx-rules.out-of-key.half-step */
 const HALF_STEP = 1;

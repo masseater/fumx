@@ -1,7 +1,7 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Option, pipe } from "effect";
 
+import type { Rule } from "#/song-types.ts";
 import { subjectKeyOf } from "#/style-rules.ts";
 import type { HabitKind, HabitRule, StyleRules } from "#/style-rules.ts";
 import { reporterOf } from "#/voices.ts";

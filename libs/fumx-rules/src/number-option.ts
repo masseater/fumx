@@ -1,5 +1,6 @@
-import type { RuleOptions } from "@r_masseater/fumx";
 import { Option, Predicate, pipe } from "effect";
+
+import type { RuleOptions } from "#/song-types.ts";
 
 /** @hime5 fumx-rules.number-option.number-option */
 export interface NumberOption {

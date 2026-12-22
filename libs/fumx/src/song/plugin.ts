@@ -59,8 +59,6 @@ export type Plugin = typeof PluginSchema.Type;
 /** @hime5 fumx.plugin.plugin-argument-schema */
 export const PluginArgumentSchema = Schema.Struct({ name: Name, value: PluginValueSchema });
 
-export type PluginArgument = typeof PluginArgumentSchema.Type;
-
 /** @hime5 fumx.plugin.plugin-use-schema */
 export const PluginUseSchema = kind("plugin")({
   plugin: Name,

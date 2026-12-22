@@ -1,6 +1,7 @@
-import type { Bar, Song } from "@r_masseater/fumx";
-import { TICKS_PER_WHOLE } from "@r_masseater/fumx";
+import { ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, pipe } from "effect";
+
+import type { Bar, Song } from "#/song-types.ts";
 
 /** @hime5 fumx-rules.time.seconds-per-minute */
 const SECONDS_PER_MINUTE = 60;
@@ -33,7 +34,7 @@ const segmentsIn = (bar: Bar): readonly Segment[] =>
   });
 
 const secondsPerTick = (bpm: number): number =>
-  (SECONDS_PER_MINUTE * QUARTERS_PER_WHOLE) / (bpm * TICKS_PER_WHOLE);
+  (SECONDS_PER_MINUTE * QUARTERS_PER_WHOLE) / (bpm * ticksPerWhole());
 
 export const clockOf = (song: Song): ((tick: number) => number) => {
   const segments = pipe(song.bars, Arr.flatMap(segmentsIn));

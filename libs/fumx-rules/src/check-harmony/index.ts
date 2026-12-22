@@ -1,1 +1,1 @@
-export { harmony, harmonyPlugin } from "./preset.ts";
+export { harmony } from "./preset.ts";

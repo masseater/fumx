@@ -30,7 +30,7 @@ Every function returns settings with its plugin and every rule turned on. Import
 
 ## progressions()
 
-`progressions/named` reports where a well-known progression starts: 丸サ進行 (IVM7 III7 VIm7), 王道進行 (IV V IIIm VIm), 小室進行 (VIm IV V I), カノン進行, ii–V–I and the Andalusian cadence. It is informational; `PROGRESSIONS` lists the degrees.
+`progressions/named` reports where a well-known progression starts: 丸サ進行 (IVM7 III7 VIm7), 王道進行 (IV V IIIm VIm), 小室進行 (VIm IV V I), カノン進行, ii–V–I and the Andalusian cadence. It is informational.
 
 ## bach()
 
