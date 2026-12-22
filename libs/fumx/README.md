@@ -10,6 +10,13 @@ It requires [Vite+](https://viteplus.dev/) and Node.js 26 or later. `effect`, `v
 vp add @r_masseater/fumx @r_masseater/vpa @r_masseater/vpa-lintframe effect vite-plus
 ```
 
+## Core Concepts
+
+- **Song**: a `.fumx` file read as a typed value, or as issues with their places when it is invalid.
+- **Tick**: the unit of time, `TICKS_PER_WHOLE` to a whole note.
+- **Analysis**: keys, chords and repeated bars estimated from the notes.
+- **Rule**: a musical check, from `@r_masseater/fumx-rules` or your own.
+
 ## Read a song
 
 ```ts
