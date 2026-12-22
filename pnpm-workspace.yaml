@@ -79,8 +79,6 @@ minimumReleaseAgeExclude:
   - oxfmt
   - tsrs
   - vitest
-  - "@alchemy.run/*"
-  - "@distilled.cloud/*"
   - "@voidzero-dev/*"
   - "@oxlint/*"
   - "@oxlint-tsgolint/*"
