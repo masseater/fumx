@@ -4,7 +4,7 @@ Follow `mstyle`, a skill in the `mstyle` plugin of [masseater/agent-plugins](git
 
 Each workspace has its own AGENTS.md describing it and the rules that apply only there. Read it before changing that workspace.
 
-This repository holds the toolchain for a text song format: the reader, the analysis, the Vite plugin, the language server, the converters from MIDI and Ableton Live Sets, the linter that holds no rules, and the official lint rules in their own package. It uses [masseater/vpa](github:masseater/vpa) through npm only, and [masseater/ecosystems](github:masseater/ecosystems) uses the packages of this repository through npm only.
+This repository holds the toolchain for a text song format: the reader, the analysis, the Vite plugin, the language server, the converters from MIDI and Ableton Live Sets, the linter that holds no rules, and the official lint rules in their own package. It uses [masseater/vpa](github:masseater/vpa) through npm only, and [masseater/fushi](github:masseater/fushi) uses the packages of this repository through npm only.
 
 ## Tech stack
 
