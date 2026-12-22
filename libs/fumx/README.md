@@ -13,14 +13,14 @@ vp add @r_masseater/fumx @r_masseater/vpa @r_masseater/vpa-lintframe effect vite
 ## Core Concepts
 
 - **Song**: a `.fumx` file read as a typed value, or as issues with their places when it is invalid.
-- **Tick**: the unit of time, `TICKS_PER_WHOLE` to a whole note.
+- **Tick**: the unit of time, `ticksPerWhole()` to a whole note.
 - **Analysis**: keys, chords and repeated bars estimated from the notes.
 - **Rule**: a musical check, from `@r_masseater/fumx-rules` or your own.
 
 ## Read a song
 
 ```ts
-import { readSong } from "@r_masseater/fumx";
+import { readSong } from "@r_masseater/fumx/song";
 import { Effect } from "effect";
 
 const source = await Effect.runPromise(
@@ -33,7 +33,7 @@ if (source.status === "valid") {
 
 `readSong` follows `import` statements through `read`, so the files can come from disk, memory or a network. An invalid file gives `issues` with a path, line and column, in Japanese.
 
-Times are integer ticks, `TICKS_PER_WHOLE` to a whole note. `@r_masseater/fumx/analysis` estimates what the notes imply but the file does not write: the key of a range of bars (`keyIn`), the chord on each beat (`chordsOf`) and bars that repeat. `analyze` returns all of them for a song. Chord names follow the spelling as written, so `E G C` is `CM/E`, not `Em#5`.
+Times are integer ticks, `ticksPerWhole()` to a whole note. The same entry estimates what the notes imply but the file does not write: the key of a range of bars (`keyIn`), the chord on each beat (`chordsOf`) and bars that repeat. `analyze` returns all of them for a song. Chord names follow the spelling as written, so `E G C` is `CM/E`, not `Em#5`. `@r_masseater/fumx/song` needs no Node.js, so a page can read songs in the browser.
 
 ## Import a song
 
@@ -85,7 +85,7 @@ export default defineConfig({
     rules: { "harmony/chord-above-melody": "off" },
     ignores: ["sketches/**"],
   },
-  run: { tasks: { fumx: fumx.task } },
+  run: { tasks: { fumx: fumx().task } },
 });
 ```
 

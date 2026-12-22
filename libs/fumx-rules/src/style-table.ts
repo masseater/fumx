@@ -10,6 +10,8 @@ export const StyleTableSchema = Schema.Struct({
   transitions: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Int)),
 });
 
+export const styleTableSchema = (): typeof StyleTableSchema => StyleTableSchema;
+
 export type StyleTable = typeof StyleTableSchema.Type;
 
 export type Transitions = StyleTable["transitions"];

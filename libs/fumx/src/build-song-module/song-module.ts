@@ -1,6 +1,5 @@
-import { nameLiteral, quoted, text } from "@r_masseater/node-repo/mapped-import";
-import type { Segment } from "@r_masseater/node-repo/mapped-import";
-import type { Issue, Mapped } from "@r_masseater/node-repo/mapped-import/mapper";
+import type { defineFormat } from "@r_masseater/lumbrixa";
+import { toJson } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { readSong } from "#/read-song/index.ts";
@@ -14,12 +13,11 @@ export interface SongModuleSource<Failure> {
   readonly read: (path: string) => Effect.Effect<string, Failure>;
 }
 
-/** @hime5 fumx.song-module.song-module */
-export interface SongModule {
-  readonly mapped: Mapped;
-  readonly song: Option.Option<Song>;
-  readonly files: readonly string[];
-}
+type Reading = Effect.Success<ReturnType<Parameters<typeof defineFormat>[0]["read"]>>;
+
+type Part = Extract<Reading, { code: string }>["declaration"][number];
+
+type Issue = NonNullable<Reading["issues"]>[number];
 
 /** @hime5 fumx.song-module.named-field */
 type NamedField = {
@@ -39,48 +37,50 @@ const NAMED_FIELDS = {
 } as const satisfies Readonly<Record<NamedField, Named["$type"]>>;
 
 /** @hime5 fumx.song-module.package-specifier */
-const SONG_MODULE = "@r_masseater/fumx";
+const SONG_MODULE = "@r_masseater/fumx/song";
 
-/** @hime5 fumx.song-module.never-song */
-const NEVER_SONG = "export declare const song: never;\n";
+const encodeSong = Schema.encodeEffect(Schema.fromJsonString(SongSchema));
 
-const titleSegments = (song: Song, outline: Outline): readonly Segment[] =>
+const codeOf = (json: string): string =>
+  `import { Schema } from "effect";\nimport { songSchema } from "${SONG_MODULE}";\nexport const song = Schema.decodeSync(Schema.fromJsonString(songSchema()))(${toJson(json)});\n`;
+
+const titlePart = ({ title }: Song, outline: Outline): Part =>
   Option.match(outline.title, {
-    onNone: () => [text(quoted(song.title))],
-    onSome: ({ start, end }): readonly Segment[] => [
-      { kind: "alias", text: quoted(song.title), start, end },
-    ],
+    onNone: () => toJson(title),
+    onSome: ({ start, end }) => ({ name: title, start, end }),
   });
 
-const fieldSegments =
+const namePart = (outline: Outline, type: Named["$type"], name: string): Part =>
+  pipe(
+    outline.names,
+    Arr.findFirst((found) => found.type === type && found.name === name),
+    Option.match({
+      onNone: (): Part => toJson(name),
+      onSome: ({ span: { start, end } }): Part => ({ name, start, end }),
+    }),
+  );
+
+const fieldParts =
   (song: Song, outline: Outline) =>
-  ([field, type]: readonly [NamedField, Named["$type"]]): readonly Segment[] => [
-    text(`  readonly ${field}: readonly [\n`),
+  ([field, type]: readonly [NamedField, Named["$type"]]): readonly Part[] => [
+    `  readonly ${field}: readonly [\n`,
     ...pipe(
       song[field],
       Arr.flatMap(({ name }) => [
-        text(`    Song["${field}"][number] & { readonly name: `),
-        ...nameLiteral({
-          name,
-          span: pipe(
-            outline.names,
-            Arr.findFirst((found) => found.type === type && found.name === name),
-            Option.map((found) => found.span),
-          ),
-        }),
-        text(" },\n"),
+        `    Song["${field}"][number] & { readonly name: `,
+        namePart(outline, type, name),
+        " },\n",
       ]),
     ),
-    text("  ];\n"),
+    "  ];\n",
   ];
 
-const segmentsOf = (song: Song, outline: Outline): readonly Segment[] => [
-  text(`import type { Song } from "${SONG_MODULE}";\n`),
-  text("export declare const song: Song & {\n  readonly title: "),
-  ...titleSegments(song, outline),
-  text(";\n"),
-  ...pipe(Rec.toEntries(NAMED_FIELDS), Arr.flatMap(fieldSegments(song, outline))),
-  text("};\n"),
+const declarationOf = (song: Song, outline: Outline): readonly Part[] => [
+  `import type { songSchema } from "${SONG_MODULE}";\ntype Song = ReturnType<typeof songSchema>["Type"];\nexport declare const song: Song & {\n  readonly title: `,
+  titlePart(song, outline),
+  ";\n",
+  ...pipe(Rec.toEntries(NAMED_FIELDS), Arr.flatMap(fieldParts(song, outline))),
+  "};\n",
 ];
 
 const issueOf =
@@ -101,32 +101,25 @@ const issueOf =
     };
   };
 
-const moduleOf =
-  (path: string) =>
-  (source: SongSource): SongModule => {
-    if (source.status === "invalid") {
-      return {
-        mapped: {
-          status: "error",
-          fallback: NEVER_SONG,
-          issues: pipe(source.issues, Arr.map(issueOf({ path, outline: source.outline }))),
-        },
-        song: Option.none(),
-        files: source.outline.files,
-      };
-    }
-    return {
-      mapped: { status: "ok", segments: segmentsOf(source.song, source.outline) },
-      song: Option.some(source.song),
-      files: source.outline.files,
-    };
-  };
+const readingOf = (path: string, source: SongSource): Effect.Effect<Reading> => {
+  if (source.status === "invalid") {
+    const issues = pipe(source.issues, Arr.map(issueOf({ path, outline: source.outline })));
+    return Effect.succeed({ issues });
+  }
+  const declaration = declarationOf(source.song, source.outline);
+  return encodeSong(source.song).pipe(
+    Effect.orDie,
+    Effect.map((json) => codeOf(json)),
+    Effect.map((code) => ({ code, declaration })),
+  );
+};
 
-export const songModuleOf = <Failure>({
+/** @internal */
+export const readSongModule = <Failure>({
   path,
   content,
   read,
-}: SongModuleSource<Failure>): Effect.Effect<SongModule> =>
+}: SongModuleSource<Failure>): Effect.Effect<Reading> =>
   readSong({
     path,
     read: (target) => {
@@ -135,15 +128,4 @@ export const songModuleOf = <Failure>({
       }
       return read(target);
     },
-  }).pipe(Effect.map(moduleOf(path)));
-
-const encodeSong = Schema.encodeEffect(Schema.fromJsonString(SongSchema));
-
-export const songCodeOf = (song: Song): Effect.Effect<string> =>
-  encodeSong(song).pipe(
-    Effect.orDie,
-    Effect.map(
-      (json) =>
-        `import { Schema } from "effect";\nimport { SongSchema } from "${SONG_MODULE}";\nexport const song = Schema.decodeSync(Schema.fromJsonString(SongSchema))(${quoted(json)});\n`,
-    ),
-  );
+  }).pipe(Effect.flatMap((source) => readingOf(path, source)));

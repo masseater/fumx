@@ -37,6 +37,8 @@ export interface HabitLimits {
 /** @hime5 fumx-rules.habits.default-limits */
 export const DEFAULT_LIMITS: HabitLimits = { songs: 2, share: 0.3, baseline: 0.03, seen: 8 };
 
+export const defaultLimits = (): typeof DEFAULT_LIMITS => DEFAULT_LIMITS;
+
 /** @hime5 fumx-rules.habits.place */
 export interface Place {
   readonly song: string;

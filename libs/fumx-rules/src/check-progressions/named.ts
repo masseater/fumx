@@ -1,9 +1,9 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { progressionOf } from "#/degrees.ts";
 import type { Step } from "#/degrees.ts";
+import type { Rule } from "#/song-types.ts";
 import { reporterOf } from "#/voices.ts";
 
 /** @hime5 fumx-rules.named.progression */

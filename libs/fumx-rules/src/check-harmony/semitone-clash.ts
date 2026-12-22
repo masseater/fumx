@@ -1,9 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Match, Option, pipe } from "effect";
 
 import { pitchClassOf } from "#/pitch.ts";
+import type { Rule, Sounding } from "#/song-types.ts";
 import {
   hasRole,
   isPitched,

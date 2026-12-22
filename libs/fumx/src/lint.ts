@@ -1,9 +1,7 @@
 import { toolFailed } from "@r_masseater/vpa";
-import type { Finding, ToolError, ToolServices } from "@r_masseater/vpa";
-import { isNativeRule } from "@r_masseater/vpa-lintframe";
-import type { ActiveRule, Lint } from "@r_masseater/vpa-lintframe";
-import { checkNative, encodeInput } from "@r_masseater/vpa-lintframe/addon";
-import type { NativeRule } from "@r_masseater/vpa-lintframe/addon";
+import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
+import type { defineLinter } from "@r_masseater/vpa-lintframe";
+import { checkNative, encodeInput, isNativeRule } from "@r_masseater/vpa-lintframe/addon";
 import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
 
 import { soundingsOf } from "#/analyze-song/index.ts";
@@ -12,8 +10,27 @@ import type { SongSource, SourceIssue } from "#/read-song/index.ts";
 import { SongSchema } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
 
+import type { OwnSchema } from "./own-schema.ts";
 import { suppressionsOf } from "./suppressions.ts";
-import type { Diagnostic, Own, Report, Rule } from "./types.ts";
+import type { Diagnostic, Report, Rule } from "./types.ts";
+
+type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
+
+type ActiveRule<Given> = Omit<
+  Effect.Success<ReturnType<ReturnType<typeof defineLinter>["resolve"]>>[number],
+  "rule"
+> &
+  Readonly<{ rule: Given }>;
+
+type NativeRule = Parameters<ReturnType<typeof checkNative>>[0]["rule"];
+
+type Lint = Parameters<typeof defineLinter<Rule, typeof OwnSchema.fields>>[0]["lint"];
 
 /** @hime5 fumx.lint.parse-rule */
 const PARSE_RULE = "fumx/parse";
@@ -214,7 +231,7 @@ const lintFile =
     });
 
 /** @internal */
-export const lint: Lint<Rule, Own> = ({ root, groups }) =>
+export const lint: Lint = ({ root, groups }) =>
   Effect.forEach(
     groups,
     (group) =>

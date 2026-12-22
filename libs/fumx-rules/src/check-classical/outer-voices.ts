@@ -1,6 +1,6 @@
-import type { Sounding } from "@r_masseater/fumx/analysis";
 import { Array as Arr, Option, Order, pipe } from "effect";
 
+import type { Sounding } from "#/song-types.ts";
 import { MELODIC, hasRole, highest, lowest, soundingAt } from "#/voices.ts";
 
 /** @hime5 fumx-rules.outer-voices.outer-pair */

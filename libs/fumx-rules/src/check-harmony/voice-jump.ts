@@ -1,10 +1,10 @@
-import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
+import { defineRule } from "@r_masseater/fumx";
+import { ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, pipe } from "effect";
 import { Note, VoiceLeading } from "tonal";
 
 import { numberOption } from "#/number-option.ts";
+import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, neighborsOf, onsetsOf, reporterOf, tracksOf } from "#/voices.ts";
 import type { Onset, Reporter } from "#/voices.ts";
 
@@ -18,7 +18,7 @@ const MIN_VOICES = 3;
 const NEARBY_WHOLES = 1.5;
 
 /** @hime5 fumx-rules.voice-jump.nearby */
-const NEARBY = NEARBY_WHOLES * TICKS_PER_WHOLE;
+const NEARBY = NEARBY_WHOLES * ticksPerWhole();
 
 const maxMove = numberOption({ key: "max", fallback: MAJOR_THIRD });
 

@@ -1,12 +1,19 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import { format, lintText } from "@r_masseater/fumx";
-import type { FumxSettings } from "@r_masseater/fumx";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
-import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
+import type { installAll, defineTool } from "@r_masseater/vpa";
+import { Array as Arr, Effect, pipe } from "effect";
 
-import { bach, progressions, styleRules, stylePluginOf } from "./index.ts";
-import type { StyleRules, StyleTable } from "./index.ts";
+import type { FumxSettings } from "#/song-types.ts";
+import type { StyleRules } from "#/style-rules.ts";
+
+import { bach, progressions, styleRules } from "./index.ts";
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx-rules.test.presets-style.path */
 const PATH = "/song.fumx";
@@ -66,59 +73,6 @@ layer(services)("progressions names the progressions a song uses", (it) => {
     }),
   );
 });
-
-/** @hime5 fumx-rules.test.presets-style.usual-count */
-const USUAL = 9;
-
-/** @hime5 fumx-rules.test.presets-style.rare-count */
-const RARE = 1;
-
-/** @hime5 fumx-rules.test.presets-style.after-cadence-count */
-const AFTER_CADENCE = 2;
-
-/** @hime5 fumx-rules.test.presets-style.table */
-const TABLE: StyleTable = {
-  name: "test style",
-  source: "test",
-  order: 1,
-  transitions: Rec.fromEntries([
-    [
-      "I",
-      Rec.fromEntries([
-        ["IV", USUAL],
-        ["V", RARE],
-      ]),
-    ],
-    ["V I", { IV: AFTER_CADENCE }],
-  ]),
-};
-
-/** @hime5 fumx-rules.test.presets-style.style-config */
-const STYLE: FumxSettings = {
-  plugins: { style: stylePluginOf(TABLE) },
-  rules: { "style/rare-transition": ["error", { share: 0.2, seen: 5 }] },
-};
-
-layer(services)(
-  "a style table flags a change the style rarely makes and names what it does instead",
-  (it) => {
-    it.effect(
-      "a style table flags a change the style rarely makes and names what it does instead",
-      () =>
-        Effect.gen(function* rare() {
-          const text = song(["C3 E3 G3", "G3 B3 D4", "C3 E3 G3", "F3 A3 C4"]);
-          const found = yield* pipe(
-            lintText({ path: PATH, text, settings: STYLE }),
-            Effect.map(Arr.map(format)),
-          );
-
-          expect(found).toStrictEqual([
-            "/song.fumx:12:9 style/rare-transition I → V is rare in test style (10%) [test style usually goes to IV (90%), V (10%)]",
-          ]);
-        }),
-    );
-  },
-);
 
 layer(services)("bach leaves a plain cadence alone", (it) => {
   it.effect("bach leaves a plain cadence alone", () =>

@@ -150,6 +150,8 @@ export type Amount = typeof AmountSchema.Type;
 /** @hime5 fumx.song.mixer-parameters */
 export const MIXER_PARAMETERS = ["volume", "pan"] as const;
 
+export const mixerParameters = (): typeof MIXER_PARAMETERS => MIXER_PARAMETERS;
+
 export type MixerParameter = (typeof MIXER_PARAMETERS)[number];
 
 /** @hime5 fumx.song.automation-schema */
@@ -214,5 +216,7 @@ export const SongSchema = Schema.Struct({
   automations: Schema.Array(AutomationSchema),
   controls: Schema.Array(ControlSchema),
 });
+
+export const songSchema = (): typeof SongSchema => SongSchema;
 
 export type Song = typeof SongSchema.Type;

@@ -1,9 +1,10 @@
 import { Effect } from "effect";
 
 import { alsToFumx } from "#/convert-als/index.ts";
-import type { LiveSetFile } from "#/convert-als/index.ts";
 
 import { roundTrip } from "./round-trip.ts";
+
+type LiveSetFile = Parameters<typeof alsToFumx>[0];
 
 /** @hime5 fumx.als-to-fumx.live-set-source */
 export interface LiveSetSource extends LiveSetFile {

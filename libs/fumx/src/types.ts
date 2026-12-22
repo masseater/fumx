@@ -1,14 +1,16 @@
-import type {
-  LintSettings,
-  Plugin as FramePlugin,
-  RuleMeta,
-  RuleOptions,
-} from "@r_masseater/vpa-lintframe";
+import type { defineLinter } from "@r_masseater/vpa-lintframe";
+import type { Effect } from "effect";
 
 import type { Sounding } from "#/analyze-song/index.ts";
 import type { Song } from "#/song/index.ts";
 
-export type { RuleEntry, RuleOptions } from "@r_masseater/vpa-lintframe";
+import type { OwnSchema } from "./own-schema.ts";
+
+type RuleMeta = Parameters<ReturnType<typeof defineLinter>["defineRule"]>[0];
+
+export type RuleOptions = Effect.Success<
+  ReturnType<ReturnType<typeof defineLinter>["resolve"]>
+>[number]["options"];
 
 /** @hime5 fumx.types.report */
 export interface Report {
@@ -32,14 +34,11 @@ export interface Rule extends RuleMeta {
   readonly check: (context: RuleContext) => void;
 }
 
-/** @hime5 fumx.types.plugin */
-export type Plugin = FramePlugin<Rule>;
+type Frame = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
 
-/** @hime5 fumx.types.own */
-export type Own = unknown;
+export type Plugin = ReturnType<Frame["definePlugin"]>;
 
-/** @hime5 fumx.types.settings */
-export type FumxSettings = LintSettings<Rule, Own>;
+export type FumxSettings = Frame["settings"]["Type"];
 
 /** @hime5 fumx.types.diagnostic */
 export interface Diagnostic {

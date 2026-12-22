@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { fractionOf } from "#/ticks.ts";
 
-import { readSong } from "./index.ts";
+import { readSong } from "./song.ts";
 
 /** @hime5 fumx.test.index.highest-g5 */
 const HIGHEST_G5 = 79;

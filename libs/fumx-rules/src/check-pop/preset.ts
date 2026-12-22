@@ -1,6 +1,7 @@
 import { definePlugin } from "@r_masseater/fumx";
-import type { FumxSettings, LintPlugin as Plugin, RuleEntry } from "@r_masseater/fumx";
 import { Option, pipe } from "effect";
+
+import type { FumxSettings, Plugin, RuleEntry } from "#/song-types.ts";
 
 import { breath } from "./breath.ts";
 import { melodyLeap } from "./melody-leap.ts";

@@ -1,1 +1,1 @@
-export { bach, bachPlugin, stylePluginOf } from "./preset.ts";
+export { bach } from "./preset.ts";

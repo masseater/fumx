@@ -14,8 +14,9 @@ import {
   pipe,
 } from "effect";
 
-import { definePlugin, defineRule, format, linter, lintText } from "#/index.ts";
-import type { FumxSettings, LintPlugin as Plugin } from "#/index.ts";
+import { definePlugin, defineRule, format, lintText } from "#/index.ts";
+import { linter } from "#/linter.ts";
+import type { FumxSettings, Plugin } from "#/types.ts";
 
 import { EXPECTED, NOTE_LINE, RAISED } from "./write-lint-rules.test.fixture.ts";
 

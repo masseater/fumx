@@ -1,7 +1,7 @@
-import { MIXER_PARAMETERS } from "@r_masseater/fumx";
-import type { MixerParameter, Song } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
+import { mixerParameters } from "@r_masseater/fumx/song";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+
+import type { MixerParameter, Song, Sounding } from "#/song-types.ts";
 
 import type { MixHabit } from "./mix-habit.ts";
 
@@ -101,7 +101,7 @@ const isMove = (
   automation: Automation,
 ): automation is Automation & {
   readonly parameter: MixerParameter;
-} => Arr.contains(MIXER_PARAMETERS, automation.parameter);
+} => Arr.contains(mixerParameters(), automation.parameter);
 
 const directionOf = (automation: Automation): "up" | "down" => {
   if (automation.to.value > automation.from.value) {

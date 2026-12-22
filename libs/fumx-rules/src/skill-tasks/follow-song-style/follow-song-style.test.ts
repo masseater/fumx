@@ -1,8 +1,7 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { format, linter, lintText } from "@r_masseater/fumx";
-import type { FumxSettings } from "@r_masseater/fumx";
+import { format, fumx, lintText } from "@r_masseater/fumx";
 import {
   Array as Arr,
   Config,
@@ -18,6 +17,7 @@ import {
 } from "effect";
 
 import { styleRules } from "#/index.ts";
+import type { FumxSettings } from "#/song-types.ts";
 
 import { EXPECTED, HABITS } from "./follow-song-style.test.fixture.ts";
 
@@ -44,7 +44,7 @@ const withoutPosition = (line: string): string =>
   pipe(Str.split(line, " "), Arr.drop(POSITION_WORDS), Arr.join(" "));
 
 const grade = Effect.fn(function* grade(config: unknown, text: string) {
-  const settings: FumxSettings = yield* Schema.decodeUnknownEffect(linter.settings)(keyOf(config));
+  const settings: FumxSettings = yield* Schema.decodeUnknownEffect(fumx().settings)(keyOf(config));
   const found = yield* lintText({ path: PATH, text, settings });
   return pipe(found, Arr.map(format), Arr.map(withoutPosition));
 });

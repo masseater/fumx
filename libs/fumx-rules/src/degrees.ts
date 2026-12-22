@@ -1,8 +1,8 @@
-import type { Song } from "@r_masseater/fumx";
-import { chordsOf } from "@r_masseater/fumx/analysis";
-import type { ChordSpan, KeySpan, Sounding } from "@r_masseater/fumx/analysis";
+import { chordsOf } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import { Chord, Note } from "tonal";
+
+import type { ChordSpan, KeySpan, Song, Sounding } from "#/song-types.ts";
 
 import { keyAt, keysOf } from "./keys.ts";
 import { pitchClassOf } from "./pitch.ts";

@@ -1,19 +1,19 @@
 import { alsToFumx } from "@r_masseater/fumx/convert-als";
-import { cacheRootEffect } from "@r_masseater/node-repo/cache";
-import { runMain } from "@r_masseater/node-repo/node-main";
+import { localDirectory } from "@r_masseater/node-repo/local-state";
 import { Console, Effect, FileSystem, Path, Schema, String as Str } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import manifest from "#package.json" with { type: "json" };
-
-import { genreFileOf } from "./build-style-table/index.ts";
+import { genreFileOf, genreTablesPlace } from "./build-style-table/index.ts";
 import {
-  BACH_TABLE,
-  DEFAULT_LIMITS,
+  bachTable,
+  defaultLimits,
   habitsOf,
   styleSongFromText,
-  StyleTableSchema,
-} from "./index.ts";
+  styleTableSchema,
+} from "./habits.ts";
+
+/** @hime5 fumx-rules.find-habits-command.limits */
+const LIMITS = defaultLimits();
 
 /** @hime5 fumx-rules.find-habits-command.indent */
 const INDENT = 2;
@@ -26,15 +26,15 @@ const BACH = "bach";
 /** @hime5 fumx-rules.find-habits-command.min-files */
 const MIN_FILES = 1;
 
-const decodeTable = Schema.decodeUnknownEffect(Schema.fromJsonString(StyleTableSchema));
+const decodeTable = Schema.decodeUnknownEffect(Schema.fromJsonString(styleTableSchema()));
 
 const baselineOf = Effect.fn(function* baselineOf(name: string) {
   if (name === BACH) {
-    return BACH_TABLE;
+    return bachTable();
   }
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const cache = yield* cacheRootEffect(["fumx", "chordonomicon"]);
+  const cache = yield* localDirectory(genreTablesPlace());
   const text = yield* fileSystem.readFileString(path.join(cache, genreFileOf(name)));
   return yield* decodeTable(text);
 });
@@ -56,8 +56,11 @@ const styleSongOf = Effect.fn(function* styleSongOf(file: string) {
   return yield* styleSongFromText({ name, text });
 });
 
-/** @hime5 fumx-rules.find-habits-command.command */
-const command = Command.make(
+/**
+ * @hime5 fumx-rules.find-habits-command.command
+ * @internal
+ */
+export const command = Command.make(
   "find-habits",
   {
     files: Argument.String("file").pipe(
@@ -72,7 +75,7 @@ const command = Command.make(
     ),
     baseline: Flag.Finite("baseline").pipe(
       Flag.withDescription("Below which share of the baseline a change counts as unusual"),
-      Flag.withDefault(DEFAULT_LIMITS.baseline),
+      Flag.withDefault(LIMITS.baseline),
     ),
   },
   ({ files, against, baseline }) =>
@@ -82,14 +85,9 @@ const command = Command.make(
       const habits = habitsOf({
         songs: read,
         baseline: table,
-        limits: { ...DEFAULT_LIMITS, baseline },
+        limits: { ...LIMITS, baseline },
       });
       const json = yield* encodeJson({ baseline: table.name, habits });
       yield* Console.log(json);
     }),
 );
-
-/** @internal */
-export const runFindHabits = (): void => {
-  command.pipe(Command.run({ version: manifest.version }), runMain("find-habits"));
-};

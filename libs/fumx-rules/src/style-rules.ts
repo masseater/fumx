@@ -19,6 +19,8 @@ export const ChordHabitSchema = Schema.Struct({
 /** @hime5 fumx-rules.style-rules.subject-schema */
 export const SubjectSchema = Schema.Union([ChordHabitSchema, MixHabitSchema]);
 
+export const subjectSchema = (): typeof SubjectSchema => SubjectSchema;
+
 export type Subject = typeof SubjectSchema.Type;
 
 /** @hime5 fumx-rules.style-rules.habit-rule-schema */
@@ -36,6 +38,8 @@ export const StyleRulesSchema = Schema.Struct({
   name: Schema.String,
   habits: Schema.Array(HabitRuleSchema),
 });
+
+export const styleRulesSchema = (): typeof StyleRulesSchema => StyleRulesSchema;
 
 export type StyleRules = typeof StyleRulesSchema.Type;
 

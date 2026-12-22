@@ -20,7 +20,7 @@ export default defineConfig({
     rules: { "harmony/voice-jump": "off" },
     ignores: ["drafts/**"],
   },
-  run: { tasks: { fumx: fumx.task } },
+  run: { tasks: { fumx: fumx().task } },
 });
 ```
 

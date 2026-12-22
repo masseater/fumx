@@ -1,14 +1,13 @@
-import { TICKS_PER_WHOLE } from "@r_masseater/fumx";
-import type { Report, RuleContext, Role } from "@r_masseater/fumx";
-import { overlapOf } from "@r_masseater/fumx/analysis";
-import type { Sounding } from "@r_masseater/fumx/analysis";
+import { overlapOf, ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
+
+import type { Report, Role, RuleContext, Sounding } from "#/song-types.ts";
 
 /** @hime5 fumx-rules.voices.sixteenths-per-whole */
 const SIXTEENTHS_PER_WHOLE = 16;
 
 /** @hime5 fumx-rules.voices.sixteenth */
-const SIXTEENTH = TICKS_PER_WHOLE / SIXTEENTHS_PER_WHOLE;
+const SIXTEENTH = ticksPerWhole() / SIXTEENTHS_PER_WHOLE;
 
 /** @hime5 fumx-rules.voices.melodic-roles */
 export const MELODIC: readonly Role[] = ["melody", "countermelody"];

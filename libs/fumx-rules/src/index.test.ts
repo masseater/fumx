@@ -1,11 +1,18 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import { format, lintText } from "@r_masseater/fumx";
-import type { FumxSettings } from "@r_masseater/fumx";
-import type { ToolError, ToolServices } from "@r_masseater/vpa";
+import type { installAll, defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, pipe } from "effect";
 
+import type { FumxSettings } from "#/song-types.ts";
+
 import { classical, harmony, pop, recommended } from "./index.ts";
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx-rules.test.presets-index.path */
 const PATH = "/song.fumx";

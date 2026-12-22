@@ -1,4 +1,3 @@
-import type { RuleContext } from "@r_masseater/fumx";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { progressionOf } from "#/degrees.ts";
@@ -7,6 +6,7 @@ import { mixFactsOf, placeIn, trackKeyOf } from "#/mix-facts.ts";
 import type { MixFact, MixPlace } from "#/mix-facts.ts";
 import { mixKeyOf } from "#/mix-habit.ts";
 import type { MixHabit } from "#/mix-habit.ts";
+import type { RuleContext } from "#/song-types.ts";
 import type { Subject } from "#/style-rules.ts";
 
 /** @hime5 fumx-rules.occasions.first */

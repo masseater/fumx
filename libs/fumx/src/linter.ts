@@ -1,18 +1,16 @@
 import { defineLinter } from "@r_masseater/vpa-lintframe";
-import type { LintSettings } from "@r_masseater/vpa-lintframe";
-import { Schema } from "effect";
 
 import { lint } from "./lint.ts";
-import type { Own, Rule } from "./types.ts";
+import { OwnSchema } from "./own-schema.ts";
+import type { FumxSettings, Rule } from "./types.ts";
 
-/** @hime5 fumx.linter.own-schema */
-const OwnSchema = Schema.Struct({});
+type Frame = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
 
 /**
  * @hime5 fumx.linter.linter
- * @stability experimental
+ * @internal
  */
-export const linter = defineLinter<Rule, typeof OwnSchema.fields>({
+export const linter: Frame = defineLinter({
   files: ["**/*.fumx"],
   scope: "file",
   settings: OwnSchema,
@@ -21,6 +19,6 @@ export const linter = defineLinter<Rule, typeof OwnSchema.fields>({
 
 declare module "vite" {
   interface UserConfig {
-    readonly fumx?: LintSettings<Rule, Own>;
+    readonly fumx?: FumxSettings;
   }
 }

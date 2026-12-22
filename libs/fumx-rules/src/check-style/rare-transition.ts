@@ -1,10 +1,10 @@
 import { defineRule } from "@r_masseater/fumx";
-import type { Rule } from "@r_masseater/fumx";
 import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
 
 import { progressionOf } from "#/degrees.ts";
 import type { Step } from "#/degrees.ts";
 import { numberOption } from "#/number-option.ts";
+import type { Rule } from "#/song-types.ts";
 import { longestContext } from "#/style-table.ts";
 import type { Context, StyleTable } from "#/style-table.ts";
 import { reporterOf } from "#/voices.ts";

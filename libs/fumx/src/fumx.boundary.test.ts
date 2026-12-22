@@ -1,7 +1,7 @@
 import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { assertTrue, deepStrictEqual } from "@effect/vitest/utils";
-import type { Outcome, ToolError, ToolServices } from "@r_masseater/vpa";
+import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import { checkTool } from "@r_masseater/vpa/run";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
@@ -10,6 +10,14 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { definePlugin, defineRule, fumx, nativePlugin } from "./fumx.ts";
 import { linter } from "./linter.ts";
 import type { FumxSettings } from "./types.ts";
+
+type Outcome = ReturnType<typeof mergeOutcomes>;
+
+type ToolError = Effect.Error<typeof installAll>;
+
+type ToolServices = Effect.Services<
+  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
+>;
 
 /** @hime5 fumx.test.boundary.fixture-services */
 type FixtureServices = ToolServices | Scope.Scope;
@@ -92,7 +100,7 @@ const refusesNoRules = Effect.gen(function* refusesNoRules() {
     "vite.config.ts": "export default { fumx: {} };\n",
     "songs/a.fumx": SONG,
   });
-  const failure = yield* Effect.flip(checkTool(fumx, root));
+  const failure = yield* Effect.flip(checkTool(fumx(), root));
   assertTrue(Str.includes("有効なルールが 0 個")(failure.message));
 });
 

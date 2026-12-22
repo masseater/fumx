@@ -1,4 +1,5 @@
-import type { Song } from "@r_masseater/fumx";
+import type { songSchema } from "@r_masseater/fumx/song";
+type Song = ReturnType<typeof songSchema>["Type"];
 export declare const song: Song & {
   readonly title: "two five one";
   readonly samples: readonly [

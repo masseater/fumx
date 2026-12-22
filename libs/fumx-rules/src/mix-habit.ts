@@ -1,4 +1,4 @@
-import { MIXER_PARAMETERS } from "@r_masseater/fumx";
+import { mixerParameters } from "@r_masseater/fumx/song";
 import { Match, Schema } from "effect";
 
 /** @hime5 fumx-rules.mix-habit.track-schema */
@@ -8,7 +8,7 @@ const Track = Schema.String;
 export const MoveSchema = Schema.Struct({
   type: Schema.Literal("move"),
   track: Track,
-  parameter: Schema.Literals(MIXER_PARAMETERS),
+  parameter: Schema.Literals(mixerParameters()),
   direction: Schema.Literals(["up", "down"]),
   edge: Schema.Literals(["before", "after"]),
 });

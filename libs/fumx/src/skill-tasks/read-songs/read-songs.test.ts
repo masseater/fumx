@@ -1,7 +1,6 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { expect, layer } from "@effect/vitest";
-import { readSong } from "@r_masseater/fumx";
-import type { Note, SourceIssue } from "@r_masseater/fumx";
+import { readSong } from "@r_masseater/fumx/song";
 import {
   Array as Arr,
   Config,
@@ -15,6 +14,9 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect/PlatformError";
+
+import type { SourceIssue } from "#/read-song/index.ts";
+import type { Note } from "#/song/index.ts";
 
 import { BROKEN_PROBLEM, BROKEN_SONG, RANGE } from "./read-songs.test.fixture.ts";
 

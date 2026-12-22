@@ -1,14 +1,5 @@
-import { flatMap, promise, runPromise } from "effect/Effect";
-import { runContentMapper } from "ts-content-mapper";
+import { runMapper } from "@r_masseater/lumbrixa/mapper";
 
-runContentMapper({
-  diagnosticSource: "fumx",
-  transform: ({ fileName, content }, { positionEncoding }) =>
-    runPromise(
-      promise(() => import("#/transform.ts")).pipe(
-        flatMap(({ transform }) =>
-          promise(() => transform({ fileName, content, positionEncoding })),
-        ),
-      ),
-    ),
-});
+import { songFormat } from "./song-format.ts";
+
+runMapper(songFormat);

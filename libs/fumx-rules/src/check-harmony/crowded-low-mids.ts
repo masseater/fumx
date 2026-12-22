@@ -1,9 +1,9 @@
-import { defineRule, TICKS_PER_WHOLE } from "@r_masseater/fumx";
-import type { Rule, Bar } from "@r_masseater/fumx";
-import type { Sounding } from "@r_masseater/fumx/analysis";
+import { defineRule } from "@r_masseater/fumx";
+import { ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { numberOption } from "#/number-option.ts";
+import type { Bar, Rule, Sounding } from "#/song-types.ts";
 import { hasRole, isPitched, reporterOf, soundingAt } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 
@@ -11,7 +11,7 @@ import type { Reporter } from "#/voices.ts";
 const SIXTEENTHS_PER_WHOLE = 16;
 
 /** @hime5 fumx-rules.crowded-low-mids.sixteenth */
-const SIXTEENTH = TICKS_PER_WHOLE / SIXTEENTHS_PER_WHOLE;
+const SIXTEENTH = ticksPerWhole() / SIXTEENTHS_PER_WHOLE;
 
 /** @hime5 fumx-rules.crowded-low-mids.low-mid-floor */
 const LOW_MID_FLOOR = 45;

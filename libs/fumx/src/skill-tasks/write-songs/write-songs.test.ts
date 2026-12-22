@@ -1,8 +1,10 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { expect, layer } from "@effect/vitest";
-import { TICKS_PER_WHOLE, readSong } from "@r_masseater/fumx";
-import type { Bar, Song, SongSource } from "@r_masseater/fumx";
+import { ticksPerWhole, readSong } from "@r_masseater/fumx/song";
 import { Array as Arr, Config, Effect, FileSystem, Option, Record as Rec, pipe } from "effect";
+
+import type { SongSource } from "#/read-song/index.ts";
+import type { Bar, Song } from "#/song/index.ts";
 
 import {
   BARS,
@@ -22,7 +24,7 @@ const HERE = new URL("../../../tests/skills/write-songs/", import.meta.url).path
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));
 
 /** @hime5 fumx.test.skill-tasks.write-songs.quarter */
-const QUARTER = TICKS_PER_WHOLE / QUARTERS_PER_WHOLE;
+const QUARTER = ticksPerWhole() / QUARTERS_PER_WHOLE;
 
 const quarters = (ticks: number): string => `${String(ticks / QUARTER)}q`;
 

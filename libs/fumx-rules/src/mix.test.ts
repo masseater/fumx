@@ -1,11 +1,12 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import { format, lintText } from "@r_masseater/fumx";
-import type { FumxSettings } from "@r_masseater/fumx";
 import { Array as Arr, Effect, pipe } from "effect";
 
+import type { FumxSettings } from "#/song-types.ts";
+
 import { styleRules } from "./index.ts";
-import type { StyleRules } from "./index.ts";
+import type { StyleRules } from "./style-rules.ts";
 
 /** @hime5 fumx-rules.test.mix.path */
 const PATH = "/song.fumx";

@@ -31,7 +31,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      fumx: fumx.task,
+      fumx: fumx().task,
       verify: { command: [], dependsOn: ["fumx"] },
     },
   },
@@ -46,6 +46,29 @@ vp run verify
 `recommended()` is `pop()` and `harmony()` together. Add `classical()`, `progressions()` or `bach()` to `extends` for other styles, and `styleRules()` for the habits of your own songs. Each function names the plugin it registers, so a rule id is `pop/part-range`, `harmony/voice-jump`, `classical/parallel-perfects` and so on. The rules find parts by the `role` of their track.
 
 `bach()` compares chord changes with a table made from the 370 [Bach chorales](https://github.com/craigsapp/bach-370-chorales) of Craig Sapp. `vp run find-habits -- songs/*.fumx --against bach` lists the changes that your songs share and the table rarely makes.
+
+## Find the habits of a style
+
+`@r_masseater/fumx-rules/habits` finds what the songs of a style share and a baseline rarely does. It needs no Node.js, so an app can run it in the browser:
+
+```ts
+import {
+  bachTable,
+  defaultLimits,
+  habitsOf,
+  styleSongFromText,
+} from "@r_masseater/fumx-rules/habits";
+import { Effect } from "effect";
+
+export const chordHabits = Effect.fn(function* chordHabits(texts: readonly string[]) {
+  const songs = yield* Effect.forEach(texts, (text, index) =>
+    styleSongFromText({ name: `song ${index}`, text }),
+  );
+  return habitsOf({ songs, baseline: bachTable(), limits: defaultLimits() });
+});
+```
+
+`mixHabitsOf` does the same for mixer settings and automation. `styleRulesSchema()` is the schema of the file that `styleRules()` turns into rules, so an app can write one.
 
 ## Skills
 
