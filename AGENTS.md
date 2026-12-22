@@ -22,7 +22,6 @@ The base stack is TypeScript 7, Effect, Vite+ and Rust for rules written in Rust
 
 - Build every check of the repository into msch. Do not create checks anywhere else.
 - Do not write the owner's email address in this repository.
-- Every deviation from an upstream package is temporary. Put it only in the root `pnpm-workspace.yaml` (`overrides`, `patchedDependencies`, `packageExtensions`) and end its line with `# exit: <condition>` that msch-exits can check.
 - A directory under `libs/` is named after its npm package, so `libs/<name>` is `@r_masseater/<name>`.
 - The linter holds no rules. The official rules sit in the rules package and use only what the linter exports, the same as the rules a repository writes itself.
 - Rust crates shipped in an npm package set their own edition, license and lints, because a crate outside this workspace cannot inherit them.
