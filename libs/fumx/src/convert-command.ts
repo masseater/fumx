@@ -4,6 +4,7 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { convertLiveSetFile } from "./als-to-fumx.ts";
 import { convertMidiFile } from "./midi-to-fumx.ts";
+import { refuseLoss } from "./refuse-loss.ts";
 
 /** @hime5 fumx.convert-command.indent */
 const INDENT = 2;
@@ -37,7 +38,14 @@ const convertSource = Effect.fn(function* convertSource(input: string, source: S
   return { converted: yield* convertMidiFile(source), from: "MIDI file" };
 });
 
-const convertFile = Effect.fn(function* convertFile(file: string, out: Option.Option<string>) {
+/** @hime5 fumx.convert-command.request */
+interface Request {
+  readonly file: string;
+  readonly out: Option.Option<string>;
+  readonly force: boolean;
+}
+
+const convertFile = Effect.fn(function* convertFile({ file, out, force }: Request) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const input = path.resolve(file);
@@ -52,6 +60,7 @@ const convertFile = Effect.fn(function* convertFile(file: string, out: Option.Op
     title: parsed.name,
     path: target,
   });
+  yield* refuseLoss(target, converted.text).pipe(Effect.when(Effect.succeed(!force)));
   yield* fileSystem.writeFileString(target, converted.text);
   return {
     from,
@@ -81,9 +90,13 @@ export const convertCommand = Command.make(
       ),
       Flag.optional,
     ),
+    force: Flag.Boolean("force").pipe(
+      Flag.withDescription("Replace a .fumx file that is already there with other content"),
+      Flag.withDefault(false),
+    ),
   },
-  ({ file, out }) =>
-    convertFile(file, out).pipe(
+  (request) =>
+    convertFile(request).pipe(
       Effect.tap(({ summary }) => Effect.flatMap(encodeSummary(summary), Console.log)),
       Effect.filterOrFail(
         ({ summary }) => summary.comparison.matches,

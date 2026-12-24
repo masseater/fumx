@@ -1,166 +1,69 @@
-import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
-import { DocumentValidator, URI } from "langium";
-import type { LangiumDocument } from "langium";
-import type { Diagnostic } from "vscode-languageserver";
+import { Array as Arr, Effect, pipe } from "effect";
+import { URI } from "langium";
 
-import type { Song } from "#/song/index.ts";
-import { isSong } from "#generated/langium/ast.ts";
-import type { Song as SongNode } from "#generated/langium/ast.ts";
-
-import { compileSong } from "./compile.ts";
+import { builtOf } from "./build.ts";
+import { TOO_DEEP } from "./checks.ts";
 import { createFumxServices } from "./fumx-module.ts";
-import type { FumxServices } from "./fumx-module.ts";
-import { emptyOutline, outlineOf } from "./outline.ts";
-import type { Outline } from "./outline.ts";
+import type { SourceIssue } from "./issue.ts";
+import { loader } from "./load.ts";
+import type { Reader, TooDeep } from "./load.ts";
 import type { From } from "./problem.ts";
-import { importedUriOf } from "./scope.ts";
-
-/** @hime5 fumx.read-song.first */
-const FIRST = 1;
-
-/** @hime5 fumx.read-song.error-severity */
-const ERROR = 1;
-
-/** @hime5 fumx.read-song.validation */
-const VALIDATION = {
-  stopAfterLexingErrors: true,
-  stopAfterParsingErrors: true,
-};
-
-/** @hime5 fumx.read-song.source-issue */
-export interface SourceIssue {
-  readonly path: string;
-  readonly line: number;
-  readonly column: number;
-  readonly start: number;
-  readonly end: number;
-  readonly message: string;
-}
-
-/** @hime5 fumx.read-song.song-source */
-export type SongSource =
-  | {
-      readonly status: "invalid";
-      readonly issues: readonly SourceIssue[];
-      readonly outline: Outline;
-    }
-  | { readonly status: "valid"; readonly song: Song; readonly outline: Outline };
+import { invalidAtTop } from "./song-source.ts";
+import type { SongSource } from "./song-source.ts";
 
 export interface SongFiles<Failure> {
   readonly path: string;
   readonly read: (path: string) => Effect.Effect<string, Failure>;
 }
 
-const messageOf: From<Diagnostic["message"], string> = (message) => {
-  if (Predicate.isString(message)) {
-    return message;
-  }
-  return message.value;
-};
+/** @hime5 fumx.read-song.rooted-path */
+const ROOTED = /^(?:[\\/]|[A-Za-z]:)/u;
 
-/** @hime5 fumx.read-song.reader */
-type Reader = From<string, Effect.Effect<Option.Option<string>>>;
-
-const loader: From<FumxServices, From<Reader, From<URI, Effect.Effect<void>>>> =
-  (services) => (read) => {
-    const { LangiumDocuments, LangiumDocumentFactory } = services.shared.workspace;
-    const load: From<URI, Effect.Effect<void>> = (uri) =>
-      Effect.gen(function* loadDocument() {
-        if (LangiumDocuments.hasDocument(uri)) {
-          return;
-        }
-        const text = yield* read(uri.fsPath);
-        if (Option.isNone(text)) {
-          return;
-        }
-        const document = LangiumDocumentFactory.fromString<SongNode>(text.value, uri);
-        LangiumDocuments.addDocument(document);
-        yield* Effect.forEach(
-          document.parseResult.value.imports,
-          (node) => load(importedUriOf(node)),
-          { concurrency: 1, discard: true },
-        );
-      });
-    return load;
+const namedAs =
+  (path: string, entry: URI): From<SourceIssue, SourceIssue> =>
+  (issue) => {
+    if (issue.path === entry.fsPath) {
+      return { ...issue, path };
+    }
+    return issue;
   };
 
-const isParsingError = (diagnostic: Diagnostic): boolean =>
-  Predicate.hasProperty(diagnostic.data, "code") &&
-  diagnostic.data.code === DocumentValidator.ParsingError;
-
-const sameSyntaxError = (one: Diagnostic, other: Diagnostic): boolean =>
-  isParsingError(one) &&
-  isParsingError(other) &&
-  one.range.start.line === other.range.start.line &&
-  one.range.start.character === other.range.start.character;
-
-const issuesOf: From<LangiumDocument, readonly SourceIssue[]> = (document) =>
-  pipe(
-    document.diagnostics ?? [],
-    Arr.filter((diagnostic) => diagnostic.severity === ERROR),
-    Arr.dedupeWith(sameSyntaxError),
-    Arr.map((diagnostic) => ({
-      path: document.uri.fsPath,
-      line: diagnostic.range.start.line + FIRST,
-      column: diagnostic.range.start.character + FIRST,
-      start: document.textDocument.offsetAt(diagnostic.range.start),
-      end: document.textDocument.offsetAt(diagnostic.range.end),
-      message: messageOf(diagnostic.message),
-    })),
-  );
-
-const builtOf: From<FumxServices, From<URI, Effect.Effect<SongSource>>> = (services) => (entry) =>
-  Effect.gen(function* build() {
-    const { workspace } = services.shared;
-    const documents = workspace.LangiumDocuments.all.toArray();
-    yield* Effect.promise(() =>
-      workspace.DocumentBuilder.build(documents, { validation: VALIDATION }),
-    );
-    const files = pipe(
-      documents,
-      Arr.map((document) => document.uri.fsPath),
-    );
-    const root = pipe(
-      Option.fromNullishOr(workspace.LangiumDocuments.getDocument(entry)),
-      Option.map((document) => document.parseResult.value),
-      Option.filter(isSong),
-    );
-    const outline = pipe(
-      root,
-      Option.map(outlineOf(files)),
-      Option.getOrElse(() => ({ ...emptyOutline, files })),
-    );
-    const issues = pipe(documents, Arr.flatMap(issuesOf));
-    if (Arr.isReadonlyArrayNonEmpty(issues)) {
-      return { status: "invalid", issues, outline };
+const withPath =
+  (path: string, entry: URI): From<SongSource, SongSource> =>
+  (source) => {
+    if (source.status === "valid") {
+      return source;
     }
-    return Option.match(root, {
-      onNone: (): SongSource => ({ status: "invalid", issues: [], outline }),
-      onSome: (song): SongSource => ({ status: "valid", song: compileSong(song).value, outline }),
-    });
-  });
+    return { ...source, issues: pipe(source.issues, Arr.map(namedAs(path, entry))) };
+  };
 
-export const readSong = Effect.fnUntraced(function* read<Failure>(
+const readerOf =
+  <Failure>({ path, read }: SongFiles<Failure>, entry: URI): Reader =>
+  (target) => {
+    if (target === entry.fsPath) {
+      return Effect.option(read(path));
+    }
+    return Effect.option(read(target));
+  };
+
+const readFrom = Effect.fnUntraced(function* readFiles<Failure>(
   files: SongFiles<Failure>,
-): Effect.fn.Return<SongSource> {
+): Effect.fn.Return<SongSource, TooDeep> {
+  if (!ROOTED.test(files.path)) {
+    return invalidAtTop({ path: files.path, message: "/ から始まる絶対パスを渡します" });
+  }
   const services = createFumxServices();
   const entry = URI.file(files.path);
-  yield* loader(services)((path) => Effect.option(files.read(path)))(entry);
+  yield* loader(services)(readerOf(files, entry))(entry);
   if (!services.shared.workspace.LangiumDocuments.hasDocument(entry)) {
-    return {
-      status: "invalid",
-      issues: [
-        {
-          path: files.path,
-          line: FIRST,
-          column: FIRST,
-          start: 0,
-          end: 0,
-          message: "ファイルを読めません",
-        },
-      ],
-      outline: emptyOutline,
-    };
+    return invalidAtTop({ path: files.path, message: "ファイルを読めません" });
   }
-  return yield* builtOf(services)(entry);
+  return yield* builtOf(services)(entry).pipe(Effect.map(withPath(files.path, entry)));
 });
+
+export const readSong = <Failure>(files: SongFiles<Failure>): Effect.Effect<SongSource> =>
+  readFrom(files).pipe(
+    Effect.catchTag("TooDeep", ({ path }) =>
+      Effect.succeed(invalidAtTop({ path, message: TOO_DEEP })),
+    ),
+  );

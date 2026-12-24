@@ -1,13 +1,12 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
+import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
 import type {
-  Bar,
   Binary,
   Binding,
   Call,
   Expression,
-  Fn,
   Index,
   Song as SongNode,
   Statement,
@@ -21,14 +20,16 @@ import type { Compiled, From } from "./problem.ts";
 import {
   DEPTH_LIMIT,
   builtinIn,
+  chargeIn,
   failIn,
   freshState,
   isTopLevel,
+  lengthOf,
   numberOf,
   heldValue,
   tickIn,
 } from "./runtime.ts";
-import type { Scope } from "./runtime.ts";
+import type { PlayedBar, Scope } from "./runtime.ts";
 import { NEXT, runStatement } from "./statements.ts";
 import type { Machine, Signal } from "./statements.ts";
 import { typeOfValue } from "./types.ts";
@@ -46,14 +47,46 @@ const lookupIn: From<Machine, From<Binding, Value>> = (machine) => (binding) => 
       if (!isTopLevel(binding)) {
         return failIn(state)({ node: binding, message: `${binding.name} はまだ値がありません` });
       }
+      if (state.resolving.has(binding)) {
+        return failIn(state)({
+          node: binding,
+          message: `${binding.name} の値を決めるのに ${binding.name} の値が要ります`,
+        });
+      }
+      state.resolving.add(binding);
       const value = machine.at([]).value(binding.value);
+      state.resolving.delete(binding);
       state.globals.set(binding, value);
       return value;
     }),
   );
 };
 
-const callIn: From<Machine, From<readonly [Fn, readonly Value[], AstNode], Value>> =
+const siteOf: From<Machine, From<AstNode, Option.Option<AstNode>>> = (machine) => (node) => {
+  const { site } = machine.scope.state;
+  if (AstUtils.findRootNode(node) === machine.scope.home) {
+    return Option.some(node);
+  }
+  return site;
+};
+
+type Called = Parameters<Machine["call"]>[0];
+
+const signalOf: From<Machine, From<Called, Signal>> =
+  (machine) =>
+  ([fn, args, node]) => {
+    const { state } = machine.scope;
+    const { site } = state;
+    state.depth += ONE;
+    state.site = siteOf(machine)(node);
+    const frame = new Map<AstNode, Value>(Arr.zip(fn.params, args));
+    const signal = machine.at([frame]).run(fn.body);
+    state.depth -= ONE;
+    state.site = site;
+    return signal;
+  };
+
+const callIn: From<Machine, From<Called, Value>> =
   (machine) =>
   ([fn, args, node]) => {
     const { state } = machine.scope;
@@ -63,10 +96,7 @@ const callIn: From<Machine, From<readonly [Fn, readonly Value[], AstNode], Value
         message: `呼び出しの深さが上限（${String(DEPTH_LIMIT)}）を超えました`,
       });
     }
-    state.depth += ONE;
-    const frame = new Map<AstNode, Value>(Arr.zip(fn.params, args));
-    const signal = machine.at([frame]).run(fn.body);
-    state.depth -= ONE;
+    const signal = signalOf(machine)([fn, args, node]);
     if (signal.kind === "return") {
       return signal.value;
     }
@@ -107,31 +137,48 @@ const unaryIn: From<Machine, From<Unary, Value>> = (machine) => (node) => {
   return failIn(machine.scope.state)({ node, message: "- は数にだけ使えます" });
 };
 
+/** @hime5 fumx.evaluate.operands */
+interface Operands {
+  readonly node: Binary;
+  readonly left: Value;
+  readonly right: Value;
+}
+
+const combinedIn: From<Machine, From<Operands, Value>> =
+  (machine) =>
+  ({ node, left, right }) => {
+    const { state } = machine.scope;
+    if (!chargeIn(state)({ node, length: lengthOf(left) + lengthOf(right) })) {
+      return NOTHING;
+    }
+    const fail: From<string, Value> = (message) => failIn(state)({ node, message });
+    const rule = ruleOf({
+      operator: node.operator,
+      left: typeOfValue(left),
+      right: typeOfValue(right),
+    });
+    return Option.match(rule, {
+      onNone: () => fail(`${left.kind} と ${right.kind} に ${node.operator} は使えません`),
+      onSome: ({ apply }) => {
+        const outcome = apply({ left, right });
+        if (outcome.ok) {
+          return outcome.value;
+        }
+        return fail(outcome.message);
+      },
+    });
+  };
+
+const isSettled = (operator: Binary["operator"], left: Value): boolean =>
+  left.kind === "bool" &&
+  ((operator === "and" && !left.value) || (operator === "or" && left.value));
+
 const binaryIn: From<Machine, From<Binary, Value>> = (machine) => (node) => {
   const left = machine.value(node.left);
-  const shortCut =
-    left.kind === "bool" &&
-    ((node.operator === "and" && !left.value) || (node.operator === "or" && left.value));
-  if (shortCut) {
+  if (isSettled(node.operator, left)) {
     return left;
   }
-  const right = machine.value(node.right);
-  const fail: From<string, Value> = (message) => failIn(machine.scope.state)({ node, message });
-  const rule = ruleOf({
-    operator: node.operator,
-    left: typeOfValue(left),
-    right: typeOfValue(right),
-  });
-  return Option.match(rule, {
-    onNone: () => fail(`${left.kind} と ${right.kind} に ${node.operator} は使えません`),
-    onSome: ({ apply }) => {
-      const outcome = apply({ left, right });
-      if (outcome.ok) {
-        return outcome.value;
-      }
-      return fail(outcome.message);
-    },
-  });
+  return combinedIn(machine)({ node, left, right: machine.value(node.right) });
 };
 
 const refIn: From<Machine, From<Option.Option<Binding>, Value>> = (machine) => (target) =>
@@ -174,6 +221,7 @@ const valueIn: From<Machine, From<Expression, Value>> = (machine) => (node) => {
 const envOf: From<Machine, Env> = (machine) => ({
   value: machine.value,
   with: ([binding, value]) => envOf(machine.inner(new Map<AstNode, Value>([[binding, value]]))),
+  tick: tickIn(machine.scope.state),
   fail: ({ node, message }): void => {
     failIn(machine.scope.state)({ node, message });
   },
@@ -198,15 +246,15 @@ const machineOf: From<Scope, Machine> = (scope) => {
     value: (node) => valueIn(machine)(node),
     call: (call) => callIn(machine)(call),
     expand: (bar) => expandBar(envOf(machine))(bar),
-    inner: (frame) => machineOf({ state: scope.state, frames: [...scope.frames, frame] }),
-    at: (frames) => machineOf({ state: scope.state, frames }),
+    inner: (frame) => machineOf({ ...scope, frames: [...scope.frames, frame] }),
+    at: (frames) => machineOf({ ...scope, frames }),
     run: (statements) => runIn(machine)(statements),
   };
   return machine;
 };
 
-export const runSong: From<SongNode, Compiled<readonly Bar[]>> = (song) => {
+export const runSong: From<SongNode, Compiled<readonly PlayedBar[]>> = (song) => {
   const state = freshState();
-  machineOf({ state, frames: [] }).run(song.body);
+  machineOf({ state, home: song, frames: [] }).run(song.body);
   return { value: state.bars, problems: state.problems };
 };

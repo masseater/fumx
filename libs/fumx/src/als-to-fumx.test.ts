@@ -105,6 +105,7 @@ interface NoteSpec {
   readonly key: number;
   readonly velocity?: number;
   readonly off?: number;
+  readonly probability?: number;
   readonly enabled?: boolean;
 }
 
@@ -181,6 +182,9 @@ const EMPTY_LOCATORS = "<Locators>\n\t\t\t<Locators />";
 /** @hime5 fumx.test.als-to-fumx.default-velocity */
 const DEFAULT_VELOCITY = 100;
 
+/** @hime5 fumx.test.als-to-fumx.always */
+const ALWAYS = 1;
+
 /** @hime5 fumx.test.als-to-fumx.no-offset */
 const NO_OFFSET = 0;
 
@@ -191,7 +195,7 @@ const FIRST_ID = 1;
 const METER_IDS_PER_DENOMINATOR = 99;
 
 const noteXml = (note: NoteSpec, id: number): string =>
-  `<MidiNoteEvent Time="${String(note.time)}" Duration="${String(note.duration)}" Velocity="${String(note.velocity ?? DEFAULT_VELOCITY)}" VelocityDeviation="0" OffVelocity="${String(note.off ?? NO_OFFSET)}" Probability="1" IsEnabled="${String(note.enabled ?? true)}" NoteId="${String(id)}" />`;
+  `<MidiNoteEvent Time="${String(note.time)}" Duration="${String(note.duration)}" Velocity="${String(note.velocity ?? DEFAULT_VELOCITY)}" VelocityDeviation="0" OffVelocity="${String(note.off ?? NO_OFFSET)}" Probability="${String(note.probability ?? ALWAYS)}" IsEnabled="${String(note.enabled ?? true)}" NoteId="${String(id)}" />`;
 
 const keyTrackXml =
   (notes: readonly NoteSpec[]) =>
@@ -504,6 +508,52 @@ const mixedSet = Effect.gen(function* mixedSet() {
   expect(pipe(converted.text, Str.split("\n"))).toStrictEqual(expect.arrayContaining(MIXED_LINES));
 });
 
+/** @hime5 fumx.test.als-to-fumx.uneven */
+const UNEVEN: SetSpec = {
+  tracks: [
+    {
+      ...KEYS,
+      mix: {
+        ...MIX,
+        automation: [
+          { beat: 0, gain: 0.5 },
+          { beat: 1, gain: 1 },
+          { beat: 8, gain: 0.5 },
+        ],
+      },
+    },
+    {
+      name: "Maybe",
+      clips: [
+        {
+          start: 0,
+          end: 4,
+          loopStart: 0,
+          loopEnd: 4,
+          loopOn: false,
+          notes: [{ time: 0, duration: 1, key: 60, probability: 0.5 }],
+        },
+      ],
+    },
+  ],
+  locators: [{ beat: 5, name: "Late" }],
+};
+
+/** @hime5 fumx.test.als-to-fumx.uneven-set */
+const unevenSet = Effect.gen(function* unevenSet() {
+  const template = yield* fixtureBytes(LIVE_ELEVEN_TEMPLATE);
+  const bytes = yield* liveElevenSet(template, UNEVEN);
+  const converted = yield* convertLiveSetFile({ bytes, title: "uneven", path: PATH });
+
+  expect(converted.comparison.matches).toBe(true);
+  expect(converted.adjustments).toStrictEqual({
+    offGrid: 0,
+    movedMarks: 1,
+    straightenedPoints: 1,
+    unwritten: { noteProbability: 1 },
+  });
+});
+
 layer(files)("Ableton Live Sets", (it) => {
   it.effect("writes a .fumx that reproduces the clips, tempo, meters and locators", () =>
     Effect.gen(function* everything() {
@@ -533,6 +583,8 @@ layer(files)("Ableton Live Sets", (it) => {
   );
 
   it.effect("writes the mixer, sends and volume automation of each track", () => mixedSet);
+
+  it.effect("counts what the .fumx does not keep as it was", () => unevenSet);
 
   for (const { file, notes } of OLDER) {
     it.effect(`reproduces the MIDI clips of ${file}`, () => olderSet(file, notes));

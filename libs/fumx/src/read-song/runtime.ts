@@ -13,6 +13,12 @@ import type { Value } from "./values.ts";
 /** @hime5 fumx.runtime.step-limit */
 export const STEP_LIMIT = 1_000_000;
 
+/** @hime5 fumx.runtime.length-limit */
+const LENGTH_LIMIT = 100_000;
+
+/** @hime5 fumx.runtime.items-per-step */
+const ITEMS_PER_STEP = 100;
+
 /** @hime5 fumx.runtime.depth-limit */
 export const DEPTH_LIMIT = 256;
 
@@ -31,6 +37,12 @@ const ZERO = 0;
 /** @hime5 fumx.runtime.one */
 const ONE = 1;
 
+/** @hime5 fumx.runtime.played-bar */
+export interface PlayedBar {
+  readonly bar: Bar;
+  readonly site: Option.Option<AstNode>;
+}
+
 /** @hime5 fumx.runtime.state */
 export interface State {
   steps: number;
@@ -38,8 +50,10 @@ export interface State {
   halted: boolean;
   seed: number;
   readonly problems: Problem[];
-  readonly bars: Bar[];
+  readonly bars: PlayedBar[];
   readonly globals: Map<AstNode, Value>;
+  readonly resolving: Set<AstNode>;
+  site: Option.Option<AstNode>;
 }
 
 /** @hime5 fumx.runtime.frames */
@@ -48,6 +62,7 @@ export type Frames = readonly Map<AstNode, Value>[];
 /** @hime5 fumx.runtime.scope */
 export interface Scope {
   readonly state: State;
+  readonly home: AstNode;
   readonly frames: Frames;
 }
 
@@ -55,6 +70,12 @@ export interface Scope {
 export interface Fault {
   readonly node: AstNode;
   readonly message: string;
+}
+
+/** @hime5 fumx.runtime.charge */
+interface Charge {
+  readonly node: AstNode;
+  readonly length: number;
 }
 
 export const freshState = (): State => ({
@@ -65,6 +86,8 @@ export const freshState = (): State => ({
   problems: [],
   bars: [],
   globals: new Map(),
+  resolving: new Set(),
+  site: Option.none(),
 });
 
 export const failIn: From<State, From<Fault, Value>> =
@@ -77,16 +100,27 @@ export const failIn: From<State, From<Fault, Value>> =
     return NOTHING;
   };
 
-export const tickIn: From<State, From<AstNode, boolean>> = (state) => (node) => {
-  state.steps += ONE;
-  if (state.steps > STEP_LIMIT) {
-    failIn(state)({
-      node,
-      message: `評価が手数の上限（${String(STEP_LIMIT)}）を超えました。止まらない繰り返しか再帰がないか確かめてください`,
-    });
-  }
-  return !state.halted;
-};
+export const chargeIn: From<State, From<Charge, boolean>> =
+  (state) =>
+  ({ node, length }) => {
+    state.steps += ONE + Math.floor(length / ITEMS_PER_STEP);
+    if (length > LENGTH_LIMIT) {
+      failIn(state)({
+        node,
+        message: `リストや文字列が長すぎます。長さの上限は ${String(LENGTH_LIMIT)} です`,
+      });
+    }
+    if (state.steps > STEP_LIMIT) {
+      failIn(state)({
+        node,
+        message: `評価が手数の上限（${String(STEP_LIMIT)}）を超えました。止まらない繰り返しか再帰がないか確かめてください`,
+      });
+    }
+    return !state.halted;
+  };
+
+export const tickIn: From<State, From<AstNode, boolean>> = (state) => (node) =>
+  chargeIn(state)({ node, length: ZERO });
 
 const nextRandom: From<State, number> = (state) => {
   state.seed = (state.seed * MULTIPLIER) % MODULUS;
@@ -164,6 +198,10 @@ const rangeOf: From<State, From<readonly [Builtin, readonly Value[]], Value>> =
     if (!whole) {
       return failIn(state)({ node, message: "range には整数を渡します" });
     }
+    const [from, to] = bounds;
+    if (!chargeIn(state)({ node, length: to - from })) {
+      return NOTHING;
+    }
     return {
       kind: "list",
       items: pipe(
@@ -173,31 +211,33 @@ const rangeOf: From<State, From<readonly [Builtin, readonly Value[]], Value>> =
     };
   };
 
-const lengthOf: From<Value, Value> = (value) => {
+export const lengthOf: From<Value, number> = (value) => {
   if (value.kind === "list") {
-    return numberValue(value.items.length);
+    return value.items.length;
   }
   if (value.kind === "string") {
-    return numberValue(value.value.length);
+    return value.value.length;
   }
-  return numberValue(ZERO);
+  return ZERO;
 };
 
-const pushed: From<readonly Value[], Value> = (args) => {
-  const list = at(args)(ZERO);
-  if (list.kind !== "list") {
-    return list;
-  }
-  return { kind: "list", items: Arr.append(list.items, at(args)(ONE)) };
-};
+const pushedIn: From<State, From<readonly [Builtin, readonly Value[]], Value>> =
+  (state) =>
+  ([node, args]) => {
+    const list = at(args)(ZERO);
+    if (list.kind !== "list" || !chargeIn(state)({ node, length: list.items.length })) {
+      return list;
+    }
+    return { kind: "list", items: Arr.append(list.items, at(args)(ONE)) };
+  };
 
 export const builtinIn: From<State, From<readonly [Builtin, readonly Value[]], Value>> =
   (state) =>
   ([node, args]) =>
     Match.value(node.name).pipe(
       Match.when("range", () => rangeOf(state)([node, args])),
-      Match.when("len", () => lengthOf(at(args)(ZERO))),
-      Match.when("push", () => pushed(args)),
+      Match.when("len", () => numberValue(lengthOf(at(args)(ZERO)))),
+      Match.when("push", () => pushedIn(state)([node, args])),
       Match.when("floor", () => {
         const amount = numberOf(at(args)(ZERO));
         return numberValue(Math.floor(amount));

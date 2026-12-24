@@ -25,6 +25,9 @@ const LIST = ",";
 /** @hime5 fumx.suppressions.next-line-offset */
 const NEXT = 1;
 
+/** @hime5 fumx.suppressions.line-break */
+const LINE_BREAK = "\n";
+
 /** @hime5 fumx.suppressions.line-start-column */
 const LINE_START = 0;
 
@@ -34,6 +37,7 @@ type Kind = "ignore" | "ignore-next-line" | "ignore-file" | "disable" | "enable"
 /** @hime5 fumx.suppressions.directive */
 interface Directive {
   readonly line: number;
+  readonly lastLine: number;
   readonly column: number;
   readonly kind: Kind;
   readonly rules: readonly string[];
@@ -72,11 +76,14 @@ const rulesOf = (rest: string): readonly string[] =>
     Arr.filter(Str.isNonEmpty),
   );
 
+const lineBreaksIn = (text: string): number => Str.split(text, LINE_BREAK).length - NEXT;
+
 const directiveOf = (comment: SourceComment): Option.Option<Directive> =>
   pipe(
     groupsOf(DIRECTIVE)(bodyOf(comment.text)),
     Option.map((groups) => ({
       line: comment.line,
+      lastLine: comment.line + lineBreaksIn(comment.text),
       column: comment.column,
       kind: kindOf(groups["kind"] ?? ""),
       rules: rulesOf(groups["rest"] ?? ""),
@@ -97,8 +104,8 @@ const coversLine =
     names(found.rule)(directive) &&
     Match.value(directive.kind).pipe(
       Match.when("ignore-file", () => true),
-      Match.when("ignore-next-line", () => directive.line + NEXT === found.line),
-      Match.when("ignore", () => directive.line === found.line),
+      Match.when("ignore-next-line", () => directive.lastLine + NEXT === found.line),
+      Match.when("ignore", () => directive.lastLine === found.line),
       Match.orElse(() => false),
     );
 

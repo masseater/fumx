@@ -115,11 +115,18 @@ for root in [C2, F2] {
 ```sh
 vp exec fumx convert song.mid                 # writes song.fumx next to it
 vp exec fumx convert set.als --out songs/set.fumx
+vp exec fumx convert song.mid --force         # replaces a song.fumx that was edited
 ```
 
-The command writes the song, reads it back, compares every note, control and tempo event with the original, prints a JSON summary (`output`, `comparison`, `adjustments.offGrid`) and exits non-zero when anything differs. From a Live Set it reads the arrangement's MIDI clips, tempo automation, time signatures and locators; session clips, audio clips, devices and mixer settings are not converted. Converted pitched tracks have no `role` (only the drum track gets `role drums`), so add roles before linting.
+The command writes the song, reads it back, compares every note, control and tempo event with the original, prints a JSON summary (`output`, `comparison`, `adjustments`) and exits non-zero when anything differs. It refuses to replace a `.fumx` with other content unless `--force` is given. From a Live Set it reads the arrangement's MIDI clips, tempo automation, time signatures, locators, and the volume, pan and sends of the tracks; devices are not converted. Read `adjustments` before relying on the song:
 
-Code converts in memory with `midiToFumx` from `@r_masseater/fumx/convert-midi` and `alsToFumx` from `@r_masseater/fumx/convert-als`. Each takes `{ bytes, title }` and returns an Effect of the song with `text` (the `.fumx` source) and `offGrid`; an unreadable file fails the Effect.
+- `unwritten` counts what the song does not hold, by name: `audioClip`, `sessionClip`, `clipEnvelope`, `automation`, `noteExpression`, `noteProbability` and `velocityDeviation` from a Live Set; the types of events such as `keySignature` or `sysEx`, `lyrics` on drum hits or between notes, and `track` for missing tracks from a MIDI file.
+- `movedMarks` counts locators inside a bar, written at its start. `straightenedPoints` counts volume and pan points inside a bar, which the song replaces with a line from the bar's start to its end.
+- `offGrid` counts notes whose start or end was rounded to a tick.
+
+Converted pitched tracks have no `role` (only the drum track gets `role drums`), so add roles before linting.
+
+Code converts in memory with `midiToFumx` from `@r_masseater/fumx/convert-midi` and `alsToFumx` from `@r_masseater/fumx/convert-als`. Each takes `{ bytes, title }` and returns an Effect of the song with `text` (the `.fumx` source) and the same counts; an unreadable or cut-off file fails the Effect.
 
 ## Common Mistakes
 

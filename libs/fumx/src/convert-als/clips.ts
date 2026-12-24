@@ -46,17 +46,14 @@ const passesOf: From<AlsClip, readonly Pass[]> = (clip) => {
     return [{ at: start, from: loopStart, to: loopStart + length }];
   }
   const first = loopStart + modulo(clip.Loop.StartRelative.Value, loopLength);
-  const walk = (elapsed: number, from: number, passes: readonly Pass[]): readonly Pass[] => {
+  return Arr.unfold({ elapsed: NONE, from: first }, ({ elapsed, from }) => {
     if (elapsed >= length) {
-      return passes;
+      return Option.none();
     }
     const span = Math.min(clip.Loop.LoopEnd.Value - from, length - elapsed);
-    return walk(elapsed + span, loopStart, [
-      ...passes,
-      { at: start + elapsed, from, to: from + span },
-    ]);
-  };
-  return walk(NONE, first, []);
+    const pass: Pass = { at: start + elapsed, from, to: from + span };
+    return Option.some([pass, { elapsed: elapsed + span, from: loopStart }] as const);
+  });
 };
 
 const releaseOf = (offVelocity: number | undefined): number =>

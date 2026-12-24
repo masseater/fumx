@@ -31,7 +31,7 @@ if (source.status === "valid") {
 }
 ```
 
-`readSong` follows `import` statements through `read`, so the files can come from disk, memory or a network. An invalid file gives `issues` with a path, line and column, in Japanese.
+`readSong` follows `import` statements through `read`, so the files can come from disk, memory or a network. An invalid file gives `issues` with a path, line and column. The messages are in Japanese, except for syntax errors and names that nothing declares, which are in English.
 
 Times are integer ticks, `ticksPerWhole()` to a whole note. The same entry estimates what the notes imply but the file does not write: the key of a range of bars (`keyIn`), the chord on each beat (`chordsOf`) and bars that repeat. `analyze` returns all of them for a song. Chord names follow the spelling as written, so `E G C` is `CM/E`, not `Em#5`. `@r_masseater/fumx/song` needs no Node.js, so a page can read songs in the browser.
 
@@ -64,11 +64,11 @@ For the TypeScript server to follow the import, list the package as a content ma
 ```sh
 vp exec fumx                      # lint every .fumx file git lists, or the paths given
 vp exec fumx report song.fumx     # keys, chords and repeated bars as JSON
-vp exec fumx convert song.mid     # or song.als; writes song.fumx
+vp exec fumx convert song.mid     # or song.als; writes song.fumx, and --force replaces an edited one
 vp exec fumx language-server --stdio
 ```
 
-`fumx report` lets a reader that cannot listen to the song check what was written. `fumx convert` reads the written `.fumx` back, compares it with the events of the [MIDI](https://midi.org) file or the Live Set arrangement, and fails if even one differs. `@r_masseater/fumx/convert-midi` and `@r_masseater/fumx/convert-als` export `midiToFumx` and `alsToFumx` for programs.
+`fumx report` lets a reader that cannot listen to the song check what was written. `fumx convert` reads the written `.fumx` back, compares it with the events of the [MIDI](https://midi.org) file or the Live Set arrangement, and fails if even one differs. What the format has no words for, such as audio clips or the probability of a note, is counted in the printed summary. `@r_masseater/fumx/convert-midi` and `@r_masseater/fumx/convert-als` export `midiToFumx` and `alsToFumx` for programs.
 
 ## Lint
 
@@ -110,7 +110,7 @@ const noHighBass = defineRule({
 export const local = definePlugin({ rules: { "no-high-bass": noHighBass } });
 ```
 
-A rule can also be written in Rust with the `fumx-core` crate in the package's `crate/` directory, and exported with `nativePlugin(import.meta.url)`; it reads the same song from a buffer. [vpa-lintframe](https://github.com/masseater/vpa) loads it into the same `plugins`.
+A rule can also be written in Rust with the `fumx-core` crate in the package's `crate/` directory, and exported with `nativePlugin(import.meta.url)`; it sets `READS_OTHER_FILES` to `true` and reads the same song from a buffer. [vpa-lintframe](https://github.com/masseater/vpa) loads it into the same `plugins`.
 
 When a passage breaks a rule on purpose, say so in the file, and write why after `--`. The directives follow ESLint's: `fumx-ignore`, `fumx-ignore-next-line`, `fumx-ignore-file`, and `fumx-disable` up to `fumx-enable`.
 

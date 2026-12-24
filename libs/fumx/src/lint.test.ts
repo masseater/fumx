@@ -161,6 +161,14 @@ const SETTINGS: readonly (readonly [string, FumxSettings, readonly string[]])[] 
     },
     [],
   ],
+  [
+    "an override whose pattern starts at the top directory",
+    {
+      extends: [CONFIG],
+      overrides: [{ files: ["song.fumx"], rules: { "range/too-high": "off" } }],
+    },
+    [],
+  ],
 ];
 
 layer(services)("settings", (it) => {

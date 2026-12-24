@@ -7617,7 +7617,7 @@ export const FumxGrammar = (): Grammar => loadedFumxGrammar ?? (loadedFumxGramma
       "name": "COUNT",
       "definition": {
         "$type": "RegexToken",
-        "regex": "/x[0-9]+/",
+        "regex": "/x[0-9]+(?![a-z0-9-])/",
         "parenthesized": false
       },
       "fragment": false,

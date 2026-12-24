@@ -59,7 +59,7 @@ const mixerOf: From<AlsMaster, Option.Option<Mixer>> = (master) =>
     Option.map((chain) => chain.Mixer),
   );
 
-const eventsOf = (events: {
+export const eventsOf = (events: {
   readonly FloatEvent?: readonly AutomationEvent[];
   readonly EnumEvent?: readonly AutomationEvent[];
   readonly BoolEvent?: readonly AutomationEvent[];
@@ -71,7 +71,7 @@ const eventsOf = (events: {
 
 export type Automated = Pick<AlsMaster, "AutomationEnvelopes">;
 
-const automationEnvelopesOf = (owner: Automated): readonly AutomationEnvelope[] =>
+export const automationEnvelopesOf = (owner: Automated): readonly AutomationEnvelope[] =>
   pipe(
     Option.fromUndefinedOr(owner.AutomationEnvelopes),
     Option.flatMap((envelopes) => Option.fromUndefinedOr(envelopes.Envelopes.AutomationEnvelope)),

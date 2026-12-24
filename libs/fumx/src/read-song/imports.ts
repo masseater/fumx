@@ -1,17 +1,18 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import type { Predicate } from "effect";
 import { AstUtils, isReference } from "langium";
 import type { AstNode, URI } from "langium";
 
 import type { Effect } from "#/song/index.ts";
-import { isDeclaration, isSong } from "#generated/langium/ast.ts";
-import type { Declaration, Song as SongNode } from "#generated/langium/ast.ts";
+import { isDeclaration, isFn, isLet, isSong } from "#generated/langium/ast.ts";
+import type { Declaration, Fn, Let, Song as SongNode } from "#generated/langium/ast.ts";
 
 import { declarationsOf, isNamed, namespaceOf } from "./declarations.ts";
-import type { Declarations } from "./declarations.ts";
+import type { Declarations, Named } from "./declarations.ts";
 import { pathFrom } from "./plugins.ts";
 import { problemAt } from "./problem.ts";
 import type { From, Problem } from "./problem.ts";
-import { importedUriOf } from "./scope.ts";
+import { importedTargetsOf, importedUriOf } from "./scope.ts";
 
 export type Shared = Pick<
   Declarations,
@@ -58,9 +59,7 @@ const namesakesOf: From<Declaration, readonly Declaration[]> = (target) => {
 const importedDeclarationsOf: From<SongNode, readonly Declaration[]> = (song) =>
   closureOf(uriOf(song).toString())(
     pipe(
-      song.imports,
-      Arr.flatMap((node) => node.symbols),
-      Arr.flatMap((symbol) => Option.toArray(Option.fromNullishOr(symbol.target.ref))),
+      importedTargetsOf(song),
       Arr.filter((target) => isDeclaration(target)),
       Arr.flatMap((target) => namesakesOf(target)),
     ),
@@ -197,26 +196,69 @@ export const withImported: From<Shared, From<Declarations, Declarations>> =
     ...joined([imported, local]),
   });
 
-const nameKeyOf: From<Declaration, Option.Option<string>> = (node) =>
+/** @hime5 fumx.imports.titled */
+type Titled = Named | Fn | Let;
+
+const isTitled: Predicate.Refinement<AstNode, Titled> = (node): node is Titled =>
+  isFn(node) || isLet(node) || (isDeclaration(node) && isNamed(node));
+
+const nameKeyOf: From<Titled, string> = (node) => {
+  if (isFn(node) || isLet(node)) {
+    return `${node.$type}:${node.name}`;
+  }
+  return `${namespaceOf(node)}:${node.name}`;
+};
+
+const importedNamesOf: From<SongNode, readonly Titled[]> = (song) =>
   pipe(
-    Option.liftPredicate(node, isNamed),
-    Option.map((named) => `${namespaceOf(named)}:${named.name}`),
+    importedTargetsOf(song),
+    Arr.appendAll(importedDeclarationsOf(song)),
+    (nodes) => Arr.fromIterable(new Set(nodes)),
+    Arr.filter((node) => isTitled(node)),
   );
 
-export const clashProblemsOf: From<SongNode, readonly Problem[]> = (song) => {
+const localClashesOf: From<SongNode, readonly Problem[]> = (song) => {
   const imported = new Set(
     pipe(
-      importedDeclarationsOf(song),
-      Arr.flatMap((node) => Option.toArray(nameKeyOf(node))),
+      importedNamesOf(song),
+      Arr.map((node) => nameKeyOf(node)),
     ),
   );
   return pipe(
-    song.declarations,
-    Arr.filter(isNamed),
-    Arr.filter((node) => imported.has(`${namespaceOf(node)}:${node.name}`)),
+    [...song.declarations, ...song.body],
+    Arr.filter((node) => isTitled(node)),
+    Arr.filter((node) => imported.has(nameKeyOf(node))),
     Arr.map((node) => problemAt(node)("name")(`${node.name} は import した名前と重なっています`)),
   );
 };
+
+const importedClashesOf: From<SongNode, readonly Problem[]> = (song) => {
+  const names = importedNamesOf(song);
+  return pipe(
+    names,
+    Arr.filter((node, index) =>
+      pipe(
+        Arr.take(names, index),
+        Arr.some((other) => nameKeyOf(other) === nameKeyOf(node)),
+      ),
+    ),
+    Arr.flatMap((node) =>
+      pipe(
+        song.imports,
+        Arr.findFirst((source) => importedUriOf(source).toString() === uriOf(node).toString()),
+        Option.map((source) =>
+          problemAt(source)("path")(`${node.name} は別の import の名前と重なっています`),
+        ),
+        Option.toArray,
+      ),
+    ),
+  );
+};
+
+export const clashProblemsOf: From<SongNode, readonly Problem[]> = (song) => [
+  ...localClashesOf(song),
+  ...importedClashesOf(song),
+];
 
 export const missingProblemsOf =
   (exists: From<URI, boolean>): From<SongNode, readonly Problem[]> =>

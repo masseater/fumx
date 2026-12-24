@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 
@@ -97,6 +97,31 @@ const valueAt =
         }),
     });
   };
+
+const straightAt =
+  (bar: Span, envelope: Envelope): From<number, number> =>
+  (tick) => {
+    const from = valueAt(envelope.points)(bar.start);
+    const to = valueAt(envelope.points)(endOfSpan(bar));
+    return from + ((to - from) * (tick - bar.start)) / bar.length;
+  };
+
+const bentPointsOf =
+  (bar: Span): From<Envelope, number> =>
+  (envelope) => {
+    const unit = UNITS[envelope.parameter];
+    const straight = straightAt(bar, envelope);
+    return Arr.countBy(
+      envelope.points,
+      ({ tick, value }) =>
+        tick > bar.start && tick < endOfSpan(bar) && unit(value) !== unit(straight(tick)),
+    );
+  };
+
+export const straightenedIn =
+  (bar: Span): From<PlannedPart, number> =>
+  (planned) =>
+    pipe(planned.mix.envelopes, Arr.map(bentPointsOf(bar)), Num.sumAll);
 
 const rampOf =
   (bar: Span, name: string): From<Envelope, Option.Option<string>> =>

@@ -1,7 +1,7 @@
 import { defineRule } from "@r_masseater/fumx";
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
-import { numberOption } from "#/number-option.ts";
+import { numberOptions } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { clockOf } from "#/time.ts";
 import { MELODIC, hasRole, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
@@ -19,9 +19,7 @@ const DIGITS = 1;
 /** @hime5 fumx-rules.breath.last-phrase-count */
 const LAST = 1;
 
-const maxSeconds = numberOption({ key: "seconds", fallback: DEFAULT_SECONDS });
-
-const minRest = numberOption({ key: "rest", fallback: DEFAULT_REST });
+const optionsOf = numberOptions({ seconds: DEFAULT_SECONDS, rest: DEFAULT_REST });
 
 /** @hime5 fumx-rules.breath.clock */
 type Clock = (tick: number) => number;
@@ -70,8 +68,9 @@ export const breath: Rule = defineRule({
   meta: { description: "A sung line leaves room to breathe" },
   check: (context) => {
     const clock = clockOf(context.song);
-    const check = checkPhrase(reporterOf(context), clock, maxSeconds(context.options));
-    const split = phrasesOf(clock, minRest(context.options));
+    const { seconds, rest } = optionsOf(context.options);
+    const check = checkPhrase(reporterOf(context), clock, seconds);
+    const split = phrasesOf(clock, rest);
     const melodic = pipe(context.soundings, Arr.filter(hasRole(MELODIC)));
     for (const track of tracksOf(melodic)) {
       for (const phrase of split(topLineOf(track))) {

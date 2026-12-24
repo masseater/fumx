@@ -113,7 +113,7 @@ const controllerOf: From<ControlNode, Controller> = (node) =>
     Match.orElse((): Controller => ({ kind: "program" })),
   );
 
-const nameOf: From<ControlLine, string> = (line) => {
+export const controlNameOf: From<ControlLine, string> = (line) => {
   const number = pipe(
     Option.fromNullishOr(line.control.number),
     Option.map((value) => ` ${String(value)}`),
@@ -237,7 +237,9 @@ export const controlsOf =
           controls,
           Arr.flatMap((control) => control.problems),
         ),
-        ...fillProblemsOf({ name: nameOf(line), length: span.length, node: line })(laid.length),
+        ...fillProblemsOf({ name: controlNameOf(line), length: span.length, node: line })(
+          laid.length,
+        ),
       ],
     };
   };

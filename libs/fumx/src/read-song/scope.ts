@@ -1,6 +1,7 @@
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 import { AstUtils, DefaultScopeProvider, StreamScope, UriUtils } from "langium";
 import type {
+  AstNode,
   AstNodeDescription,
   LangiumCoreServices,
   LangiumDocument,
@@ -9,13 +10,26 @@ import type {
   URI,
 } from "langium";
 
-import { isImport, isImportedSymbol, isSong } from "#generated/langium/ast.ts";
-import type { Import } from "#generated/langium/ast.ts";
+import { isEach, isFor, isIf, isImport, isImportedSymbol, isSong } from "#generated/langium/ast.ts";
+import type { Exportable, Import, Song } from "#generated/langium/ast.ts";
 
 import type { From } from "./problem.ts";
 
 export const importedUriOf: From<Import, URI> = (node) =>
-  UriUtils.resolvePath(UriUtils.dirname(AstUtils.getDocument(node).uri), node.path);
+  UriUtils.resolvePath(
+    UriUtils.dirname(AstUtils.getDocument(node).uri),
+    pipe(
+      Option.fromNullishOr(node.path),
+      Option.getOrElse(() => ""),
+    ),
+  );
+
+export const importedTargetsOf: From<Song, readonly Exportable[]> = (song) =>
+  pipe(
+    song.imports,
+    Arr.flatMap((node) => node.symbols),
+    Arr.flatMap((symbol) => Option.toArray(Option.fromNullishOr(symbol.target.ref))),
+  );
 
 const keyOf: From<URI, From<string, string>> = (uri) => (name) => `${uri.toString()}#${name}`;
 
@@ -37,6 +51,29 @@ const visibleOf: From<LangiumDocument, ReadonlySet<string>> = (document) => {
     ),
   );
 };
+
+const passageOf: From<readonly [AstNode, AstNode], Option.Option<string>> = ([from, holder]) =>
+  pipe(
+    Option.fromNullishOr(
+      AstUtils.getContainerOfType(from, (node): node is AstNode => node.$container === holder),
+    ),
+    Option.flatMap((node) => Option.fromNullishOr(node.$containerProperty)),
+  );
+
+const reaches: From<AstNode, From<AstNodeDescription, boolean>> = (from) => (description) =>
+  Option.match(Option.fromNullishOr(description.node), {
+    onNone: () => true,
+    onSome: (declared) => {
+      if (isFor(declared) || isEach(declared)) {
+        return Option.exists(passageOf([from, declared]), (property) => property !== "items");
+      }
+      const { $container: holder, $containerProperty: branch } = declared;
+      if (isIf(holder)) {
+        return Option.exists(passageOf([from, holder]), (property) => property === branch);
+      }
+      return true;
+    },
+  });
 
 const narrowed: From<From<AstNodeDescription, boolean>, From<Scope, Scope>> =
   (keep) => (scope) => ({
@@ -67,7 +104,7 @@ export const scopeProviderOf: From<LangiumCoreServices, ScopeProvider> = (servic
       const own = document.uri.toString();
       return narrowed(
         (description) =>
-          description.documentUri.toString() === own ||
+          (description.documentUri.toString() === own && reaches(container)(description)) ||
           visible.has(keyOf(description.documentUri)(description.name)),
       )(base.getScope(context));
     },

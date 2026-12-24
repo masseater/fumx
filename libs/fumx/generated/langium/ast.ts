@@ -20,7 +20,7 @@ export const FumxTerminals = {
     DECIBELS: /[+-]?[0-9]+(\.[0-9]+)?dB/,
     PERCENT: /[+-]?[0-9]+(\.[0-9]+)?%/,
     SEMITONES: /[+-]?[0-9]+(\.[0-9]+)?st/,
-    COUNT: /x[0-9]+/,
+    COUNT: /x[0-9]+(?![a-z0-9-])/,
     NUMBER: /[0-9]+(\.[0-9]+)?/,
     STRING: /"(\\.|[^"\\])*"/,
     ID: /[a-z][a-z0-9]*(-[a-z0-9]+)*/,

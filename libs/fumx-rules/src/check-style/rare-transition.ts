@@ -3,7 +3,7 @@ import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect
 
 import { progressionOf } from "#/degrees.ts";
 import type { Step } from "#/degrees.ts";
-import { numberOption } from "#/number-option.ts";
+import { numberOptions } from "#/rule-options.ts";
 import type { Rule } from "#/song-types.ts";
 import { longestContext } from "#/style-table.ts";
 import type { Context, StyleTable } from "#/style-table.ts";
@@ -28,9 +28,7 @@ const FIRST = 1;
 /** @hime5 fumx-rules.rare-transition.never */
 const NEVER = 0;
 
-const minShare = numberOption({ key: "share", fallback: DEFAULT_SHARE });
-
-const minSeen = numberOption({ key: "seen", fallback: DEFAULT_SEEN });
+const limitsOf = numberOptions({ share: DEFAULT_SHARE, seen: DEFAULT_SEEN });
 
 const percentOf = (count: number, total: number): string =>
   `${String(Math.round((count / total) * PERCENT))}%`;
@@ -74,10 +72,7 @@ export const rareTransitionOf = (table: StyleTable): Rule =>
     meta: { description: `Chord changes follow what ${table.name} usually does next` },
     check: (context) => {
       const steps = progressionOf(context.soundings)(context.song);
-      const check = checkStep(reporterOf(context), table, {
-        share: minShare(context.options),
-        seen: minSeen(context.options),
-      });
+      const check = checkStep(reporterOf(context), table, limitsOf(context.options));
       const indices = Arr.makeBy(steps.length, (at) => at);
       for (const index of Arr.drop(indices, FIRST)) {
         check(steps, index);

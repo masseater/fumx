@@ -327,7 +327,7 @@ terminal HERTZ: /[0-9]+(\.[0-9]+)?k?Hz/;
 terminal DECIBELS: /[+-]?[0-9]+(\.[0-9]+)?dB/;
 terminal PERCENT: /[+-]?[0-9]+(\.[0-9]+)?%/;
 terminal SEMITONES: /[+-]?[0-9]+(\.[0-9]+)?st/;
-terminal COUNT: /x[0-9]+/;
+terminal COUNT: /x[0-9]+(?![a-z0-9-])/;
 terminal NUMBER returns number: /[0-9]+(\.[0-9]+)?/;
 terminal STRING: /"(\\.|[^"\\])*"/;
 terminal ID: /[a-z][a-z0-9]*(-[a-z0-9]+)*/;

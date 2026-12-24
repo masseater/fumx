@@ -18,7 +18,7 @@ import {
   isVelocity,
   isWith,
 } from "#generated/langium/ast.ts";
-import type { Attribute } from "#generated/langium/ast.ts";
+import type { Attribute, Bend } from "#generated/langium/ast.ts";
 
 import type { NoteFields } from "./items.ts";
 import { playParamOf } from "./params.ts";
@@ -78,6 +78,17 @@ const isAbove = (low: number, value: number): boolean => value > low && value <=
 const isWithin = (low: number, value: number): boolean =>
   Num.between(value, { minimum: low, maximum: FULL });
 
+const isTimed: From<Bend, boolean> = (bend) => {
+  const times = pipe(
+    bend.points,
+    Arr.map((point) => millisecondsOf(point.at)),
+  );
+  return pipe(
+    Arr.zip(times, Arr.drop(times, FULL)),
+    Arr.every(([before, after]) => before < after),
+  );
+};
+
 const rangeProblemOf: From<Attribute, Option.Option<Problem>> = (attribute) => {
   if (
     isVelocity(attribute) &&
@@ -90,6 +101,9 @@ const rangeProblemOf: From<Attribute, Option.Option<Problem>> = (attribute) => {
   }
   if (isGateLength(attribute) && !isAbove(NONE, shareOf(attribute.amount))) {
     return Option.some(problemAt(attribute)("amount")("gate は 0% より大きく 100% 以下で書きます"));
+  }
+  if (isBend(attribute) && !isTimed(attribute)) {
+    return Option.some(problemAt(attribute)("points")("bend の点は時刻の早い順に書きます"));
   }
   return Option.none();
 };

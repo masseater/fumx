@@ -1,4 +1,5 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
+import type { AstNode } from "langium";
 
 import { fractionOf } from "#/ticks.ts";
 import { isExpression } from "#generated/langium/ast.ts";
@@ -31,6 +32,7 @@ export interface Failure {
 export interface Env {
   readonly value: From<Expression, Value>;
   readonly with: From<readonly [Binding, Value], Env>;
+  readonly tick: From<AstNode, boolean>;
   readonly fail: From<Failure, void>;
 }
 
@@ -120,6 +122,7 @@ const passesOf: From<Env, From<Each, readonly Env[]>> = (env) => (each) => {
 const eventsOf: From<Env, From<readonly Event[], Event[]>> = (env) => (events) =>
   pipe(
     events,
+    Arr.filter((event) => env.tick(event)),
     Arr.flatMap((event) =>
       Match.value(event).pipe(
         Match.discriminatorsExhaustive("$type")({

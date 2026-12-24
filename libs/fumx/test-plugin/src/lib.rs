@@ -8,6 +8,7 @@ impl Rule for BassCeiling {
     type Read = Read;
     const NAME: &'static str = "bass-ceiling";
     const DESCRIPTION: &'static str = "The bass stays at or below a pitch";
+    const READS_OTHER_FILES: bool = true;
 
     fn check(&self, context: &mut Context<'_, Self::Read>) {
         let max = context

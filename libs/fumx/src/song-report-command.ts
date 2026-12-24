@@ -3,7 +3,7 @@ import { Array as Arr, Console, Effect, FileSystem, Path, Schema, pipe } from "e
 import { Argument, Command } from "effect/cli";
 
 import { AnalysisSchema, analyze } from "#/analyze-song/index.ts";
-import { readSong } from "#/read-song/index.ts";
+import { issueText, readSong } from "#/read-song/index.ts";
 
 /** @hime5 fumx.song-report-command.indent */
 const INDENT = 2;
@@ -42,13 +42,7 @@ export const reportCommand = Command.make(
         read: (target) => fileSystem.readFileString(target),
       });
       if (source.status === "invalid") {
-        const lines = pipe(
-          source.issues,
-          Arr.map(
-            (issue) =>
-              `${issue.path}:${String(issue.line)}:${String(issue.column)} ${issue.message}`,
-          ),
-        );
+        const lines = pipe(source.issues, Arr.map(issueText));
         return yield* InvalidSong.make({ message: Arr.join(lines, "\n") });
       }
       const encoded = yield* encodeReport(analyze(source.song));

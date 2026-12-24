@@ -293,16 +293,23 @@ const gunzipped = (bytes: Uint8Array): Effect.Effect<string, UnreadableAls> =>
 
 export type AlsDocument = typeof DocumentSchema.Type;
 
-export const readAlsDocument: (bytes: Uint8Array) => Effect.Effect<AlsDocument, UnreadableAls> =
-  Effect.fn(function* read(bytes: Uint8Array): Effect.fn.Return<AlsDocument, UnreadableAls> {
+/** @hime5 fumx.live-set.live-set-read */
+export interface LiveSetRead {
+  readonly document: AlsDocument;
+  readonly raw: unknown;
+}
+
+export const readAlsDocument: (bytes: Uint8Array) => Effect.Effect<LiveSetRead, UnreadableAls> =
+  Effect.fn(function* read(bytes: Uint8Array): Effect.fn.Return<LiveSetRead, UnreadableAls> {
     const xml = yield* gunzipped(bytes);
     const parsed = yield* Effect.try({
       try: () => flattened(parser.parse(xml)),
       catch: (cause) => UnreadableAls.make({ message: `Not XML: ${String(cause)}` }),
     });
-    return yield* decodeDocument(parsed).pipe(
+    const document = yield* decodeDocument(parsed).pipe(
       Effect.mapError((issue) =>
         UnreadableAls.make({ message: `Not a Live Set this converter reads: ${String(issue)}` }),
       ),
     );
+    return { document, raw: parsed };
   });

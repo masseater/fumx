@@ -10,6 +10,7 @@ import type { AlsMidiTrack, LiveSet } from "./live-set.ts";
 import { mixOf } from "./mix.ts";
 import { locatorsOf, metersOf, tempoPointsOf, tempoSegmentsOf } from "./tempo-map.ts";
 import { tickOf } from "./ticks.ts";
+import { unwrittenIn } from "./unwritten.ts";
 
 /** @hime5 fumx.convert-als-timeline.melodic-channel */
 const MELODIC_CHANNEL = 0;
@@ -152,6 +153,7 @@ export const timelineOf: From<LiveSet, Timeline> = (liveSet) => {
     title: Option.none(),
     end: lastOf([...noteEnds, ...pointEnds]),
     offGrid: Arr.reduce(reads, NONE, (sum, read) => sum + read.offGrid),
+    unwritten: unwrittenIn(liveSet),
     tempos,
     meters,
     markers,

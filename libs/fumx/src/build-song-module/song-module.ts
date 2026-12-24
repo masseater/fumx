@@ -2,7 +2,7 @@ import type { defineFormat } from "@r_masseater/lumbrixa";
 import { toJson } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
-import { readSong } from "#/read-song/index.ts";
+import { issueText, readSong } from "#/read-song/index.ts";
 import type { Named, Outline, SongSource, SourceIssue } from "#/read-song/index.ts";
 import { SongSchema } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
@@ -96,7 +96,7 @@ const issueOf =
       Option.getOrElse(() => ({ start: 0, end: 0 })),
     );
     return {
-      message: `${issue.path}:${String(issue.line)}:${String(issue.column)} ${issue.message}`,
+      message: issueText(issue),
       ...at,
     };
   };

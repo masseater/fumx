@@ -2,6 +2,7 @@ import { Array as Arr, Match, Option, pipe } from "effect";
 
 import { ticksOf } from "#/ticks.ts";
 import { ratioOf } from "#/units.ts";
+import type { Ratio } from "#/units.ts";
 import type { Event, Rest, Sounding } from "#generated/langium/ast.ts";
 
 import { nudgeOf, nudgeSecondsOf } from "./attributes.ts";
@@ -62,6 +63,8 @@ const durationOf =
       }),
     );
 
+const isPlayable: From<Ratio, boolean> = ({ left, right }) => left > NONE && right > NONE;
+
 const append: Combine<Compiled<LineResult>> = (left, right) => ({
   value: {
     items: [
@@ -119,19 +122,22 @@ export const lineOf =
                 problems: [problemAt(each)("items")("each を展開できませんでした")],
               }),
               Tuplet: (tuplet) =>
-                Option.match(ratioOf(tuplet.ratio), {
-                  onNone: () => ({
-                    value: { items: [], length: NONE },
-                    problems: [
-                      problemAt(tuplet)("ratio")(`${tuplet.ratio} は連符の比として読めません`),
-                    ],
+                ratioOf(tuplet.ratio).pipe(
+                  Option.filter(isPlayable),
+                  Option.match({
+                    onNone: () => ({
+                      value: { items: [], length: NONE },
+                      problems: [
+                        problemAt(tuplet)("ratio")(`${tuplet.ratio} は連符の比として読めません`),
+                      ],
+                    }),
+                    onSome: (ratio) =>
+                      lineOf({
+                        kind,
+                        scale: { times: scale.times * ratio.left, over: scale.over * ratio.right },
+                      })(tuplet.events),
                   }),
-                  onSome: (ratio) =>
-                    lineOf({
-                      kind,
-                      scale: { times: scale.times * ratio.left, over: scale.over * ratio.right },
-                    })(tuplet.events),
-                }),
+                ),
             }),
           ),
         ),

@@ -1,6 +1,22 @@
 use serde::Deserialize;
 
-pub use vpa_lintframe::{Context, Finding, Rule, plugin};
+pub use vpa_lintframe::{Context, Finding, Rule};
+
+#[doc(hidden)]
+pub use vpa_lintframe as __frame;
+
+#[macro_export]
+macro_rules! plugin {
+    ($($rule:ident),+ $(,)?) => {
+        $(
+            const _: () = assert!(
+                <$rule as $crate::Rule>::READS_OTHER_FILES,
+                "set `const READS_OTHER_FILES: bool = true;` on the rule: a song can import other songs, so its findings cannot be kept while only the other files change"
+            );
+        )+
+        $crate::__frame::plugin!($($rule),+);
+    };
+}
 
 pub type Read = Song;
 
