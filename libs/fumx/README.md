@@ -68,7 +68,7 @@ vp exec fumx convert song.mid     # or song.als; writes song.fumx, and --force r
 vp exec fumx language-server --stdio
 ```
 
-`fumx report` lets a reader that cannot listen to the song check what was written. `fumx convert` reads the written `.fumx` back, compares it with the events of the [MIDI](https://midi.org) file or the Live Set arrangement, and fails if even one differs. What the format has no words for, such as audio clips or the probability of a note, is counted in the printed summary. `@r_masseater/fumx/convert-midi` and `@r_masseater/fumx/convert-als` export `midiToFumx` and `alsToFumx` for programs.
+`fumx report` lets a reader that cannot listen to the song check what was written. `fumx convert` reads the written `.fumx` back, compares it with the events of the [MIDI](https://midi.org) file or the Live Set arrangement, and fails if even one differs. What the format has no words for, such as audio clips or the probability of a note, is counted in the printed summary. A track name that a song cannot hold, such as a Japanese one, stays as a comment on the line of the track. `@r_masseater/fumx/convert-midi` and `@r_masseater/fumx/convert-als` export `midiToFumx` and `alsToFumx` for programs.
 
 ## Lint
 

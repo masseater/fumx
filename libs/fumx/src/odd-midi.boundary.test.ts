@@ -90,6 +90,16 @@ const CASES: readonly OddCase[] = [
     ],
   },
   {
+    name: "a track named in letters that no name of a song may hold",
+    tracks: [[], [named(bytesAsText("e38186e3819f")), ...played(NOTE, BAR)]],
+    lines: ["track acoustic-grand-piano instrument acoustic-grand-piano // うた"],
+  },
+  {
+    name: "a track whose name survives as a name of a song",
+    tracks: [[], [named("Lead (Old)"), ...played(NOTE, BAR)]],
+    lines: ["track lead-old instrument acoustic-grand-piano"],
+  },
+  {
     name: "a lyric on a drum hit",
     tracks: [[named("Kit"), sung("boom"), ...played(KICK, BEAT)]],
     lines: ["  kit: bass-drum-1 1/4 vel 0.709 off 0.709, rest 3/4"],
