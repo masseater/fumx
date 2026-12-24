@@ -73,6 +73,29 @@ export const nameFrom: From<readonly string[], string> = (candidates) =>
     Option.getOrElse(() => "part"),
   );
 
+/** @hime5 fumx.names.unwritable-letter */
+const UNWRITABLE_LETTER = /[^\P{L}a-z]/u;
+
+/** @hime5 fumx.names.named */
+export type Named = Readonly<{ name: string; label: Option.Option<string> }>;
+
+const isTold: From<Named, From<string, boolean>> =
+  ({ name }) =>
+  (label) => {
+    const slug = slugOf(label);
+    const letters = pipe(label, Str.normalize("NFKD"), Str.toLowerCase);
+    return slug !== "" && Str.startsWith(slug)(name) && !UNWRITABLE_LETTER.test(letters);
+  };
+
+export const labelNoteOf: From<Named, readonly string[]> = (named) =>
+  pipe(
+    named.label,
+    Option.map((label) => pipe(label, Str.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " "), Str.trim)),
+    Option.filter((label) => label !== "" && !isTold(named)(label)),
+    Option.map((label) => `// ${label}`),
+    Option.toArray,
+  );
+
 export const uniqueAmong: From<ReadonlySet<string>, From<string, string>> = (taken) => (name) =>
   pipe(
     Arr.range(FIRST_SUFFIX, taken.size + FIRST_SUFFIX),

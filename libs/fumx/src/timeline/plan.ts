@@ -38,6 +38,7 @@ export interface PlannedPart {
 /** @hime5 fumx.plan.planned-bus */
 export interface PlannedBus {
   readonly name: string;
+  readonly label: Option.Option<string>;
   readonly level: Level;
 }
 
@@ -227,7 +228,7 @@ const busesOf: From<BusNaming, readonly PlannedBus[]> = ({ taken, buses }) => {
       nameFrom([...Option.toArray(bus.name), `bus ${String(index + NEXT)}`]),
     );
     used.add(name);
-    named.push({ name, level: bus.level });
+    named.push({ name, label: bus.name, level: bus.level });
   }
   return named;
 };

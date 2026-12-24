@@ -2,9 +2,10 @@ import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 
-import type { Envelope, Level, MixParameter, MixPoint, TrackMix } from "./events.ts";
+import type { Envelope, Level, MixParameter, MixPoint } from "./events.ts";
 import { endOfSpan } from "./layout.ts";
 import type { Span } from "./layout.ts";
+import { labelNoteOf } from "./names.ts";
 import type { PlannedBus, PlannedPart } from "./plan.ts";
 
 /** @hime5 fumx.mix-lines.decimals */
@@ -54,12 +55,12 @@ const levelWords: From<Level, readonly string[]> = (level) => [
 ];
 
 /** @hime5 fumx.mix-lines.mixing */
-export type Mixing = Readonly<{ mix: TrackMix; buses: readonly PlannedBus[] }>;
+export type Mixing = Readonly<{ planned: PlannedPart; buses: readonly PlannedBus[] }>;
 
-export const trackMixWords: From<Mixing, readonly string[]> = ({ mix, buses }) => [
-  ...levelWords(mix.level),
+export const trackMixWords: From<Mixing, readonly string[]> = ({ planned, buses }) => [
+  ...levelWords(planned.mix.level),
   ...pipe(
-    mix.sends,
+    planned.mix.sends,
     Arr.filter((send) => send.amount > NONE),
     Arr.flatMap((send) =>
       pipe(
@@ -69,10 +70,11 @@ export const trackMixWords: From<Mixing, readonly string[]> = ({ mix, buses }) =
       ),
     ),
   ),
+  ...labelNoteOf({ name: planned.name, label: planned.part.name }),
 ];
 
 export const busLineOf: From<PlannedBus, string> = (bus) =>
-  Arr.join(["bus", bus.name, ...levelWords(bus.level)], " ");
+  Arr.join(["bus", bus.name, ...levelWords(bus.level), ...labelNoteOf(bus)], " ");
 
 const valueAt =
   (points: readonly MixPoint[]): From<number, number> =>

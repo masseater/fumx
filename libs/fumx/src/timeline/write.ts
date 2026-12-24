@@ -178,7 +178,7 @@ const trackLineOf =
         "track",
         planned.name,
         ...sourceWordsOf(planned),
-        ...trackMixWords({ mix: planned.mix, buses: plan.buses }),
+        ...trackMixWords({ planned, buses: plan.buses }),
       ],
       " ",
     );
