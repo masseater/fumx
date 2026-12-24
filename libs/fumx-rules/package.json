@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/fumx-rules",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "The official lint rules for .fumx songs: pop and harmony checks, classical voice leading, named progressions, a Bach chord table and rules built from the habits of a style, with recommended() and the functions that turn each into fumx settings.",
   "keywords": [
     "fumx",
