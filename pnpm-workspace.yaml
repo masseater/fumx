@@ -16,14 +16,14 @@ catalog:
   "@r_masseater/msch": 0.201.1
   "@r_masseater/vpa": 0.5.0
   "@r_masseater/vpa-lintframe": 0.5.0
-  ableton-als: 0.5.1
+  ableton-als: 0.5.2
   fast-xml-parser: 5.12.1
   langium: 4.5.0
   langium-cli: 4.5.0
   midi-file: 1.2.4
-  tonal: 6.19.1
+  tonal: 6.20.0
   ts-content-mapper: 0.1.1
-  verovio: 6.4.1
+  verovio: 6.5.0
   vscode-languageserver: 11.0.2
   "@effect/platform-node-shared": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
@@ -41,7 +41,7 @@ catalogs:
     fallow: 3.58.0
     fallow-type-aware: 3.58.0
     tsrs: 7.1.0
-    typescript: 7.1.0-dev.20261129.1
+    typescript: 7.1.2
     vite-plus: 1.11.1
 overrides:
   vite@*: "catalog:" # exit: unused
