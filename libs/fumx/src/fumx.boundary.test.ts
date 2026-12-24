@@ -118,6 +118,42 @@ const runsTypeScriptAndRust = Effect.gen(function* runsTypeScriptAndRust() {
   ]);
 });
 
+/** @hime5 fumx.test.boundary.song-with-import */
+const IMPORTING = `import { low } from "./notes.fumx"
+${pipe(SONG, Str.replace("D3 1/2", "(low) 1/2"))}`;
+
+/** @hime5 fumx.test.boundary.broken-import */
+const BROKEN = ["fumx/parse a.fumx", "fumx/parse notes.fumx"];
+
+/** @hime5 fumx.test.boundary.notes-over-time */
+const NOTES: readonly (readonly [string, readonly string[]])[] = [
+  ["let low = C2\n", []],
+  ["let low = D3\n", ["rs/bass-ceiling a.fumx"]],
+  ["let low =\n", BROKEN],
+  ["let low =\n", BROKEN],
+];
+
+/** @hime5 fumx.test.boundary.rechecks-a-song */
+const rechecksSong = Effect.gen(function* rechecksSong() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* repository({ "a.fumx": IMPORTING, "notes.fumx": "let low = C2\n" });
+  const settings: FumxSettings = {
+    plugins: { rs: nativePlugin(NATIVE) },
+    rules: { "rs/bass-ceiling": "error" },
+  };
+  yield* Effect.forEach(
+    NOTES,
+    ([text, expected]) =>
+      Effect.gen(function* rechecked() {
+        yield* fs.writeFileString(path.join(root, "notes.fumx"), text).pipe(Effect.orDie);
+        const outcome = yield* checked(root, settings);
+        deepStrictEqual(sortedPairs(outcome), expected);
+      }),
+    { concurrency: 1 },
+  );
+});
+
 /** @hime5 fumx.test.boundary.reports-not-utf8 */
 const reportsNotUtf8 = Effect.gen(function* reportsNotUtf8() {
   const root = yield* repository({ "bytes.fumx": NOT_UTF8, "a.fumx": SONG });
@@ -138,6 +174,10 @@ layer(fixtureLayer)("fumx", (it) => {
       timeout: NATIVE_TIMEOUT,
     },
   );
+
+  it.effect("checks a song again when only a song it imports changed", () => rechecksSong, {
+    timeout: NATIVE_TIMEOUT,
+  });
 
   it.effect("reports a file that is not UTF-8 and lints the rest", () => reportsNotUtf8);
 });

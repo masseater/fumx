@@ -204,3 +204,15 @@ it.effect("puts the habits shared by the most songs first", () =>
     ]);
   }),
 );
+
+it.effect("says where a song cannot be read", () =>
+  Effect.gen(function* unreadable() {
+    const failure = yield* Effect.flip(
+      styleSongFromText({ name: "broken", text: songText("bar meter 4/4 tempo 0bpm { }") }),
+    );
+
+    expect(failure.message).toBe(
+      "broken is not a song fumx can read: 12:21 0bpm は使えません。0 より大きい値を書きます",
+    );
+  }),
+);

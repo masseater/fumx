@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Number as Num, Option, pipe } from "effect";
+import { Array as Arr, Match, Option, pipe } from "effect";
 import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
@@ -38,8 +38,19 @@ const ZERO = 0;
 /** @hime5 fumx.check.push-item-index */
 const ONE = 1;
 
-/** @hime5 fumx.check.range-max-args */
+/** @hime5 fumx.check.two-arguments */
 const TWO = 2;
+
+/** @hime5 fumx.check.args-of-builtins */
+const ARGS: Readonly<
+  Record<Builtin["name"], { readonly counts: readonly number[]; readonly takes: string }>
+> = {
+  range: { counts: [ONE, TWO], takes: "数を 1 つか 2 つ" },
+  push: { counts: [TWO], takes: "リストと足す値を" },
+  len: { counts: [ONE], takes: "リストか文字列を 1 つ" },
+  floor: { counts: [ONE], takes: "数を 1 つ" },
+  random: { counts: [TWO], takes: "下限と上限の数を" },
+};
 
 const expectIn: From<Context, From<Expected, void>> = (context) => (expected) => {
   Option.map(mismatchOf(expected), context.report);
@@ -57,36 +68,71 @@ const numbersIn: From<Context, From<Builtin, void>> = (context) => (node) => {
   }
 };
 
+const misused: From<Context, From<Builtin, Type>> = (context) => (node) =>
+  context.report(problemAt(node)("name")(`${node.name} には${ARGS[node.name].takes}渡します`));
+
+/** @hime5 fumx.check.pushed */
+interface Pushed {
+  readonly node: Builtin;
+  readonly list: Type;
+  readonly item: Type;
+}
+
+const pushedType: From<Context, From<Pushed, Type>> =
+  (context) =>
+  ({ node, list, item }) => {
+    if (list.kind === "unknown") {
+      return UNKNOWN;
+    }
+    if (list.kind !== "list") {
+      return misused(context)(node);
+    }
+    expectIn(context)({ node, property: "args", wanted: list.element, actual: item });
+    if (list.element.kind === "unknown") {
+      return listOf(item);
+    }
+    return list;
+  };
+
 const pushType: From<Context, From<Builtin, Type>> = (context) => (node) => {
   const args = argsOf(context)(node);
-  const list = Arr.get(args, ZERO);
-  const item = Arr.get(args, ONE);
-  if (Option.isNone(list) || Option.isNone(item) || list.value.kind !== "list") {
-    return context.report(problemAt(node)("name")("push にはリストと足す値を渡します"));
-  }
-  expectIn(context)({ node, property: "args", wanted: list.value.element, actual: item.value });
-  if (list.value.element.kind === "unknown") {
-    return listOf(item.value);
-  }
-  return list.value;
+  return Option.match(Option.all({ list: Arr.get(args, ZERO), item: Arr.get(args, ONE) }), {
+    onNone: () => misused(context)(node),
+    onSome: ({ list, item }) => pushedType(context)({ node, list, item }),
+  });
 };
 
-const builtinType: From<Context, From<Builtin, Type>> = (context) => (node) =>
+const lengthType: From<Context, From<Builtin, Type>> = (context) => (node) => {
+  const measurable = pipe(
+    argsOf(context)(node),
+    Arr.every((type) => Arr.contains(["list", "string", "unknown"], type.kind)),
+  );
+  if (!measurable) {
+    return misused(context)(node);
+  }
+  return NUMBER;
+};
+
+const suppliedType: From<Context, From<Builtin, Type>> = (context) => (node) =>
   Match.value(node.name).pipe(
     Match.when("range", () => {
       numbersIn(context)(node);
-      if (!Num.between(node.args.length, { minimum: ONE, maximum: TWO })) {
-        return context.report(problemAt(node)("name")("range には数を 1 つか 2 つ渡します"));
-      }
       return listOf(NUMBER);
     }),
     Match.when("push", () => pushType(context)(node)),
-    Match.when("len", () => NUMBER),
+    Match.when("len", () => lengthType(context)(node)),
     Match.orElse(() => {
       numbersIn(context)(node);
       return NUMBER;
     }),
   );
+
+const builtinType: From<Context, From<Builtin, Type>> = (context) => (node) => {
+  if (!Arr.contains(ARGS[node.name].counts, node.args.length)) {
+    return misused(context)(node);
+  }
+  return suppliedType(context)(node);
+};
 
 const callType: From<Context, From<Call, Type>> = (context) => (node) =>
   pipe(

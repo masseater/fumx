@@ -2,6 +2,7 @@ import { defineRule } from "@r_masseater/fumx";
 import { Array as Arr, Number as Num, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { midiOf } from "#/pitch.ts";
+import { InvalidOptions, refuseUnknown } from "#/rule-options.ts";
 import type { Rule, RuleOptions, Sounding } from "#/song-types.ts";
 import { reporterOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
@@ -26,6 +27,9 @@ interface Bounds {
   readonly name: string;
 }
 
+/** @hime5 fumx-rules.part-range.ranges-key */
+const RANGES = "ranges";
+
 /** @hime5 fumx-rules.part-range.range-length */
 const RANGE_LENGTH = 2;
 
@@ -35,28 +39,26 @@ const isRange = (value: unknown): value is Range =>
 const boundsOf = ([low, high]: Range): Option.Option<Bounds> =>
   Option.all({ low: midiOf(low), high: midiOf(high), name: Option.some(`${low}-${high}`) });
 
-const configured = (options: RuleOptions): Readonly<Record<string, unknown>> =>
+const boundsAt = (value: unknown, key: string): Bounds =>
   pipe(
-    Option.fromNullishOr(options["ranges"]),
-    Option.filter(Predicate.isObject),
-    Option.map((value): Readonly<Record<string, unknown>> => ({ ...DEFAULT_RANGES, ...value })),
-    Option.getOrElse((): Readonly<Record<string, unknown>> => DEFAULT_RANGES),
+    Option.liftPredicate(value, isRange),
+    Option.flatMap(boundsOf),
+    Option.filter(({ low, high }) => low <= high),
+    Option.getOrThrowWith(() =>
+      InvalidOptions.make({
+        message: `the range of ${key} must be two pitches from low to high, such as ["A3", "E5"]`,
+      }),
+    ),
   );
 
-const rangesOf = (options: RuleOptions): Readonly<Record<string, Bounds>> =>
-  pipe(
-    configured(options),
-    Rec.toEntries,
-    Arr.flatMap(([name, value]) =>
-      pipe(
-        Option.liftPredicate(value, isRange),
-        Option.flatMap(boundsOf),
-        Option.map((bounds): readonly [string, Bounds] => [name, bounds]),
-        Option.toArray,
-      ),
-    ),
-    Rec.fromEntries,
-  );
+const rangesOf = (options: RuleOptions): Readonly<Record<string, Bounds>> => {
+  refuseUnknown([RANGES])(options);
+  const given = options[RANGES] ?? {};
+  if (!Predicate.isObject(given)) {
+    throw InvalidOptions.make({ message: `${RANGES} must map a track or a role to its range` });
+  }
+  return pipe({ ...DEFAULT_RANGES, ...given }, Rec.map(boundsAt));
+};
 
 const boundsFor =
   (ranges: Readonly<Record<string, Bounds>>) =>

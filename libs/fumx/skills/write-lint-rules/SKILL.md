@@ -28,7 +28,10 @@ const C3 = 48;
 const bassCeiling = defineRule({
   meta: { description: "The bass stays at or below a pitch" },
   check: (context) => {
-    const max = Predicate.isNumber(context.options["max"]) ? context.options["max"] : C3;
+    const { max = C3 } = context.options;
+    if (!Predicate.isNumber(max)) {
+      throw new Error("max must be a number");
+    }
     for (const sounding of context.soundings) {
       const isBass = Option.exists(sounding.role, (role) => role === "bass");
       if (isBass && sounding.midi > max) {
@@ -87,7 +90,7 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Take options
 
-`context.options` is the second element of the rule's tuple in `rules`, typed as `Record<string, unknown>`. Check each value's type and fall back to a default, as above. `"error"` alone passes `{}`.
+`context.options` is the second element of the rule's tuple in `rules`, typed as `Record<string, unknown>`. `"error"` alone passes `{}`, so give each option a default, as above. Throw when a value has the wrong type or a key is not one of the rule's options: the run then fails and names the rule, instead of checking the song with the default.
 
 ### Write the rule in Rust
 
@@ -114,6 +117,7 @@ impl Rule for BassCeiling {
     type Read = Read;
     const NAME: &'static str = "bass-ceiling";
     const DESCRIPTION: &'static str = "The bass stays at or below C3";
+    const READS_OTHER_FILES: bool = true;
 
     fn check(&self, context: &mut Context<'_, Self::Read>) {
         let found: Vec<Finding> = context
@@ -144,7 +148,7 @@ import { nativePlugin } from "@r_masseater/fumx";
 export const rust = nativePlugin(import.meta.url);
 ```
 
-The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`.
+The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`. `READS_OTHER_FILES` has to be `true`, and `plugin!` does not compile without it, because a song can import other songs: findings kept from an earlier run would be wrong once an imported file changes.
 
 ### Test the rule against song text
 
@@ -179,7 +183,7 @@ it.effect("reports a bass note above C3", () =>
 );
 ```
 
-`lintText` returns the findings sorted by line and column; a song that does not read gives `fumx/parse` errors instead of running the rules.
+`lintText` returns the findings sorted by line and column; a song that does not read gives `fumx/parse` errors instead of running the rules. `overrides` match the path without its first `/`; `ignores` do not apply, because the text is given.
 
 ## Common Mistakes
 
@@ -203,7 +207,7 @@ for (const note of context.song.notes) {
 
 ### HIGH: a rule that throws
 
-An exception in `check` fails the whole run with `local/bass-ceiling failed: Error: …` and no findings are printed. Guard values that may be missing (`Option`, empty arrays) instead of throwing.
+An exception in `check` fails the whole run with `local/bass-ceiling failed: Error: …` and no findings are printed. Guard values of the song that may be missing (`Option`, empty arrays) instead of throwing; throw only for wrong options.
 
 ### MEDIUM: a mistyped rule id
 

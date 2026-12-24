@@ -1,0 +1,45 @@
+import { Option, pipe } from "effect";
+import type { AstNode } from "langium";
+
+import { isSlice } from "#generated/langium/ast.ts";
+import type { Sample, Slice } from "#generated/langium/ast.ts";
+
+import { problemAt } from "./problem.ts";
+import type { From, Problem } from "./problem.ts";
+
+/** @hime5 fumx.slice-check.last */
+const LAST = 1;
+
+const problemIn: From<Slice, From<Sample, Option.Option<Problem>>> = (slice) => (sample) => {
+  if (sample.onsets) {
+    return Option.none();
+  }
+  const at = problemAt(slice);
+  return pipe(
+    Option.fromNullishOr(sample.count),
+    Option.match({
+      onNone: () => Option.some(at("sample")(`${sample.name} に slices がありません`)),
+      onSome: (count) =>
+        pipe(
+          Option.some(slice.index),
+          Option.filter((index) => index >= count),
+          Option.map((index) =>
+            at("index")(
+              `${String(index)} は使えません。${sample.name} のスライスは 0 から ${String(count - LAST)} です`,
+            ),
+          ),
+        ),
+    }),
+  );
+};
+
+export const sliceProblemsOf: From<AstNode, readonly Problem[]> = (node) => {
+  if (!isSlice(node)) {
+    return [];
+  }
+  return pipe(
+    Option.fromNullishOr(node.sample.ref),
+    Option.flatMap(problemIn(node)),
+    Option.toArray,
+  );
+};

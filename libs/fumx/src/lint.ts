@@ -2,10 +2,19 @@ import { toolFailed } from "@r_masseater/vpa";
 import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { checkNative, encodeInput, isNativeRule } from "@r_masseater/vpa-lintframe/addon";
-import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { soundingsOf } from "#/analyze-song/index.ts";
-import { readSong } from "#/read-song/index.ts";
+import { issueText, readSong } from "#/read-song/index.ts";
 import type { SongSource, SourceIssue } from "#/read-song/index.ts";
 import { SongSchema } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
@@ -38,8 +47,14 @@ const PARSE_RULE = "fumx/parse";
 /** @hime5 fumx.lint.not-utf8-message */
 const NOT_UTF8 = "The file is not valid UTF-8, so fumx cannot read it";
 
+/** @hime5 fumx.lint.none */
+const NONE = 0;
+
 /** @hime5 fumx.lint.first */
 const FIRST = 1;
+
+/** @hime5 fumx.lint.line-break */
+const LINE_BREAK = "\n";
 
 /** @hime5 fumx.lint.active */
 type Active = ActiveRule<Rule | NativeRule>;
@@ -63,19 +78,30 @@ const ownRule = (active: Active): active is ActiveRule<Rule> => !isNativeRule(ac
 
 const nativeRule = (active: Active): active is ActiveRule<NativeRule> => isNativeRule(active.rule);
 
-const parseDiagnosticsOf =
-  (file: string) =>
-  (issues: readonly SourceIssue[]): readonly Diagnostic[] =>
-    pipe(
-      issues,
-      Arr.map((issue): Diagnostic => ({
-        path: file,
-        line: issue.line,
-        column: issue.column,
-        rule: PARSE_RULE,
-        message: issue.message,
-      })),
+type Outline = SongSource["outline"];
+
+const importPlaceOf =
+  (text: string, outline: Outline) =>
+  (path: string): Pick<Diagnostic, "line" | "column"> => {
+    const start = pipe(
+      outline.imports,
+      Arr.findFirst((found) => found.path === path),
+      Option.match({ onNone: () => NONE, onSome: ({ span }) => span.start }),
     );
+    const before = Str.split(Str.slice(NONE, start)(text), LINE_BREAK);
+    return { line: before.length, column: Str.length(Arr.lastNonEmpty(before)) + FIRST };
+  };
+
+const parseDiagnosticOf = ({ file, path, text }: SongInput, outline: Outline) => {
+  const placeOf = importPlaceOf(text, outline);
+  return (issue: SourceIssue): Diagnostic => {
+    const found = { path: file, rule: PARSE_RULE };
+    if (issue.path === path) {
+      return { ...found, line: issue.line, column: issue.column, message: issue.message };
+    }
+    return { ...found, ...placeOf(issue.path), message: issueText(issue) };
+  };
+};
 
 const columnOf = (column: number | undefined): { readonly column?: number } =>
   Option.match(Option.fromUndefinedOr(column), {
@@ -160,7 +186,8 @@ export const diagnosticsOf = (
 ): Effect.Effect<readonly Diagnostic[], ToolError> => {
   const { source } = input;
   if (source.status === "invalid") {
-    return Effect.succeed(parseDiagnosticsOf(input.file)(source.issues));
+    const diagnosticIn = parseDiagnosticOf(input, source.outline);
+    return Effect.succeed(pipe(source.issues, Arr.map(diagnosticIn)));
   }
   const { song } = source;
   const own = Effect.forEach(

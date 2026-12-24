@@ -84,31 +84,47 @@ const trackOf: From<TrackNode, Track> = (node) => ({
   sends: pipe(node.sends, Arr.map(sendOf)),
 });
 
-const duckOf: From<Duck, Compiled<Declarations["ducks"][number]>> = (node) => {
+const depthProblemsOf: From<Duck, readonly Problem[]> = (node) => {
   const targets = pipe(
     node.targets,
     Arr.map((target) => target.$refText),
   );
-  return {
-    value: {
-      targets,
-      source: node.source.$refText,
-      holdMilliseconds: millisecondsOf(node.hold),
-      releaseMilliseconds: millisecondsOf(node.release),
-      depths: pipe(
-        node.depths,
-        Arr.map((depth) => ({ target: depth.target.$refText, amount: shareOf(depth.amount) })),
-      ),
-    },
-    problems: pipe(
+  const deep = pipe(
+    node.depths,
+    Arr.map((depth) => depth.target.$refText),
+  );
+  return [
+    ...pipe(
       node.depths,
       Arr.filter((depth) => !Arr.contains(targets, depth.target.$refText)),
       Arr.map((depth) =>
         problemAt(depth)("target")(`${depth.target.$refText} は duck の対象に入っていません`),
       ),
     ),
-  };
+    ...pipe(
+      targets,
+      Arr.filter((target) => !Arr.contains(deep, target)),
+      Arr.map((target) => problemAt(node)("targets")(`${target} の depth がありません`)),
+    ),
+  ];
 };
+
+const duckOf: From<Duck, Compiled<Declarations["ducks"][number]>> = (node) => ({
+  value: {
+    targets: pipe(
+      node.targets,
+      Arr.map((target) => target.$refText),
+    ),
+    source: node.source.$refText,
+    holdMilliseconds: millisecondsOf(node.hold),
+    releaseMilliseconds: millisecondsOf(node.release),
+    depths: pipe(
+      node.depths,
+      Arr.map((depth) => ({ target: depth.target.$refText, amount: shareOf(depth.amount) })),
+    ),
+  },
+  problems: depthProblemsOf(node),
+});
 
 const grooveOf: From<readonly Declaration[], Compiled<Declarations["groove"]>> = (declarations) =>
   pipe(

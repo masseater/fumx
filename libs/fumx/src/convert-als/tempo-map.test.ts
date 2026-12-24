@@ -192,7 +192,7 @@ layer(files)("dawtool Live Sets", (it) => {
     it.effect(`${test.name} reads the tempo and the markers`, () =>
       Effect.gen(function* read() {
         const bytes = yield* bytesOf(test.file);
-        const document = yield* readAlsDocument(bytes);
+        const { document } = yield* readAlsDocument(bytes);
         expectTempo(document.Ableton.LiveSet, test.tempo);
         expectMarkers(document.Ableton.LiveSet, test);
       }),

@@ -13,13 +13,13 @@ Every function returns settings with its plugin and every rule turned on. Import
 
 ## harmony()
 
-| Rule                         | Reads roles               | Finds                                                                                           | Options             |
-| ---------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------- | ------------------- |
-| `harmony/semitone-clash`     | all pitched               | two parts a minor 2nd or minor 9th apart, except the flat 9th of a dominant over its bass       | none                |
-| `harmony/low-interval-limit` | all pitched               | a close interval below the pitch where it turns muddy                                           | none                |
-| `harmony/crowded-low-mids`   | all pitched except `bass` | more than `max` notes at once between A2 and B3                                                 | `max`, default 3    |
-| `harmony/chord-above-melody` | `melody`, `harmony`       | a `harmony` note above the melody note sounding with it, or at most `within` semitones below it | `within`, default 0 |
-| `harmony/voice-jump`         | `harmony`                 | chord voices that leap more than `max` semitones into the next chord                            | `max`, default 4    |
+| Rule                         | Reads roles         | Finds                                                                                           | Options             |
+| ---------------------------- | ------------------- | ----------------------------------------------------------------------------------------------- | ------------------- |
+| `harmony/semitone-clash`     | all pitched         | two parts a minor 2nd or minor 9th apart, except the flat 9th of a dominant over its bass       | none                |
+| `harmony/low-interval-limit` | all pitched         | a close interval below the pitch where it turns muddy                                           | none                |
+| `harmony/crowded-low-mids`   | all pitched         | more than `max` notes at once between A2 and B3, counting a `bass` part from E2                 | `max`, default 3    |
+| `harmony/chord-above-melody` | `melody`, `harmony` | a `harmony` note above the melody note sounding with it, or at most `within` semitones below it | `within`, default 0 |
+| `harmony/voice-jump`         | `harmony`           | chord voices that leap more than `max` semitones into the next chord                            | `max`, default 4    |
 
 ## classical()
 

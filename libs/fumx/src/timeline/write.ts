@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 import { fractionOf } from "#/ticks.ts";
@@ -8,7 +8,7 @@ import { controlLinesOf } from "./control-lines.ts";
 import type { Timeline } from "./events.ts";
 import { barsOf, bpmText } from "./layout.ts";
 import type { LaidBar, LaidTempo } from "./layout.ts";
-import { automationLinesOf, busLineOf, trackMixWords } from "./mix-lines.ts";
+import { automationLinesOf, busLineOf, straightenedIn, trackMixWords } from "./mix-lines.ts";
 import { planOf } from "./plan.ts";
 import type { Plan, PlannedPart } from "./plan.ts";
 import { voiceLinesOf } from "./voice-lines.ts";
@@ -24,6 +24,8 @@ export interface Written {
   readonly text: string;
   readonly plan: Plan;
   readonly bars: readonly LaidBar[];
+  readonly movedMarks: number;
+  readonly straightenedPoints: number;
 }
 
 /** @hime5 fumx.write.previous */
@@ -91,12 +93,18 @@ const barHeadOf =
     return Arr.join(["bar", ...meter, ...headerTempoOf(previous)(bar), ...mark, "{"], " ");
   };
 
-const barBodyOf: From<Plan, From<LaidBar, readonly string[]>> = (plan) => (bar) => [
+/** @hime5 fumx.write.voiced */
+interface Voiced {
+  readonly planned: PlannedPart;
+  readonly voices: readonly (readonly string[])[];
+}
+
+const barBodyOf = (parts: readonly Voiced[], bar: LaidBar, index: number): readonly string[] => [
   ...Option.toArray(tempoLineOf(bar)),
   ...pipe(
-    plan.parts,
-    Arr.flatMap((planned) => [
-      ...voiceLinesOf({ plan, bar })(planned),
+    parts,
+    Arr.flatMap(({ planned, voices }) => [
+      ...Option.getOrElse(Arr.get(voices, index), () => []),
       ...controlLinesOf(bar)(planned),
       ...automationLinesOf(bar)(planned),
     ]),
@@ -117,15 +125,15 @@ const afterBar: From<LaidBar, Previous> = (bar) => ({
   ),
 });
 
-const walkStep: From<Plan, (walk: Walk, bar: LaidBar) => Walk> =
-  (plan) =>
-  ({ lines, previous }, bar) => ({
+const walkStep: From<readonly Voiced[], (walk: Walk, bar: LaidBar, index: number) => Walk> =
+  (parts) =>
+  ({ lines, previous }, bar, index) => ({
     lines: [
       ...lines,
       "",
       barHeadOf(previous)(bar),
       ...pipe(
-        barBodyOf(plan)(bar),
+        barBodyOf(parts, bar, index),
         Arr.map((line) => `${INDENT}${line}`),
       ),
       "}",
@@ -140,7 +148,12 @@ const instrumentLinesOf: From<Plan, readonly string[]> = (plan) =>
   );
 
 const kitLinesOf: From<Plan, readonly string[]> = (plan) => {
-  if (plan.drumVoices.size < SINGLE) {
+  if (
+    !pipe(
+      plan.parts,
+      Arr.some(({ source }) => source.kind === "kit"),
+    )
+  ) {
     return [];
   }
   const voices = pipe(
@@ -197,10 +210,30 @@ export interface WriteInput {
 export const writeFumx: From<WriteInput, Written> = ({ timeline, title }) => {
   const plan = planOf(timeline);
   const bars = barsOf(timeline);
+  const parts = pipe(
+    plan.parts,
+    Arr.map((planned) => ({ planned, voices: voiceLinesOf({ plan, bars })(planned) })),
+  );
   const walked = Arr.reduce(
     bars,
     { lines: headerOf({ plan, title }), previous: START },
-    walkStep(plan),
+    walkStep(parts),
   );
-  return { text: `${Arr.join(walked.lines, "\n")}\n`, plan, bars };
+  return {
+    text: `${Arr.join(walked.lines, "\n")}\n`,
+    plan,
+    bars,
+    movedMarks: Num.sumAll(
+      pipe(
+        bars,
+        Arr.map((bar) => bar.movedMarks),
+      ),
+    ),
+    straightenedPoints: Num.sumAll(
+      pipe(
+        bars,
+        Arr.flatMap((bar) => pipe(plan.parts, Arr.map(straightenedIn(bar)))),
+      ),
+    ),
+  };
 };

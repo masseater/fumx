@@ -18,7 +18,11 @@ export type {
   Timeline,
   TimelineControl,
   TimelineNote,
+  Unwritten,
 } from "./events.ts";
+export { isDrumPart } from "./groups.ts";
+export { controllerKeyOf } from "./plan.ts";
 export { microsecondsOf } from "./tempo-units.ts";
+export { summedOf } from "./unwritten.ts";
 export { writeFumx } from "./write.ts";
 export type { Written } from "./write.ts";

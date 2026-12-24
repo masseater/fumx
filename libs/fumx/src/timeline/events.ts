@@ -99,11 +99,15 @@ export interface Mix {
 /** @hime5 fumx.events.no-mix */
 export const NO_MIX: Mix = { tracks: new Map(), buses: [] };
 
+/** @hime5 fumx.events.unwritten */
+export type Unwritten = Readonly<Record<string, number>>;
+
 /** @hime5 fumx.events.timeline */
 export interface Timeline {
   readonly title: Option.Option<string>;
   readonly end: number;
   readonly offGrid: number;
+  readonly unwritten: Unwritten;
   readonly tempos: readonly TempoChange[];
   readonly meters: readonly Meter[];
   readonly markers: readonly Text[];

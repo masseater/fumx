@@ -141,6 +141,16 @@ const SAME_LINE: readonly Case[] = [
     found: [AT_8],
   },
   {
+    name: "fumx-ignore in a block comment that ends on the line",
+    text: beforeNote("/* fumx-ignore range/too-high", "*/"),
+    found: [AT_10],
+  },
+  {
+    name: "fumx-ignore-next-line in a block comment of two lines",
+    text: beforeNote("/* fumx-ignore-next-line range/too-high --", "the chorus jumps */"),
+    found: [],
+  },
+  {
     name: "fumx-ignore with rules separated by a comma and a space",
     text: onNote("// fumx-ignore range/too-low, range/too-high"),
     found: [],

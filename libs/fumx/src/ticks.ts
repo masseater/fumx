@@ -45,7 +45,7 @@ export const ticksOf = (text: string): Option.Option<number> =>
   pipe(
     partsOf(text),
     Option.map(({ numerator, denominator }) => (TICKS_PER_WHOLE * numerator) / denominator),
-    Option.filter(Number.isInteger),
+    Option.filter(Number.isSafeInteger),
   );
 
 export const fractionOf = (ticks: number): string => {

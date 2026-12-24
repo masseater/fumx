@@ -170,6 +170,22 @@ ruleCases({
   ],
   invalid: [
     {
+      name: "a harmony note a minor 2nd above the bass",
+      song: `bar meter 4/4 tempo 120bpm {
+  bass: E3 1/1
+  pad: rest 1/4, [F3 A3 C4] 3/4
+}`,
+      errors: ["3:19 F3 (pad) and E3 (bass) clash a minor 2nd apart"],
+    },
+    {
+      name: "a bass a minor 2nd above another part",
+      song: `bar meter 4/4 tempo 120bpm {
+  bass: rest 1/4, F3 3/4
+  pad: [E3 A3 C4] 1/1
+}`,
+      errors: ["2:19 F3 (bass) and E3 (pad) clash a minor 2nd apart"],
+    },
+    {
       name: "a melody a minor 2nd above a held chord note",
       song: `bar meter 4/4 tempo 120bpm {
   lead: C5 1/4, F4 3/4

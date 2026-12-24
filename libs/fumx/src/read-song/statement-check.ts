@@ -112,12 +112,19 @@ const expectedOf: From<Site, readonly Expected[]> = (site) => [
   ...slotExpectedOf(site),
 ];
 
-const shapeProblemsOf: From<Site, readonly Problem[]> = ({ context, node }) => {
+const loopProblemsOf: From<Site, readonly Problem[]> = ({ context, node }) => {
   if (isFor(node) || isEach(node)) {
     const items = context.typeOf(node.items);
     if (items.kind !== "list" && items.kind !== "unknown") {
       return [problemAt(node)("items")(`${typeName(items)} は順に回せません`)];
     }
+  }
+  return [];
+};
+
+const shapeProblemsOf: From<Site, readonly Problem[]> = ({ context, node, enclosing }) => {
+  if (isReturn(node) && Option.isNone(enclosing)) {
+    return [problemAt(node)("$type")("return は fn の中に書きます")];
   }
   if (isComputed(node)) {
     const value = context.typeOf(node.value);
@@ -135,5 +142,6 @@ export const statementProblemsOf: From<Site, readonly Problem[]> = (site) => [
     expectedOf(site),
     Arr.flatMap((expected) => Option.toArray(mismatchOf(expected))),
   ),
+  ...loopProblemsOf(site),
   ...shapeProblemsOf(site),
 ];

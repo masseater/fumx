@@ -36,11 +36,8 @@ type Excused = (bottom: Sounding, top: Sounding) => boolean;
 const dominantOver =
   (soundings: readonly Sounding[]): Excused =>
   (bottom, top) => {
-    if (!isBass(bottom) && !isBass(top)) {
-      return false;
-    }
     if (!isBass(bottom) || top.midi - bottom.midi !== MINOR_NINTH) {
-      return true;
+      return false;
     }
     const classes = pipe(
       soundingAt(soundings)(top.start),

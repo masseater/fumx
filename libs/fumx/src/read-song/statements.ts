@@ -1,4 +1,5 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
+import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
 import type {
@@ -10,19 +11,23 @@ import type {
   Fn,
   For,
   If,
+  Let,
   Repeat,
   Statement,
   While,
 } from "#generated/langium/ast.ts";
 
 import type { From } from "./problem.ts";
-import { countUp, declareIn, failIn, holderOf, isTopLevel, numberOf } from "./runtime.ts";
+import { declareIn, failIn, heldValue, holderOf, isTopLevel, numberOf, tickIn } from "./runtime.ts";
 import type { Frames, Scope } from "./runtime.ts";
 import { NOTHING } from "./values.ts";
 import type { Value } from "./values.ts";
 
 /** @hime5 fumx.statements.zero */
 const ZERO = 0;
+
+/** @hime5 fumx.statements.one */
+const ONE = 1;
 
 /** @hime5 fumx.statements.signal */
 export type Signal = { readonly kind: "next" } | { readonly kind: "return"; readonly value: Value };
@@ -44,26 +49,20 @@ export const NEXT: Signal = { kind: "next" };
 /** @hime5 fumx.statements.frame */
 type Frame = Map<AstNode, Value>;
 
-const passIn: From<Machine, From<readonly [readonly Statement[], Frame], Option.Option<Signal>>> =
+/** @hime5 fumx.statements.loop */
+type Loop = For | Repeat | While;
+
+const passIn: From<Machine, From<readonly [Loop, Frame], Option.Option<Signal>>> =
   (machine) =>
-  ([body, frame]) => {
-    const signal = machine.inner(frame).run(body);
+  ([loop, frame]) => {
+    if (!tickIn(machine.scope.state)(loop)) {
+      return Option.some(NEXT);
+    }
+    const signal = machine.inner(frame).run(loop.body);
     if (signal.kind === "return" || machine.scope.state.halted) {
       return Option.some(signal);
     }
     return Option.none();
-  };
-
-const loopIn: From<Machine, From<readonly [readonly Statement[], readonly Frame[]], Signal>> =
-  (machine) =>
-  ([body, frames]) => {
-    for (const frame of frames) {
-      const stopped = passIn(machine)([body, frame]);
-      if (Option.isSome(stopped)) {
-        return stopped.value;
-      }
-    }
-    return NEXT;
   };
 
 const holdsIn: From<Machine, From<Expression, boolean>> = (machine) => (condition) => {
@@ -73,7 +72,7 @@ const holdsIn: From<Machine, From<Expression, boolean>> = (machine) => (conditio
 
 const whileIn: From<Machine, From<While, Signal>> = (machine) => (loop) => {
   while (holdsIn(machine)(loop.condition)) {
-    const stopped = passIn(machine)([loop.body, new Map()]);
+    const stopped = passIn(machine)([loop, new Map()]);
     if (Option.isSome(stopped)) {
       return stopped.value;
     }
@@ -123,21 +122,42 @@ const forIn: From<Machine, From<For, Signal>> = (machine) => (loop) => {
     failIn(machine.scope.state)({ node: loop, message: "for にはリストを渡します" });
     return NEXT;
   }
-  return loopIn(machine)([
-    loop.body,
-    pipe(
-      items.items,
-      Arr.map((item): Frame => new Map([[loop, item]])),
-    ),
-  ]);
+  for (const item of items.items) {
+    const stopped = passIn(machine)([loop, new Map([[loop, item]])]);
+    if (Option.isSome(stopped)) {
+      return stopped.value;
+    }
+  }
+  return NEXT;
 };
 
-const repeatIn: From<Machine, From<Repeat, Signal>> = (machine) => (repeat) =>
-  Option.match(countedIn(machine)(repeat.count), {
-    onNone: () => NEXT,
-    onSome: (count) =>
-      loopIn(machine)([repeat.body, Arr.map(countUp([ZERO, count]), (): Frame => new Map())]),
-  });
+const repeatIn: From<Machine, From<Repeat, Signal>> = (machine) => (repeat) => {
+  const count = Option.getOrElse(countedIn(machine)(repeat.count), () => ZERO);
+  for (let pass = ZERO; pass < count; pass += ONE) {
+    const stopped = passIn(machine)([repeat, new Map()]);
+    if (Option.isSome(stopped)) {
+      return stopped.value;
+    }
+  }
+  return NEXT;
+};
+
+const letIn: From<Machine, From<Let, Signal>> = (machine) => (binding) => {
+  if (!isTopLevel(binding) || Option.isNone(heldValue(machine.scope)(binding))) {
+    declareIn(machine.scope)([binding, machine.value(binding.value)]);
+  }
+  return NEXT;
+};
+
+const barIn: From<Machine, From<Bar, Signal>> = (machine) => (bar) => {
+  const { state, home } = machine.scope;
+  const site = pipe(
+    state.site,
+    Option.filter(() => AstUtils.findRootNode(bar) !== home),
+  );
+  state.bars.push({ bar: machine.expand(bar), site });
+  return NEXT;
+};
 
 const assignmentIn: From<Machine, From<Assign, Signal>> = (machine) => (assign) => {
   Option.match(Option.fromNullishOr(assign.target.ref), {
@@ -164,15 +184,9 @@ const callStatementIn: From<Machine, From<CallStatement, Signal>> = (machine) =>
 export const runStatement: From<Machine, From<Statement, Signal>> = (machine) => (node) =>
   Match.value(node).pipe(
     Match.discriminatorsExhaustive("$type")({
-      Bar: (bar) => {
-        machine.scope.state.bars.push(machine.expand(bar));
-        return NEXT;
-      },
+      Bar: barIn(machine),
       Fn: () => NEXT,
-      Let: (binding) => {
-        declareIn(machine.scope)([binding, machine.value(binding.value)]);
-        return NEXT;
-      },
+      Let: letIn(machine),
       Assign: assignmentIn(machine),
       CallStatement: callStatementIn(machine),
       Return: (back): Signal => ({

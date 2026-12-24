@@ -1,7 +1,7 @@
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import type { Meter, Tempo } from "#/song/index.ts";
-import { partsOf } from "#/ticks.ts";
+import { partsOf, ticksOf } from "#/ticks.ts";
 import { barsOf, bpmOf } from "#/units.ts";
 import type { Meter as MeterNode, Tempo as TempoNode } from "#generated/langium/ast.ts";
 
@@ -28,10 +28,18 @@ export const meterOf: From<MeterNode, Compiled<Option.Option<Meter>>> = (node) =
       value: Option.none(),
       problems: [problemAt(node)("signature")(`${node.signature} は拍子として読めません`)],
     }),
-    onSome: (parts) => ({
-      value: Option.some({ ...parts, groups: node.groups }),
-      problems: groupingProblemsOf(node),
-    }),
+    onSome: (parts) => {
+      if (Option.isNone(ticksOf(node.signature))) {
+        return {
+          value: Option.none(),
+          problems: [problemAt(node)("signature")(`${node.signature} は細かすぎて表せません`)],
+        };
+      }
+      return {
+        value: Option.some({ ...parts, groups: node.groups }),
+        problems: groupingProblemsOf(node),
+      };
+    },
   });
 
 export const tempoOf: From<TempoNode, Tempo> = (node) => ({

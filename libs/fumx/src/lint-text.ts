@@ -1,3 +1,4 @@
+import { withoutPrefix } from "@r_masseater/quinvaro";
 import { toolFailed } from "@r_masseater/vpa";
 import type { installAll, defineTool } from "@r_masseater/vpa";
 import { Array as Arr, Effect, Order, pipe } from "effect";
@@ -44,7 +45,11 @@ export const lintText = (
   input: TextInput,
 ): Effect.Effect<readonly Diagnostic[], ToolError, ToolServices> =>
   Effect.gen(function* lintOne() {
-    const rules = yield* linter.resolve({ root: ROOT, settings: input.settings, file: input.path });
+    const rules = yield* linter.resolve({
+      root: ROOT,
+      settings: input.settings,
+      file: withoutPrefix(ROOT)(input.path),
+    });
     const source = yield* readSong({
       path: input.path,
       read: (target) => {

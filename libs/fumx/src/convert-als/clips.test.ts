@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { Array as Arr, Boolean as Bool, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 
 import { notesOfClip } from "./clips.ts";
 import type { AlsClip } from "./live-set.ts";
@@ -28,6 +28,9 @@ const DEFAULT_RELEASE = 64;
 
 /** @hime5 fumx.test.clips.no-offset */
 const NO_OFFSET = 0;
+
+/** @hime5 fumx.test.clips.hour-in-beats */
+const HOUR_IN_BEATS = 30_000;
 
 const flagOf = (value: boolean): "true" | "false" =>
   Bool.match(value, { onFalse: () => "false", onTrue: () => "true" });
@@ -124,6 +127,20 @@ it("repeats a looped clip until the clip end", () => {
     { beat: 3, length: 0.5, midi: 62 },
     { beat: 4, length: 0.5, midi: 60 },
   ]);
+});
+
+it("repeats a short loop for a whole hour", () => {
+  const notes = played({
+    start: 0,
+    end: HOUR_IN_BEATS,
+    loopStart: 0,
+    loopEnd: 1,
+    loopOn: true,
+    notes: [{ time: 0, duration: 0.5, key: 60 }],
+  });
+
+  expect(notes).toHaveLength(HOUR_IN_BEATS);
+  expect(Arr.last(notes)).toStrictEqual(Option.some({ beat: 29_999, length: 0.5, midi: 60 }));
 });
 
 it("starts a looped clip at the start marker and wraps to the loop start", () => {

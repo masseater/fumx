@@ -1,15 +1,23 @@
-import { Array as Arr } from "effect";
+import { Array as Arr, pipe } from "effect";
 
-import type { Bar, Song as SongNode } from "#generated/langium/ast.ts";
+import type { Song as SongNode } from "#generated/langium/ast.ts";
 
 import { typeProblemsOf } from "./check.ts";
 import { runSong } from "./evaluate.ts";
+import { automationsProblemsOf } from "./mixer.ts";
 import type { Compiled, From } from "./problem.ts";
+import { reachesUnresolved } from "./reached.ts";
+import type { PlayedBar } from "./runtime.ts";
 
-export const programOf: From<SongNode, Compiled<readonly Bar[]>> = (song) => {
+export const programOf: From<SongNode, Compiled<readonly PlayedBar[]>> = (song) => {
   const typeProblems = typeProblemsOf(song);
-  if (Arr.isReadonlyArrayNonEmpty(typeProblems)) {
+  if (Arr.isReadonlyArrayNonEmpty(typeProblems) || reachesUnresolved(song)) {
     return { value: [], problems: typeProblems };
   }
-  return runSong(song);
+  const { value, problems } = runSong(song);
+  const bars = pipe(
+    value,
+    Arr.map((played) => played.bar),
+  );
+  return { value, problems: [...automationsProblemsOf(bars), ...problems] };
 };

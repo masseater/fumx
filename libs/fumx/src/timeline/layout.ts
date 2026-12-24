@@ -43,6 +43,7 @@ export interface LaidBar extends Span {
   readonly meter: string;
   readonly tempo: readonly LaidTempo[];
   readonly marks: readonly string[];
+  readonly movedMarks: number;
 }
 
 /** @hime5 fumx.layout.signature */
@@ -161,13 +162,20 @@ const tempoStepsOf =
   };
 
 const marksOf =
-  (markers: readonly Text[]): From<Span, readonly string[]> =>
-  (bar) =>
-    pipe(
+  (markers: readonly Text[]): From<Span, Pick<LaidBar, "marks" | "movedMarks">> =>
+  (bar) => {
+    const inside = pipe(
       markers,
       Arr.filter((marker) => marker.tick >= bar.start && marker.tick < endOfSpan(bar)),
-      Arr.map((marker) => marker.text),
     );
+    return {
+      marks: pipe(
+        inside,
+        Arr.map((marker) => marker.text),
+      ),
+      movedMarks: Arr.countBy(inside, (marker) => marker.tick !== bar.start),
+    };
+  };
 
 const spanAt =
   (meters: readonly Meter[]): From<number, Span & { readonly signature: Signature }> =>
@@ -192,7 +200,7 @@ export const barsOf: From<Timeline, readonly LaidBar[]> = (timeline) =>
       length: span.length,
       meter: meterText(span.signature)(span.length),
       tempo: tempoStepsOf(timeline.tempos)(span),
-      marks: marksOf(timeline.markers)(span),
+      ...marksOf(timeline.markers)(span),
     };
     return Option.some([bar, { start: endOfSpan(span), first: false }] as const);
   });

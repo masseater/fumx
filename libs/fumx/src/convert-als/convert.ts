@@ -1,10 +1,11 @@
 import { Effect } from "effect";
 
-import { writeFumx } from "#/timeline/index.ts";
-import type { Written } from "#/timeline/index.ts";
+import { summedOf, writeFumx } from "#/timeline/index.ts";
+import type { Unwritten, Written } from "#/timeline/index.ts";
 
 import { readAlsDocument } from "./live-set.ts";
 import { timelineOf } from "./timeline.ts";
+import { unreadElementsOf } from "./unwritten.ts";
 
 /** @hime5 fumx.convert.live-set-file */
 export interface LiveSetFile {
@@ -15,10 +16,11 @@ export interface LiveSetFile {
 /** @hime5 fumx.convert.fumx */
 export interface Fumx extends Written {
   readonly offGrid: number;
+  readonly unwritten: Unwritten;
 }
 
 export const alsToFumx = Effect.fn(function* convert(input: LiveSetFile) {
-  const document = yield* readAlsDocument(input.bytes);
+  const { document, raw } = yield* readAlsDocument(input.bytes);
   const timeline = yield* Effect.sync(() => timelineOf(document.Ableton.LiveSet)).pipe(
     Effect.withSpan("timelineOf"),
   );
@@ -30,6 +32,10 @@ export const alsToFumx = Effect.fn(function* convert(input: LiveSetFile) {
     parts: written.plan.parts.length,
     bars: written.bars.length,
   });
-  const fumx: Fumx = { ...written, offGrid: timeline.offGrid };
+  const fumx: Fumx = {
+    ...written,
+    offGrid: timeline.offGrid,
+    unwritten: summedOf([timeline.unwritten, unreadElementsOf(raw)]),
+  };
   return fumx;
 });

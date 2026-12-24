@@ -116,11 +116,10 @@ const isOrnament =
 const fitsOf =
   (keys: readonly KeySpan[], inChord: Fits): Fits =>
   (sounding) =>
-    inChord(sounding) ||
     pipe(
       keyAt(keys)(sounding.bar),
       Option.match({ onNone: () => true, onSome: (key) => inScale(key)(sounding.midi) }),
-    );
+    ) || inChord(sounding);
 
 /** @hime5 fumx-rules.out-of-key.note-check */
 interface NoteCheck {

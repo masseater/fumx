@@ -1,5 +1,5 @@
 import { readSong, soundingsOf } from "@r_masseater/fumx/song";
-import { Effect, Schema } from "effect";
+import { Array as Arr, Effect, Schema, pipe } from "effect";
 
 import { progressionOf } from "#/degrees.ts";
 import { mixFactsOf } from "#/mix-facts.ts";
@@ -20,9 +20,26 @@ export interface SongText {
 }
 
 export const styleSongFromText = Effect.fn(function* styleSongFromText({ name, text }: SongText) {
-  const source = yield* readSong({ path: `/${name}.fumx`, read: () => Effect.succeed(text) });
+  const path = `/${name}.fumx`;
+  const source = yield* readSong({
+    path,
+    read: (target) =>
+      Effect.succeed(text).pipe(
+        Effect.filterOrFail(
+          () => target === path,
+          () => target,
+        ),
+      ),
+  });
   if (source.status === "invalid") {
-    return yield* UnreadableSong.make({ message: `${name} is not a song fumx can read` });
+    const issues = pipe(
+      source.issues,
+      Arr.map(({ line, column, message }) => `${String(line)}:${String(column)} ${message}`),
+      Arr.join(", "),
+    );
+    return yield* UnreadableSong.make({
+      message: `${name} is not a song fumx can read: ${issues}`,
+    });
   }
   const soundings = soundingsOf(source.song);
   const song: StyleSong = {

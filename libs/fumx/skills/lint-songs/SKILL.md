@@ -64,7 +64,7 @@ export const songChecks = recommended({
 });
 ```
 
-Options of other rules go in `rules` as a tuple: `"harmony/crowded-low-mids": ["error", { max: 4 }]`.
+Options of other rules go in `rules` as a tuple: `"harmony/crowded-low-mids": ["error", { max: 4 }]`. An option that the rule does not have, a value of the wrong type or a range from high to low fails the run and names the rule.
 
 ### Change rules in layers
 
@@ -90,7 +90,7 @@ bar {
 }
 ```
 
-- `fumx-ignore` covers the findings on the comment's own line.
+- `fumx-ignore` covers the findings on the comment's own line, the last one of a `/* */` over several lines.
 - `fumx-ignore-next-line` covers the findings on the line after the comment.
 - `fumx-ignore-file` covers the whole file, wherever the comment is.
 - `fumx-disable` and `fumx-enable` cover the lines between them.
