@@ -8,6 +8,10 @@ import { mixKeyOf } from "#/mix-habit.ts";
 import type { MixHabit } from "#/mix-habit.ts";
 import type { RuleContext } from "#/song-types.ts";
 import type { Subject } from "#/style-rules.ts";
+import { tokensBefore } from "#/style-table.ts";
+
+/** @hime5 fumx-rules.occasions.none */
+const NONE = 0;
 
 /** @hime5 fumx-rules.occasions.first */
 const FIRST = 1;
@@ -22,16 +26,9 @@ export interface Occasion {
 
 type Chord = Extract<Subject, { readonly type: "chord" }>;
 
-const follows = (before: readonly Step[], context: string): boolean => {
-  const words = Str.split(" ")(context);
-  return (
-    before.length >= words.length &&
-    pipe(
-      Arr.takeRight(before, words.length),
-      Arr.map((step) => step.token),
-      Arr.join(" "),
-    ) === context
-  );
+const followsIn = (steps: readonly Step[], context: string): ((index: number) => boolean) => {
+  const { length } = Str.split(" ")(context);
+  return (index) => index >= length && tokensBefore(steps, index)(length) === context;
 };
 
 const chordOccasions =
@@ -41,7 +38,7 @@ const chordOccasions =
     return pipe(
       Arr.makeBy(steps.length, (index) => index),
       Arr.drop(FIRST),
-      Arr.filter((index) => follows(Arr.take(steps, index), chord.context)),
+      Arr.filter(followsIn(steps, chord.context)),
       Arr.map((index) => {
         const step = Arr.getUnsafe(steps, index);
         return {
@@ -69,22 +66,21 @@ const occasionAt = (place: MixPlace, holds: boolean): Occasion => ({
   holds,
 });
 
-const has =
-  (facts: readonly MixFact[], habit: MixHabit) =>
-  (bar: Option.Option<number>): boolean =>
+const barsWith = (facts: readonly MixFact[], habit: MixHabit): ReadonlySet<number> => {
+  const key = mixKeyOf(habit);
+  return new Set(
     pipe(
       facts,
-      Arr.some(
-        (fact) =>
-          mixKeyOf(fact.habit) === mixKeyOf(habit) &&
-          Option.match(bar, { onNone: () => true, onSome: (at) => fact.place.bar === at }),
-      ),
-    );
+      Arr.filter((fact) => mixKeyOf(fact.habit) === key),
+      Arr.map((fact) => fact.place.bar),
+    ),
+  );
+};
 
 const mixOccasions =
   (context: RuleContext) =>
   (habit: MixHabit): readonly Occasion[] => {
-    const facts = mixFactsOf(context.soundings)(context.song);
+    const bars = barsWith(mixFactsOf(context.soundings)(context.song), habit);
     const place = placeIn(context.soundings);
     const tracks = pipe(
       context.song.tracks,
@@ -93,9 +89,7 @@ const mixOccasions =
     if (habit.type !== "move") {
       return pipe(
         tracks,
-        Arr.map((track) =>
-          occasionAt(place({ track: track.name, bar: FIRST }), has(facts, habit)(Option.none())),
-        ),
+        Arr.map((track) => occasionAt(place({ track: track.name, bar: FIRST }), bars.size > NONE)),
       );
     }
     return pipe(
@@ -103,9 +97,7 @@ const mixOccasions =
       Arr.flatMap((track) =>
         pipe(
           sectionStartsOf(context),
-          Arr.map((bar) =>
-            occasionAt(place({ track: track.name, bar }), has(facts, habit)(Option.some(bar))),
-          ),
+          Arr.map((bar) => occasionAt(place({ track: track.name, bar }), bars.has(bar))),
         ),
       ),
     );

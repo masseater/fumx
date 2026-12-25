@@ -4,20 +4,7 @@ import type { AstNode } from "langium";
 import type { Edit, Lyric, PlayParam } from "#/song/index.ts";
 import { ticksOf } from "#/ticks.ts";
 import { countOf, millisecondsOf, secondsOf, semitonesOf, shareOf } from "#/units.ts";
-import {
-  isArticulation,
-  isBend,
-  isEvery,
-  isFade,
-  isGateLength,
-  isLyric,
-  isNudge,
-  isPlayParam,
-  isReleaseVelocity,
-  isTie,
-  isVelocity,
-  isWith,
-} from "#generated/langium/ast.ts";
+import { isPlayParam } from "#generated/langium/ast.ts";
 import type { Attribute, Bend } from "#generated/langium/ast.ts";
 
 import type { NoteFields } from "./items.ts";
@@ -35,20 +22,32 @@ const FULL = 1;
 /** @hime5 fumx.attributes.none */
 const NONE = 0;
 
+type AttributeOf<Type extends Attribute["$type"]> = Extract<Attribute, { readonly $type: Type }>;
+
+const firstOf =
+  <Type extends Attribute["$type"]>(
+    type: Type,
+  ): From<Attributes, Option.Option<AttributeOf<Type>>> =>
+  (attributes) =>
+    Arr.findFirst(
+      attributes,
+      (attribute): attribute is AttributeOf<Type> => attribute.$type === type,
+    );
+
 export const velocityOf: From<Attributes, number> = (attributes) =>
-  Option.match(Arr.findFirst(attributes, isVelocity), {
+  Option.match(firstOf("Velocity")(attributes), {
     onNone: () => FULL,
     onSome: (velocity) => velocity.value ?? FULL,
   });
 
 export const nudgeOf: From<Attributes, number> = (attributes) =>
-  Option.match(Arr.findFirst(attributes, isNudge), {
+  Option.match(firstOf("Nudge")(attributes), {
     onNone: () => NONE,
     onSome: (nudge) => millisecondsOf(nudge.time),
   });
 
 export const nudgeSecondsOf: From<Attributes, number> = (attributes) =>
-  Option.match(Arr.findFirst(attributes, isNudge), {
+  Option.match(firstOf("Nudge")(attributes), {
     onNone: () => NONE,
     onSome: (nudge) => secondsOf(nudge.time),
   });
@@ -56,22 +55,32 @@ export const nudgeSecondsOf: From<Attributes, number> = (attributes) =>
 export const argsOf: From<Attributes, NoteFields["args"]> = (attributes) =>
   pipe(
     attributes,
-    Arr.filter(isWith),
+    Arr.filter((attribute) => attribute.$type === "With"),
     Arr.flatMap((given) => argumentsOf(given.arguments)),
   );
 
 export const paramsOf: From<Attributes, readonly PlayParam[]> = (attributes) =>
   pipe(attributes, Arr.filter(isPlayParam), Arr.map(playParamOf));
 
-const isNoteOnly: From<Attribute, boolean> = (attribute) =>
-  isTie(attribute) ||
-  isReleaseVelocity(attribute) ||
-  isLyric(attribute) ||
-  isBend(attribute) ||
-  isGateLength(attribute) ||
-  isArticulation(attribute);
+/** @hime5 fumx.attributes.note-only */
+const NOTE_ONLY: readonly Attribute["$type"][] = [
+  "Tie",
+  "ReleaseVelocity",
+  "Lyric",
+  "Bend",
+  "GateLength",
+  "Articulation",
+];
 
-const isEditOnly: From<Attribute, boolean> = (attribute) => isEvery(attribute) || isFade(attribute);
+/** @hime5 fumx.attributes.edit-only */
+const EDIT_ONLY: readonly Attribute["$type"][] = ["Every", "Fade"];
+
+/** @hime5 fumx.attributes.note-only-on-hits */
+const ON_HITS: readonly Attribute["$type"][] = ["Tie", "ReleaseVelocity", "Bend"];
+
+const isNoteOnly: From<Attribute, boolean> = ({ $type }) => Arr.contains(NOTE_ONLY, $type);
+
+const isEditOnly: From<Attribute, boolean> = ({ $type }) => Arr.contains(EDIT_ONLY, $type);
 
 const isAbove = (low: number, value: number): boolean => value > low && value <= FULL;
 
@@ -91,18 +100,18 @@ const isTimed: From<Bend, boolean> = (bend) => {
 
 const rangeProblemOf: From<Attribute, Option.Option<Problem>> = (attribute) => {
   if (
-    isVelocity(attribute) &&
+    attribute.$type === "Velocity" &&
     Option.exists(Option.fromUndefinedOr(attribute.value), (value) => !isAbove(NONE, value))
   ) {
     return Option.some(problemAt(attribute)("value")("vel は 0 より大きく 1 以下で書きます"));
   }
-  if (isReleaseVelocity(attribute) && !isWithin(NONE, attribute.value)) {
+  if (attribute.$type === "ReleaseVelocity" && !isWithin(NONE, attribute.value)) {
     return Option.some(problemAt(attribute)("value")("off は 0 から 1 で書きます"));
   }
-  if (isGateLength(attribute) && !isAbove(NONE, shareOf(attribute.amount))) {
+  if (attribute.$type === "GateLength" && !isAbove(NONE, shareOf(attribute.amount))) {
     return Option.some(problemAt(attribute)("amount")("gate は 0% より大きく 100% 以下で書きます"));
   }
-  if (isBend(attribute) && !isTimed(attribute)) {
+  if (attribute.$type === "Bend" && !isTimed(attribute)) {
     return Option.some(problemAt(attribute)("points")("bend の点は時刻の早い順に書きます"));
   }
   return Option.none();
@@ -128,30 +137,27 @@ export const misplacedOnSound = misplacedOf(
 
 export const misplacedOnHit = misplacedOf(
   (attribute) =>
-    isTie(attribute) ||
-    isReleaseVelocity(attribute) ||
-    isBend(attribute) ||
-    (!isNoteOnly(attribute) && !isEditOnly(attribute)),
+    Arr.contains(ON_HITS, attribute.$type) || (!isNoteOnly(attribute) && !isEditOnly(attribute)),
   "この音",
 );
 
 export const releaseVelocityOf: From<Attributes, Option.Option<number>> = (attributes) =>
   pipe(
-    Arr.findFirst(attributes, isReleaseVelocity),
+    firstOf("ReleaseVelocity")(attributes),
     Option.map((node) => node.value),
   );
 
 export const tieOf: From<Attributes, Option.Option<AstNode>> = (attributes) =>
-  Arr.findFirst(attributes, isTie);
+  firstOf("Tie")(attributes);
 
 export const misplacedOnEdit = misplacedOf(
-  (attribute) => isEditOnly(attribute) || isNudge(attribute),
+  (attribute) => isEditOnly(attribute) || attribute.$type === "Nudge",
   "編集",
 );
 
 const lyricOf: From<Attributes, Option.Option<Lyric>> = (attributes) =>
   pipe(
-    Arr.findFirst(attributes, isLyric),
+    firstOf("Lyric")(attributes),
     Option.map((node): Lyric => {
       if (node.melisma) {
         return { kind: "melisma" };
@@ -161,13 +167,13 @@ const lyricOf: From<Attributes, Option.Option<Lyric>> = (attributes) =>
   );
 
 const gateOf: From<Attributes, number> = (attributes) =>
-  Option.match(Arr.findFirst(attributes, isGateLength), {
+  Option.match(firstOf("GateLength")(attributes), {
     onNone: () => FULL,
     onSome: (gate) => shareOf(gate.amount),
   });
 
 export const bendOf: From<Attributes, NoteFields["bend"]> = (attributes) =>
-  Option.match(Arr.findFirst(attributes, isBend), {
+  Option.match(firstOf("Bend")(attributes), {
     onNone: () => [],
     onSome: (bend) =>
       pipe(
@@ -185,7 +191,7 @@ export const noteFieldsOf: From<Attributes, NoteFields> = (attributes) => ({
   releaseVelocity: releaseVelocityOf(attributes),
   gate: gateOf(attributes),
   articulation: pipe(
-    Arr.findFirst(attributes, isArticulation),
+    firstOf("Articulation")(attributes),
     Option.map((node) => node.kind),
   ),
   lyric: lyricOf(attributes),
@@ -197,7 +203,7 @@ export const noteFieldsOf: From<Attributes, NoteFields> = (attributes) => ({
 
 export const everyOf: From<Attributes, Edit["every"]> = (attributes) =>
   pipe(
-    Arr.findFirst(attributes, isEvery),
+    firstOf("Every")(attributes),
     Option.flatMap((every) =>
       pipe(
         ticksOf(every.slice),
@@ -211,6 +217,6 @@ export const everyOf: From<Attributes, Edit["every"]> = (attributes) =>
 
 export const fadeOf: From<Attributes, Edit["fadeMilliseconds"]> = (attributes) =>
   pipe(
-    Arr.findFirst(attributes, isFade),
+    firstOf("Fade")(attributes),
     Option.map((fade) => millisecondsOf(fade.time)),
   );

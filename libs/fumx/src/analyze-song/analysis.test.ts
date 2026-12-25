@@ -54,29 +54,26 @@ track quiet instrument piano role harmony mute
 track loop audio
 `;
 
-const songText = (bars: readonly string[]): string => {
-  const [first = "", ...later] = pipe(
+/** @hime5 fumx.analyze-song.analysis-test.bar-text */
+interface BarText {
+  readonly divisions: number;
+  readonly lines: string;
+}
+
+const inFour = (lines: string): BarText => ({ divisions: BEATS, lines });
+
+const songText = (bars: readonly BarText[]): string => {
+  const written = pipe(
     bars,
-    Arr.map((lines) => ` {\n${lines}\n}\n`),
+    Arr.map(
+      ({ divisions, lines }) =>
+        `bar meter ${String(divisions)}/${String(divisions)} tempo 120bpm {\n${lines}\n}\n`,
+    ),
   );
-  const opening = pipe(
-    [`bar meter 4/4 tempo 120bpm${first}`],
-    Arr.filter(() => bars.length > NONE),
-  );
-  return Arr.join(
-    [
-      HEADER,
-      ...opening,
-      ...pipe(
-        later,
-        Arr.map((bar) => `bar${bar}`),
-      ),
-    ],
-    "",
-  );
+  return Arr.join([HEADER, ...written], "");
 };
 
-const songFrom = (bars: readonly string[]): Effect.Effect<Song> =>
+const songFrom = (bars: readonly BarText[]): Effect.Effect<Song> =>
   Effect.gen(function* read() {
     const text = songText(bars);
     const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
@@ -174,6 +171,7 @@ interface Stack {
 
 /** @hime5 fumx.analyze-song.analysis-test.chord-bar */
 interface ChordBar {
+  readonly divisions: number;
   readonly first: Stack;
   readonly second: Stack;
   readonly split: number;
@@ -364,9 +362,16 @@ const stacks = record({
 /** @hime5 fumx.analyze-song.analysis-test.seldom */
 const seldom = oneof({ arbitrary: constantFrom(false), weight: MOST.bars }, constantFrom(true));
 
+/** @hime5 fumx.analyze-song.analysis-test.divisions */
+const DIVISIONS = { quarters: 4, sixteenths: 16, narrow: 1024, narrowest: 2_016_000 };
+
+/** @hime5 fumx.analyze-song.analysis-test.divisions-arbitrary */
+const divisions = constantFrom(...Rec.values(DIVISIONS));
+
 /** @hime5 fumx.analyze-song.analysis-test.chord-bars */
 const chordBars = array(
   record({
+    divisions,
     first: stacks,
     second: stacks,
     split: integer({ min: 0, max: 3 }),
@@ -397,13 +402,18 @@ oracleProperty({
       "The bass and harmony parts that sound together are named as the chord their notes are spelled as, with the lowest note after a slash when it is not the root, for as long as the chord stays",
     authority: "libs/fumx/src/analyze-song/chords.ts#ChordSpanSchema",
     limits:
-      "chords of the listed qualities that change on a beat; those that two names fit stand on their root",
+      "chords of the listed qualities that change on a quarter of a bar, which has 4 to 2,016,000 beats; those that two names fit stand on their root",
   },
   histories: {
     arbitrary: heldBars,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
-    measured: ["a chord over another note", "a chord held over a bar line", "a silent bar"],
+    measured: [
+      "a chord over another note",
+      "a chord held over a bar line",
+      "a silent bar",
+      "a bar of millions of beats",
+    ],
   },
   model: (bars) => ({ chords: chordSpans(bars), spelled: spelledIn(bars) }),
   reached: (bars, _trace, { chords }) =>
@@ -423,11 +433,20 @@ oracleProperty({
         bars,
         Arr.some(({ isSilent }) => isSilent),
       ),
+      "a bar of millions of beats": pipe(
+        bars,
+        Arr.some((bar) => bar.divisions === DIVISIONS.narrowest),
+      ),
     }),
   driver: (bars, observe) =>
     Effect.runPromise(
       Effect.gen(function* observed() {
-        const song = yield* songFrom(pipe(bars, Arr.map(chordLines)));
+        const song = yield* songFrom(
+          pipe(
+            bars,
+            Arr.map((bar) => ({ divisions: bar.divisions, lines: chordLines(bar) })),
+          ),
+        );
         const chords = pipe(
           analyze(song).chords,
           Arr.map(({ start, end, symbol }) => ({ start, end, symbol })),
@@ -611,7 +630,7 @@ oracleProperty({
           Arr.filter(() => song.trailing > NONE),
         );
         const bars = [...pipe(song.phrases, Arr.flatMap(phraseLines)), ...empty];
-        const sung = yield* songFrom(bars);
+        const sung = yield* songFrom(pipe(bars, Arr.map(inFour)));
         const { key, keys } = analyze(sung);
         const plain = Arr.map(({ fromBar, toBar, tonic, pitchClass, mode }: KeySpan) => ({
           fromBar,
@@ -709,7 +728,13 @@ oracleProperty({
       Effect.gen(function* observed() {
         const lines = pipe(
           names,
-          Arr.map((name) => Option.getOrElse(Rec.get(PATTERNS, name), () => "")),
+          Arr.map((name) =>
+            pipe(
+              Rec.get(PATTERNS, name),
+              Option.getOrElse(() => ""),
+              inFour,
+            ),
+          ),
         );
         const played = yield* songFrom(lines);
         const { bars, repeats } = analyze(played);

@@ -17,8 +17,6 @@ export interface Compiled<Value> {
 
 export type { From } from "#/from.ts";
 
-export type Combine<Value> = (left: Value, right: Value) => Value;
-
 export const problemAt: From<AstNode, From<string, From<string, Problem>>> =
   (node) => (property) => (message) => ({ node, property, message });
 

@@ -45,16 +45,27 @@ const groupOf: From<readonly TimelineNote[], Option.Option<Group>> = (notes) =>
     })),
   );
 
+/** @hime5 fumx.groups.layered */
+interface Layered {
+  readonly note: TimelineNote;
+  readonly layer: number;
+}
+
+const layeredIn = (chord: readonly TimelineNote[]): readonly Layered[] => {
+  const layers = new Map<number, number>();
+  return pipe(
+    chord,
+    Arr.map((note) => {
+      const layer = layers.get(note.midi) ?? NONE;
+      layers.set(note.midi, layer + NEXT);
+      return { note, layer };
+    }),
+  );
+};
+
 const stackedOf: From<readonly TimelineNote[], readonly (readonly TimelineNote[])[]> = (chord) =>
   pipe(
-    chord,
-    Arr.map((note, index) => ({
-      note,
-      layer: pipe(
-        Arr.take(chord, index),
-        Arr.countBy((earlier) => earlier.midi === note.midi),
-      ),
-    })),
+    layeredIn(chord),
     Arr.groupBy(({ layer }) => String(layer)),
     Rec.values,
     Arr.map((layer) =>
@@ -82,25 +93,28 @@ const byStartThenLonger = Order.combine(
 
 const withLyrics =
   (part: Part): From<readonly Group[], readonly Group[]> =>
-  (groups) =>
-    pipe(
+  (groups) => {
+    const sung = new Map(
+      pipe(
+        Arr.reverse(part.lyrics),
+        Arr.map((lyric) => [lyric.tick, lyric.text]),
+      ),
+    );
+    return pipe(
       groups,
       Arr.map((group, index) => {
-        const leads = pipe(
+        const leads = !pipe(
           Arr.get(groups, index - NEXT),
-          Option.match({
-            onNone: () => true,
-            onSome: (previous) => previous.start !== group.start,
-          }),
+          Option.exists((previous) => previous.start === group.start),
         );
         const lyric = pipe(
-          Arr.findFirst(part.lyrics, (candidate) => candidate.tick === group.start),
+          Option.fromUndefinedOr(sung.get(group.start)),
           Option.filter(() => leads),
-          Option.map((found) => found.text),
         );
         return { ...group, lyric };
       }),
     );
+  };
 
 export const groupsOf: From<Part, readonly Group[]> = (part) => {
   const groups = pipe(chordsOf(part), Arr.map(groupOf), Arr.getSomes);
@@ -110,23 +124,16 @@ export const groupsOf: From<Part, readonly Group[]> = (part) => {
 const endOfLine: From<Line, number> = (line) =>
   Option.match(Arr.last(line), { onNone: () => NONE, onSome: (group) => group.end });
 
-const placeGroup = (lines: readonly Line[], group: Group): readonly Line[] =>
-  Option.match(
-    Arr.findFirstIndex(lines, (line) => endOfLine(line) <= group.start),
-    {
-      onNone: () => [...lines, [group]],
-      onSome: (index) =>
-        pipe(
-          lines,
-          Arr.map((line, position): Line => {
-            if (position === index) {
-              return [...line, group];
-            }
-            return line;
-          }),
-        ),
-    },
-  );
-
-export const linesOf: From<readonly Group[], readonly Line[]> = (groups) =>
-  Arr.reduce(groups, [] as readonly Line[], placeGroup);
+export const linesOf: From<readonly Group[], readonly Line[]> = (groups) => {
+  const lines: Group[][] = [];
+  for (const group of groups) {
+    Option.match(
+      Arr.findFirst(lines, (line) => endOfLine(line) <= group.start),
+      {
+        onNone: () => lines.push([group]),
+        onSome: (line) => line.push(group),
+      },
+    );
+  }
+  return lines;
+};

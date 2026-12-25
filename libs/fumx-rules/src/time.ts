@@ -1,5 +1,5 @@
-import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Number as Num, pipe } from "effect";
+import { firstIndexIn, ticksPerWhole } from "@r_masseater/fumx/song";
+import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
 import type { Bar, Song } from "#/song-types.ts";
 
@@ -11,6 +11,9 @@ const QUARTERS_PER_WHOLE = 4;
 
 /** @hime5 fumx-rules.time.zero-seconds */
 const NONE = 0;
+
+/** @hime5 fumx-rules.time.previous-offset */
+const PREVIOUS = 1;
 
 /** @hime5 fumx-rules.time.nanosecond-digits */
 const NANOSECOND_DIGITS = 9;
@@ -39,17 +42,24 @@ const segmentsIn = (bar: Bar): readonly Segment[] =>
 const secondsPerTick = (bpm: number): number =>
   (SECONDS_PER_MINUTE * QUARTERS_PER_WHOLE) / (bpm * ticksPerWhole());
 
+const secondsUntil = (segment: Segment, tick: number): number =>
+  (Math.min(tick, segment.end) - segment.start) * secondsPerTick(segment.bpm);
+
 const clockOf = (song: Song): ((tick: number) => number) => {
   const segments = pipe(song.bars, Arr.flatMap(segmentsIn));
-  return (tick) => {
-    let seconds = NONE;
-    for (const segment of segments) {
-      if (segment.start < tick) {
-        seconds += (Math.min(tick, segment.end) - segment.start) * secondsPerTick(segment.bpm);
-      }
-    }
-    return seconds;
-  };
+  const [, timed] = Arr.mapAccum(segments, NONE, (passed, segment) => [
+    passed + secondsUntil(segment, segment.end),
+    { segment, passed },
+  ]);
+  const indexOf = firstIndexIn(timed);
+  return (tick) =>
+    pipe(
+      Arr.get(timed, indexOf(({ segment }) => segment.start >= tick) - PREVIOUS),
+      Option.match({
+        onNone: () => NONE,
+        onSome: ({ segment, passed }) => passed + secondsUntil(segment, tick),
+      }),
+    );
 };
 
 /** @hime5 fumx-rules.time.seconds-between */

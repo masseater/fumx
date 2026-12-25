@@ -133,8 +133,8 @@ export const isTopLevel: Predicate.Refinement<AstNode, Let> = (node): node is Le
 const frameHolding: From<Frames, From<Binding, Option.Option<Map<AstNode, Value>>>> =
   (frames) => (binding) =>
     pipe(
-      Arr.reverse(frames),
-      Arr.findFirst((frame) => frame.has(binding)),
+      frames,
+      Arr.findLast((frame) => frame.has(binding)),
     );
 
 export const holderOf: From<Scope, From<Binding, Option.Option<Map<AstNode, Value>>>> =

@@ -1,5 +1,6 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
+import { firstIndexIn } from "#/first-index.ts";
 import type { From } from "#/from.ts";
 
 import { cellsText, pitchText, restsOf, semitoneText } from "./cells.ts";
@@ -32,16 +33,14 @@ const headOf =
     return `${planned.name}.${controllerKeyOf({ controller })}`;
   };
 
+/** @hime5 fumx.timeline.control-lines.controls */
+type Controls = Arr.NonEmptyReadonlyArray<TimelineControl>;
+
 const cellsOf =
-  (bar: Span): From<readonly TimelineControl[], readonly Cell[]> =>
-  (controls) => {
-    const lead = pipe(
-      Arr.head(controls),
-      Option.map((first) => first.tick - bar.start),
-      Option.toArray,
-      Arr.flatMap(restsOf),
-    );
-    const steps = pipe(
+  (bar: Span): From<Controls, readonly Cell[]> =>
+  (controls) => [
+    ...restsOf(Arr.headNonEmpty(controls).tick - bar.start),
+    ...pipe(
       controls,
       Arr.map((control, index) => ({
         head: valueText(control),
@@ -52,23 +51,30 @@ const cellsOf =
             Option.match({ onNone: () => endOfSpan(bar), onSome: (next) => next.tick }),
           ) - control.tick,
       })),
+    ),
+  ];
+
+const linesIn =
+  (planned: PlannedPart, bar: Span): From<readonly TimelineControl[], readonly string[]> =>
+  (controls) =>
+    pipe(
+      controls,
+      Arr.groupBy((control) => controllerKeyOf(control)),
+      Rec.values,
+      Arr.map(
+        (same) => `${headOf(planned)(Arr.headNonEmpty(same))}: ${cellsText(cellsOf(bar)(same))}`,
+      ),
     );
-    return [...lead, ...steps];
-  };
 
 export const controlLinesOf =
-  (bar: Span): From<PlannedPart, readonly string[]> =>
-  (planned) =>
-    pipe(
-      planned.controls,
-      Arr.filter((control) => control.tick >= bar.start && control.tick < endOfSpan(bar)),
-      Arr.groupBy((control: TimelineControl) => controllerKeyOf(control)),
-      Rec.values,
-      Arr.map((controls) =>
-        pipe(
-          Arr.head(controls),
-          Option.map((first) => `${headOf(planned)(first)}: ${cellsText(cellsOf(bar)(controls))}`),
-        ),
-      ),
-      Arr.getSomes,
+  (bars: readonly Span[]): From<PlannedPart, readonly (readonly string[])[]> =>
+  (planned) => {
+    const indexOf = firstIndexIn(bars);
+    const byBar = Map.groupBy(planned.controls, (control) =>
+      indexOf((bar) => endOfSpan(bar) > control.tick),
     );
+    return pipe(
+      bars,
+      Arr.map((bar, index) => linesIn(planned, bar)(byBar.get(index) ?? [])),
+    );
+  };

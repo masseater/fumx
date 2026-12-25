@@ -1,5 +1,6 @@
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
+import { firstIndexIn } from "#/first-index.ts";
 import type { From } from "#/from.ts";
 
 import type { Envelope, Level, MixParameter, MixPoint } from "./events.ts";
@@ -76,19 +77,12 @@ export const trackMixWords: From<Mixing, readonly string[]> = ({ planned, buses 
 export const busLineOf: From<PlannedBus, string> = (bus) =>
   Arr.join(["bus", bus.name, ...levelWords(bus.level), ...labelNoteOf(bus)], " ");
 
-const valueAt =
-  (points: readonly MixPoint[]): From<number, number> =>
-  (tick) => {
-    const before = pipe(
-      points,
-      Arr.filter((point) => point.tick <= tick),
-      Arr.last,
-    );
-    const after = pipe(
-      points,
-      Arr.findFirst((point) => point.tick > tick),
-    );
-    return Option.match(before, {
+const valueAt = (points: readonly MixPoint[]): From<number, number> => {
+  const indexOf = firstIndexIn(points);
+  return (tick) => {
+    const next = indexOf((point) => point.tick > tick);
+    const after = Arr.get(points, next);
+    return Option.match(Arr.get(points, next - NEXT), {
       onNone: () => Option.match(after, { onNone: () => NONE, onSome: (point) => point.value }),
       onSome: (left) =>
         Option.match(after, {
@@ -99,13 +93,23 @@ const valueAt =
         }),
     });
   };
+};
 
-const straightAt =
-  (bar: Span, envelope: Envelope): From<number, number> =>
-  (tick) => {
-    const from = valueAt(envelope.points)(bar.start);
-    const to = valueAt(envelope.points)(endOfSpan(bar));
-    return from + ((to - from) * (tick - bar.start)) / bar.length;
+const straightAt = (bar: Span, envelope: Envelope): From<number, number> => {
+  const at = valueAt(envelope.points);
+  const from = at(bar.start);
+  const to = at(endOfSpan(bar));
+  return (tick) => from + ((to - from) * (tick - bar.start)) / bar.length;
+};
+
+const insideOf =
+  (bar: Span): From<readonly MixPoint[], readonly MixPoint[]> =>
+  (points) => {
+    const indexOf = firstIndexIn(points);
+    return points.slice(
+      indexOf((point) => point.tick > bar.start),
+      indexOf((point) => point.tick >= endOfSpan(bar)),
+    );
   };
 
 const bentPointsOf =
@@ -114,9 +118,8 @@ const bentPointsOf =
     const unit = UNITS[envelope.parameter];
     const straight = straightAt(bar, envelope);
     return Arr.countBy(
-      envelope.points,
-      ({ tick, value }) =>
-        tick > bar.start && tick < endOfSpan(bar) && unit(value) !== unit(straight(tick)),
+      insideOf(bar)(envelope.points),
+      ({ tick, value }) => unit(value) !== unit(straight(tick)),
     );
   };
 

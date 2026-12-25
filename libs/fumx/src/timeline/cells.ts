@@ -1,4 +1,4 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, String as Str, pipe } from "effect";
 import { Midi } from "tonal";
 
 import type { From } from "#/from.ts";
@@ -16,9 +16,6 @@ const SHARE_DECIMALS = 3;
 /** @hime5 fumx.cells.semitone-decimals */
 const SEMITONE_DECIMALS = 12;
 
-/** @hime5 fumx.cells.last */
-const LAST = 1;
-
 /** @hime5 fumx.cells.cell */
 export interface Cell {
   readonly head: string;
@@ -33,7 +30,7 @@ export const durationText: From<number, string> = (length) => {
   return fractionOf(length);
 };
 
-export const restCell: From<number, Cell> = (length) => ({ head: "rest", attributes: [], length });
+const restCell: From<number, Cell> = (length) => ({ head: "rest", attributes: [], length });
 
 export const restsOf: From<number, readonly Cell[]> = (length) => {
   if (length > NONE) {
@@ -42,29 +39,11 @@ export const restsOf: From<number, readonly Cell[]> = (length) => {
   return [];
 };
 
-const isRest: From<Cell, boolean> = (cell) => cell.head === "rest";
-
-const mergeRests = (merged: readonly Cell[], cell: Cell): readonly Cell[] =>
-  pipe(
-    Arr.last(merged),
-    Option.filter((previous) => isRest(previous) && isRest(cell)),
-    Option.match({
-      onNone: () => [...merged, cell],
-      onSome: (previous) => [
-        ...Arr.dropRight(merged, LAST),
-        restCell(previous.length + cell.length),
-      ],
-    }),
-  );
-
-/** @hime5 fumx.cells.no-cells */
-const NO_CELLS: readonly Cell[] = [];
-
 const cellText: From<Cell, string> = (cell) =>
   Arr.join([cell.head, durationText(cell.length), ...cell.attributes], " ");
 
 export const cellsText: From<readonly Cell[], string> = (cells) =>
-  pipe(Arr.reduce(cells, NO_CELLS, mergeRests), Arr.map(cellText), Arr.join(", "));
+  pipe(cells, Arr.map(cellText), Arr.join(", "));
 
 export const quoted: From<string, string> = (text) =>
   `"${pipe(

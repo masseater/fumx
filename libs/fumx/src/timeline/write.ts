@@ -93,29 +93,30 @@ const barHeadOf =
     return Arr.join(["bar", ...meter, ...headerTempoOf(previous)(bar), ...mark, "{"], " ");
   };
 
+/** @hime5 fumx.write.bar-lines */
+type BarLines = readonly (readonly string[])[];
+
 /** @hime5 fumx.write.voiced */
 interface Voiced {
   readonly planned: PlannedPart;
-  readonly voices: readonly (readonly string[])[];
+  readonly voices: BarLines;
+  readonly controls: BarLines;
 }
+
+const linesAt = (lines: BarLines, index: number): readonly string[] =>
+  Option.getOrElse(Arr.get(lines, index), () => []);
 
 const barBodyOf = (parts: readonly Voiced[], bar: LaidBar, index: number): readonly string[] => [
   ...Option.toArray(tempoLineOf(bar)),
   ...pipe(
     parts,
-    Arr.flatMap(({ planned, voices }) => [
-      ...Option.getOrElse(Arr.get(voices, index), () => []),
-      ...controlLinesOf(bar)(planned),
+    Arr.flatMap(({ planned, voices, controls }) => [
+      ...linesAt(voices, index),
+      ...linesAt(controls, index),
       ...automationLinesOf(bar)(planned),
     ]),
   ),
 ];
-
-/** @hime5 fumx.write.walk */
-interface Walk {
-  readonly lines: readonly string[];
-  readonly previous: Previous;
-}
 
 const afterBar: From<LaidBar, Previous> = (bar) => ({
   meter: Option.some(bar.meter),
@@ -125,11 +126,10 @@ const afterBar: From<LaidBar, Previous> = (bar) => ({
   ),
 });
 
-const walkStep: From<readonly Voiced[], (walk: Walk, bar: LaidBar, index: number) => Walk> =
-  (parts) =>
-  ({ lines, previous }, bar, index) => ({
-    lines: [
-      ...lines,
+const barsLinesOf = (parts: readonly Voiced[], bars: readonly LaidBar[]): readonly string[] => {
+  const [, lines] = Arr.mapAccum(bars, START, (previous, bar, index) => [
+    afterBar(bar),
+    [
       "",
       barHeadOf(previous)(bar),
       ...pipe(
@@ -138,8 +138,9 @@ const walkStep: From<readonly Voiced[], (walk: Walk, bar: LaidBar, index: number
       ),
       "}",
     ],
-    previous: afterBar(bar),
-  });
+  ]);
+  return Arr.flatten(lines);
+};
 
 const instrumentLinesOf: From<Plan, readonly string[]> = (plan) =>
   pipe(
@@ -212,15 +213,15 @@ export const writeFumx: From<WriteInput, Written> = ({ timeline, title }) => {
   const bars = barsOf(timeline);
   const parts = pipe(
     plan.parts,
-    Arr.map((planned) => ({ planned, voices: voiceLinesOf({ plan, bars })(planned) })),
+    Arr.map((planned) => ({
+      planned,
+      voices: voiceLinesOf({ plan, bars })(planned),
+      controls: controlLinesOf(bars)(planned),
+    })),
   );
-  const walked = Arr.reduce(
-    bars,
-    { lines: headerOf({ plan, title }), previous: START },
-    walkStep(parts),
-  );
+  const lines = [...headerOf({ plan, title }), ...barsLinesOf(parts, bars)];
   return {
-    text: `${Arr.join(walked.lines, "\n")}\n`,
+    text: `${Arr.join(lines, "\n")}\n`,
     plan,
     bars,
     movedMarks: Num.sumAll(

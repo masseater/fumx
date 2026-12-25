@@ -11,14 +11,20 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect";
-import { createDefaultCoreModule, createDefaultSharedCoreModule, inject, URI } from "langium";
+import {
+  createDefaultCoreModule,
+  createDefaultSharedCoreModule,
+  DocumentState,
+  inject,
+  URI,
+  UriUtils,
+} from "langium";
 import type { LangiumSharedCoreServices } from "langium";
 import { NodeFileSystem } from "langium/node";
 
 import { FumxGeneratedModule, FumxGeneratedSharedModule } from "#generated/langium/module.ts";
 
-import { registerChecks } from "./checks.ts";
-import { followImports } from "./follow-imports.ts";
+import { EditorModule, openLanguage } from "./editor-module.ts";
 import { FumxModule } from "./fumx-module.ts";
 import type { From } from "./problem.ts";
 
@@ -34,19 +40,27 @@ bar meter 4/4 tempo 120bpm {
 }
 `;
 
+/** @hime5 fumx.test.follow-imports.short-song */
+const SHORT = 'song "s"\n';
+
+/** @hime5 fumx.test.follow-imports.notes */
+const NOTES = 'import { root } from "./root.fumx"\nlet low = root\n';
+
 /** @hime5 fumx.test.follow-imports.files */
 const FILES: Readonly<Record<string, string>> = {
   "songs/main.fumx": SONG,
-  "shared/notes.fumx": 'import { root } from "./root.fumx"\nlet low = root\n',
+  "shared/notes.fumx": NOTES,
   "shared/root.fumx": "let root = C2\n",
 };
 
 const openWorkspace = (): Workspace => {
-  const shared = inject(createDefaultSharedCoreModule(NodeFileSystem), FumxGeneratedSharedModule);
+  const shared = inject(
+    createDefaultSharedCoreModule(NodeFileSystem),
+    FumxGeneratedSharedModule,
+    EditorModule,
+  );
   const fumx = inject(createDefaultCoreModule({ shared }), FumxGeneratedModule, FumxModule);
-  shared.ServiceRegistry.register(fumx);
-  registerChecks(fumx);
-  followImports(shared);
+  openLanguage({ shared, fumx });
   shared.workspace.DocumentBuilder.updateBuildOptions = { validation: true };
   return shared.workspace;
 };
@@ -62,6 +76,10 @@ const changedIn: From<Workspace, From<URI, Effect.Effect<void>>> =
       Effect.asVoid,
     );
 
+const changeLater: From<Workspace, From<URI, void>> = (workspace) => (uri) => {
+  Effect.runFork(changedIn(workspace)(uri));
+};
+
 const messagesIn: From<Workspace, From<URI, readonly string[]>> =
   ({ LangiumDocuments }) =>
   (uri) =>
@@ -73,12 +91,16 @@ const messagesIn: From<Workspace, From<URI, readonly string[]>> =
       Arr.filter(Predicate.isString),
     );
 
+type Change<Made> = Effect.Effect<Made, PlatformError.PlatformError>;
+
+type Written<Made> = (file: string, text: string) => Change<Made>;
+
 /** @hime5 fumx.test.follow-imports.workspace */
 interface Opened {
-  readonly after: (
-    file: string,
-    text: string,
-  ) => Effect.Effect<readonly string[], PlatformError.PlatformError>;
+  readonly workspace: Workspace;
+  readonly write: Written<URI>;
+  readonly after: Written<readonly string[]>;
+  readonly without: From<string, Change<readonly string[]>>;
 }
 
 /** @hime5 fumx.test.follow-imports.opened */
@@ -86,7 +108,7 @@ const opened = Effect.gen(function* opened() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "fumx-" });
-  const write = Effect.fnUntraced(function* write(file: string, text: string) {
+  const write: Opened["write"] = Effect.fnUntraced(function* write(file, text) {
     const target = path.join(directory, file);
     yield* fs.makeDirectory(path.dirname(target), { recursive: true });
     yield* fs.writeFileString(target, text);
@@ -97,18 +119,28 @@ const opened = Effect.gen(function* opened() {
   });
   const workspace = openWorkspace();
   const main = URI.file(path.join(directory, "songs/main.fumx"));
-  const after: Opened["after"] = (file, text) =>
-    write(file, text).pipe(
+  const seenAfter: From<Change<URI>, Change<readonly string[]>> = (change) =>
+    change.pipe(
       Effect.flatMap(changedIn(workspace)),
       Effect.map(() => messagesIn(workspace)(main)),
     );
-  return after;
+  const made: Opened = {
+    workspace,
+    write,
+    after: (file, text) => seenAfter(write(file, text)),
+    without: (file) => {
+      const target = path.join(directory, file);
+      const removed = fs.remove(target).pipe(Effect.map(() => URI.file(target)));
+      return seenAfter(removed);
+    },
+  };
+  return made;
 });
 
 layer(fixtureLayer)("followImports", (it) => {
   it.effect("reads what an opened song imports and notices when it changes", () =>
     Effect.gen(function* changes() {
-      const after = yield* opened;
+      const { after } = yield* opened;
       const read = yield* after("songs/main.fumx", SONG);
       const broken = yield* after("shared/root.fumx", "let root = 3\n");
       const fixed = yield* after("shared/root.fumx", "let root = C2\n");
@@ -116,6 +148,39 @@ layer(fixtureLayer)("followImports", (it) => {
       expect(read).toStrictEqual([]);
       expect(broken).toStrictEqual(["音高か音高のリストが要るところに number があります"]);
       expect(fixed).toStrictEqual([]);
+    }),
+  );
+
+  it.effect("takes a file that is gone before it is read for a missing one", () =>
+    Effect.gen(function* changes() {
+      const { after, without } = yield* opened;
+      const read = yield* after("songs/main.fumx", SONG);
+      const gone = yield* without("shared/notes.fumx");
+      const back = yield* after("shared/notes.fumx", NOTES);
+
+      expect(read).toStrictEqual([]);
+      expect(gone).toContain("../shared/notes.fumx というファイルがありません");
+      expect(back).toStrictEqual([]);
+    }),
+  );
+
+  it.effect("tells about a song although another one changes while it is checked", () =>
+    Effect.gen(function* changes() {
+      const { workspace, write } = yield* opened;
+      const first = yield* write("songs/first.fumx", SHORT);
+      const second = yield* write("songs/second.fumx", SHORT);
+      const told: string[] = [];
+      workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
+        if (UriUtils.equals(uri, first)) {
+          changeLater(workspace)(second);
+        }
+      });
+      workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
+        told.push(UriUtils.basename(uri));
+      });
+      yield* changedIn(workspace)(first);
+
+      expect(told).toStrictEqual(["first.fumx", "second.fumx"]);
     }),
   );
 });

@@ -37,29 +37,34 @@ const strongLength = (length: number, numerator: number): number => {
   return length;
 };
 
-const isStrongBeat =
-  (song: Song) =>
-  (sounding: Sounding): boolean =>
+const strongBeatIn = (song: Song): ((sounding: Sounding) => boolean) => {
+  const bars = new Map(
     pipe(
       song.bars,
-      Arr.findFirst((bar) => bar.index === sounding.bar),
+      Arr.map((bar) => [bar.index, bar]),
+    ),
+  );
+  return (sounding) =>
+    pipe(
+      Option.fromUndefinedOr(bars.get(sounding.bar)),
       Option.exists(
         (bar) =>
           (sounding.start - bar.start) % strongLength(bar.length, bar.meter.numerator) === ON_BEAT,
       ),
     );
+};
 
 /** @hime5 fumx-rules.unresolved-dissonance.bass-at */
 type BassAt = (tick: number) => Option.Option<Sounding>;
 
 const bassOf = (soundings: readonly Sounding[]): BassAt => {
-  const pairs = outerVoicesOf(soundings);
-  return (tick) =>
+  const basses = new Map(
     pipe(
-      pairs,
-      Arr.findFirst((pair) => pair.tick === tick),
-      Option.map((pair) => pair.bass),
-    );
+      outerVoicesOf(soundings),
+      Arr.map((pair) => [pair.tick, pair.bass]),
+    ),
+  );
+  return (tick) => Option.fromUndefinedOr(basses.get(tick));
 };
 
 const checkNote =
@@ -104,7 +109,7 @@ export const unresolvedDissonance: Rule = defineRule({
   check: (context) => {
     const check = checkNote(
       reporterOf(context),
-      isStrongBeat(context.song),
+      strongBeatIn(context.song),
       bassOf(context.soundings),
     );
     const melodic = pipe(context.soundings, Arr.filter(hasRole(MELODIC)));

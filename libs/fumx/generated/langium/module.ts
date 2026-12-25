@@ -11,7 +11,7 @@ export const FumxLanguageMetaData = {
     languageId: 'fumx',
     fileExtensions: ['.fumx'],
     caseInsensitive: false,
-    mode: 'development'
+    mode: 'production'
 } as const satisfies LanguageMetaData;
 
 export const FumxGeneratedSharedModule: Module<LangiumSharedCoreServices, LangiumGeneratedSharedCoreServices> = {

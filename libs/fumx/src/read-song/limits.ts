@@ -146,7 +146,7 @@ const valuesAt: From<AstNode, From<string, readonly unknown[]>> = (node) => (pro
   return Arr.ensure(node[property]);
 };
 
-export const limitProblemsOf: From<AstNode, readonly Problem[]> = (node) =>
+const problemsAt: From<AstNode, readonly Problem[]> = (node) =>
   pipe(
     Rec.get(LIMITS, node.$type),
     Option.match({ onNone: () => [], onSome: (limits) => Rec.toEntries(limits) }),
@@ -159,4 +159,11 @@ export const limitProblemsOf: From<AstNode, readonly Problem[]> = (node) =>
         ),
       ),
     ),
+  );
+
+export const limitProblemsOf: From<readonly AstNode[], readonly Problem[]> = (nodes) =>
+  pipe(
+    nodes,
+    Arr.filter((node) => Rec.has(LIMITS, node.$type)),
+    Arr.flatMap(problemsAt),
   );

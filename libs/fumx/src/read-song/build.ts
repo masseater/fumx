@@ -4,7 +4,6 @@ import type { URI } from "langium";
 import { isSong } from "#generated/langium/ast.ts";
 
 import { issuesIn } from "./collect-issues.ts";
-import { compileSong } from "./compile.ts";
 import type { FumxServices } from "./fumx-module.ts";
 import { TooDeep } from "./load.ts";
 import { emptyOutline, outlineOf } from "./outline.ts";
@@ -46,6 +45,10 @@ export const builtOf: From<FumxServices, From<URI, Effect.Effect<SongSource, Too
       }
       return Option.match(root, {
         onNone: (): SongSource => ({ status: "invalid", issues: [], outline }),
-        onSome: (song): SongSource => ({ status: "valid", song: compileSong(song).value, outline }),
+        onSome: (song): SongSource => ({
+          status: "valid",
+          song: services.compile(song).value,
+          outline,
+        }),
       });
     });

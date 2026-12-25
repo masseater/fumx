@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, pipe } from "effect";
+import { Array as Arr, Function as Func, Match, Option, pipe } from "effect";
 import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
@@ -8,6 +8,7 @@ import type {
   Call,
   Expression,
   Index,
+  Literal,
   Song as SongNode,
   Statement,
   Unary,
@@ -30,7 +31,7 @@ import {
   tickIn,
 } from "./runtime.ts";
 import type { PlayedBar, Scope } from "./runtime.ts";
-import { NEXT, runStatement } from "./statements.ts";
+import { NEXT, ran } from "./statements.ts";
 import type { Machine, Signal } from "./statements.ts";
 import { typeOfValue } from "./types.ts";
 import { NOTHING, boolValue, literalValue } from "./values.ts";
@@ -192,30 +193,32 @@ const callValueIn: From<Machine, From<Call, Value>> = (machine) => (call) => {
   });
 };
 
-const computeIn: From<Machine, From<Expression, Value>> = (machine) => (node) =>
-  Match.value(node).pipe(
-    Match.discriminatorsExhaustive("$type")({
-      Literal: (literal) =>
-        Option.getOrElse(literalValue(literal), () =>
-          failIn(machine.scope.state)({ node: literal, message: "この値は読めません" }),
-        ),
-      ListLiteral: (list): Value => ({ kind: "list", items: argsIn(machine)(list.items) }),
-      Group: (group) => machine.value(group.inner),
-      Ref: (ref) => refIn(machine)(Option.fromNullishOr(ref.target.ref)),
-      Call: callValueIn(machine),
-      Builtin: (builtin) =>
-        builtinIn(machine.scope.state)([builtin, argsIn(machine)(builtin.args)]),
-      Index: indexIn(machine),
-      Unary: unaryIn(machine),
-      Binary: binaryIn(machine),
-    }),
+const literalIn: From<Machine, From<Literal, Value>> = (machine) => (node) =>
+  Option.getOrElse(literalValue(node), () =>
+    failIn(machine.scope.state)({ node, message: "この値は読めません" }),
   );
+
+const computed: From<Expression, From<Machine, Value>> = Match.type<Expression>().pipe(
+  Match.withReturnType<From<Machine, Value>>(),
+  Match.discriminatorsExhaustive("$type")({
+    Literal: Func.flip(literalIn),
+    ListLiteral: (list) => (machine) => ({ kind: "list", items: argsIn(machine)(list.items) }),
+    Group: (group) => (machine) => machine.value(group.inner),
+    Ref: (ref) => (machine) => refIn(machine)(Option.fromNullishOr(ref.target.ref)),
+    Call: Func.flip(callValueIn),
+    Builtin: (builtin) => (machine) =>
+      builtinIn(machine.scope.state)([builtin, argsIn(machine)(builtin.args)]),
+    Index: Func.flip(indexIn),
+    Unary: Func.flip(unaryIn),
+    Binary: Func.flip(binaryIn),
+  }),
+);
 
 const valueIn: From<Machine, From<Expression, Value>> = (machine) => (node) => {
   if (!tickIn(machine.scope.state)(node)) {
     return NOTHING;
   }
-  return computeIn(machine)(node);
+  return computed(node)(machine);
 };
 
 const envOf: From<Machine, Env> = (machine) => ({
@@ -232,7 +235,7 @@ const runIn: From<Machine, From<readonly Statement[], Signal>> = (machine) => (s
     if (!tickIn(machine.scope.state)(node)) {
       return NEXT;
     }
-    const signal = runStatement(machine)(node);
+    const signal = ran(node)(machine);
     if (signal.kind === "return") {
       return signal;
     }

@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, Order, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
 import type { MidiData, MidiEvent } from "midi-file";
 
 import type { From } from "#/from.ts";
@@ -49,27 +49,19 @@ interface TrackRead {
   readonly unwritten: Unwritten;
 }
 
-const tempoOf: From<Placed, Option.Option<TempoChange>> = ({ tick, event }) =>
-  Match.value(event).pipe(
-    Match.when({ type: "setTempo" }, (tempo) =>
-      Option.some<TempoChange>({
-        tick,
-        microseconds: tempo.microsecondsPerBeat,
-        target: Option.none(),
-      }),
-    ),
-    Match.orElse(() => Option.none<TempoChange>()),
-    Option.filter((tempo) => tempo.microseconds > NONE),
-  );
+const tempoOf: From<Placed, Option.Option<TempoChange>> = ({ tick, event }) => {
+  if (event.type !== "setTempo" || event.microsecondsPerBeat === NONE) {
+    return Option.none();
+  }
+  return Option.some({ tick, microseconds: event.microsecondsPerBeat, target: Option.none() });
+};
 
-const meterOf: From<Placed, Option.Option<Meter>> = ({ tick, event }) =>
-  Match.value(event).pipe(
-    Match.when({ type: "timeSignature" }, (meter) =>
-      Option.some<Meter>({ tick, numerator: meter.numerator, denominator: meter.denominator }),
-    ),
-    Match.orElse(() => Option.none<Meter>()),
-    Option.filter(isPlayableMeter),
-  );
+const meterOf: From<Placed, Option.Option<Meter>> = ({ tick, event }) => {
+  if (event.type !== "timeSignature" || !isPlayableMeter(event)) {
+    return Option.none();
+  }
+  return Option.some({ tick, numerator: event.numerator, denominator: event.denominator });
+};
 
 const byChannel = Order.mapInput(Order.Number, (read: ChannelRead) => read.channel);
 

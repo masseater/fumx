@@ -3,6 +3,8 @@ import type { AstNode } from "langium";
 
 import type { Edit, Hit, Note, Slice } from "#/song/index.ts";
 
+import type { SourcePosition } from "./source.ts";
+
 /** @hime5 fumx.items.line-kind */
 export type LineKind =
   | {
@@ -20,8 +22,6 @@ export interface Placed {
   readonly length: number;
   readonly nudgeMilliseconds: number;
   readonly nudgeSeconds: number;
-  readonly sourceLine: number;
-  readonly sourceColumn: number;
 }
 
 /** @hime5 fumx.items.note-fields */
@@ -30,18 +30,22 @@ export type NoteFields = Pick<
   "velocity" | "releaseVelocity" | "gate" | "articulation" | "lyric" | "bend" | "params" | "args"
 > & { readonly tie: Option.Option<AstNode> };
 
+/** @hime5 fumx.read-song.items.placed-at */
+type PlacedAt = Placed & SourcePosition;
+
 /** @hime5 fumx.items.note-item */
-export type NoteItem = Placed &
+export type NoteItem = PlacedAt &
   NoteFields &
   Pick<Note, "midi" | "cents" | "spelling"> & { readonly kind: "note" };
 
 /** @hime5 fumx.items.item */
 export type Item =
   | NoteItem
-  | (Placed &
+  | (PlacedAt &
       Pick<Hit, "voice" | "velocity" | "releaseVelocity" | "bend" | "params" | "args"> & {
         readonly kind: "hit";
         readonly tie: Option.Option<AstNode>;
       })
-  | (Placed & Pick<Slice, "sample" | "index" | "velocity" | "params"> & { readonly kind: "slice" })
-  | (Placed & Pick<Edit, "edit" | "every" | "fadeMilliseconds"> & { readonly kind: "edit" });
+  | (PlacedAt &
+      Pick<Slice, "sample" | "index" | "velocity" | "params"> & { readonly kind: "slice" })
+  | (PlacedAt & Pick<Edit, "edit" | "every" | "fadeMilliseconds"> & { readonly kind: "edit" });

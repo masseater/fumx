@@ -14,7 +14,7 @@ import {
   Struct,
   pipe,
 } from "effect";
-import { array, constantFrom, oneof, record, uniqueArray } from "fast-check";
+import { array, constantFrom, integer, oneof, record, uniqueArray } from "fast-check";
 import type { Arbitrary } from "fast-check";
 import { Chord, Note as TonalNote } from "tonal";
 
@@ -335,6 +335,18 @@ interface Limits {
 interface Plan {
   readonly bars: readonly Bar[];
   readonly limits: Limits;
+}
+
+/** @hime5 fumx-rules.index-test.move */
+interface Move {
+  readonly bass: number;
+  readonly above: number;
+  readonly length: number;
+}
+
+/** @hime5 fumx-rules.index-test.written */
+interface Written extends Plan {
+  readonly moves: readonly Move[];
 }
 
 /** @hime5 fumx-rules.index-test.place */
@@ -1357,6 +1369,9 @@ const barsIn = (octaves: string): Arbitrary<readonly Bar[]> => {
 /** @hime5 fumx-rules.index-test.register-bars */
 const REGISTER_BARS = pipe(Rec.values(REGISTERS), Arr.map(barsIn));
 
+/** @hime5 fumx-rules.index-test.above */
+const ABOVE = { fifth: 19, octave: 24, third: 16, sixth: 21 };
+
 /** @hime5 fumx-rules.index-test.range-arbitrary */
 const range = constantFrom(...GIVEN_RANGES);
 
@@ -1401,6 +1416,39 @@ const plainBar = (parts: Readonly<Record<string, readonly Item[]>>): Bar => ({
   ),
 });
 
+const pitchAt = (midi: number): string =>
+  `${PITCH_CLASSES[midi % OCTAVE] ?? ""}${String(Math.floor(midi / OCTAVE) - ONE)}`;
+
+/** @hime5 fumx-rules.index-test.lows */
+const LOWS = { min: midiOf("C2"), max: midiOf("C3") };
+
+/** @hime5 fumx-rules.index-test.move-arbitrary */
+const move = record({
+  bass: integer(LOWS),
+  above: constantFrom(...Rec.values(ABOVE)),
+  length: constantFrom(LENGTHS.quarter, LENGTHS.half),
+});
+
+/** @hime5 fumx-rules.index-test.moves */
+const moves = array(move, { maxLength: MOST.items });
+
+const movingBar = (played: readonly Move[]): Bar =>
+  plainBar({
+    low: pipe(
+      played,
+      Arr.map(({ bass, length }) => chord(pitchAt(bass), length)),
+    ),
+    lead: pipe(
+      played,
+      Arr.map(({ bass, above, length }) => chord(pitchAt(bass + above), length)),
+    ),
+  });
+
+const planOf = ({ bars, limits, moves: played }: Written): Plan => ({
+  bars: [...bars, ...pipe([played], Arr.filter(Arr.isReadonlyArrayNonEmpty), Arr.map(movingBar))],
+  limits,
+});
+
 const restOf = (length: number): Item => ({ pitches: [], length });
 
 const sungAfterSlowBar = (rest: number, items: readonly Item[]): Plan => ({
@@ -1410,6 +1458,82 @@ const sungAfterSlowBar = (rest: number, items: readonly Item[]): Plan => ({
     { ...plainBar({ lead: items }), tempos: [TEMPOS.middle] },
   ],
 });
+
+/** @hime5 fumx-rules.index-test.plans */
+const PLANS: readonly { readonly name: string; readonly plan: Plan }[] = [
+  {
+    name: "a flat ninth of a dominant over its bass, then the same ninth without it",
+    plan: {
+      limits: DEFAULTS,
+      bars: [
+        plainBar({
+          low: [chord("G2", LENGTHS.whole)],
+          pad: [REST, chord("B3 F4 Ab3", LENGTHS.half)],
+        }),
+        plainBar({
+          low: [chord("C2", LENGTHS.whole)],
+          pad: [REST, chord("C#3 E3 A3", LENGTHS.half)],
+        }),
+      ],
+    },
+  },
+  {
+    name: "a close cluster voiced from B3 up, then one below it",
+    plan: {
+      limits: DEFAULTS,
+      bars: [
+        plainBar({
+          pad: [chord("B3 C4 E4", LENGTHS.half), chord("A3 Bb3 D4", LENGTHS.half)],
+        }),
+      ],
+    },
+  },
+  {
+    name: "parallel fifths and a dissonance that leaps away",
+    plan: {
+      limits: DEFAULTS,
+      bars: [
+        plainBar({
+          lead: [chord("G4", LENGTHS.half), chord("A4", LENGTHS.half)],
+          low: [chord("C3", LENGTHS.half), chord("D3", LENGTHS.half)],
+        }),
+        plainBar({
+          lead: [chord("F4", LENGTHS.half), chord("G4", LENGTHS.half)],
+          low: [chord("C3", LENGTHS.whole)],
+        }),
+      ],
+    },
+  },
+  {
+    name: "a line that is sung exactly as long as the limit after a slower bar",
+    plan: sungAfterSlowBar(RESTS.breath, [
+      restOf(LENGTHS.eighth),
+      restOf(LENGTHS.dottedSixteenth),
+      chord("C4", LENGTHS.quarter),
+      chord("D4", LENGTHS.quarter),
+      chord("E4", LENGTHS.sixteenth),
+    ]),
+  },
+  {
+    name: "a rest exactly as long as the shortest rest after a slower bar",
+    plan: sungAfterSlowBar(RESTS.half, [
+      restOf(LENGTHS.quarter),
+      chord("C4", LENGTHS.dottedQuarter),
+      restOf(LENGTHS.dottedSixteenth),
+      restOf(LENGTHS.dottedSixteenth),
+      chord("E4", LENGTHS.eighth),
+    ]),
+  },
+  {
+    name: "a line that is sung for two and a quarter seconds after a slower bar",
+    plan: sungAfterSlowBar(RESTS.breath, [
+      restOf(LENGTHS.sixteenth),
+      chord("C4", LENGTHS.dottedQuarter),
+      chord("D4", LENGTHS.dottedQuarter),
+      chord("E4", LENGTHS.dottedSixteenth),
+    ]),
+  },
+];
 
 oracleProperty({
   id: "fumx-rules.notes.findings",
@@ -1433,7 +1557,7 @@ oracleProperty({
     limits: "the keys are the ones that fumx finds; the choice of the thresholds is not judged",
   },
   histories: {
-    arbitrary: record({ bars: oneof(...REGISTER_BARS), limits: limitsArbitrary }),
+    arbitrary: record({ bars: oneof(...REGISTER_BARS), limits: limitsArbitrary, moves }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
     measured: [
@@ -1449,81 +1573,12 @@ oracleProperty({
       "classical/parallel-perfects",
       "classical/unresolved-dissonance",
     ],
-    fixed: [
-      {
-        name: "a flat ninth of a dominant over its bass, then the same ninth without it",
-        history: {
-          limits: DEFAULTS,
-          bars: [
-            plainBar({
-              low: [chord("G2", LENGTHS.whole)],
-              pad: [REST, chord("B3 F4 Ab3", LENGTHS.half)],
-            }),
-            plainBar({
-              low: [chord("C2", LENGTHS.whole)],
-              pad: [REST, chord("C#3 E3 A3", LENGTHS.half)],
-            }),
-          ],
-        },
-      },
-      {
-        name: "a close cluster voiced from B3 up, then one below it",
-        history: {
-          limits: DEFAULTS,
-          bars: [
-            plainBar({
-              pad: [chord("B3 C4 E4", LENGTHS.half), chord("A3 Bb3 D4", LENGTHS.half)],
-            }),
-          ],
-        },
-      },
-      {
-        name: "parallel fifths and a dissonance that leaps away",
-        history: {
-          limits: DEFAULTS,
-          bars: [
-            plainBar({
-              lead: [chord("G4", LENGTHS.half), chord("A4", LENGTHS.half)],
-              low: [chord("C3", LENGTHS.half), chord("D3", LENGTHS.half)],
-            }),
-            plainBar({
-              lead: [chord("F4", LENGTHS.half), chord("G4", LENGTHS.half)],
-              low: [chord("C3", LENGTHS.whole)],
-            }),
-          ],
-        },
-      },
-      {
-        name: "a line that is sung exactly as long as the limit after a slower bar",
-        history: sungAfterSlowBar(RESTS.breath, [
-          restOf(LENGTHS.eighth),
-          restOf(LENGTHS.dottedSixteenth),
-          chord("C4", LENGTHS.quarter),
-          chord("D4", LENGTHS.quarter),
-          chord("E4", LENGTHS.sixteenth),
-        ]),
-      },
-      {
-        name: "a rest exactly as long as the shortest rest after a slower bar",
-        history: sungAfterSlowBar(RESTS.half, [
-          restOf(LENGTHS.quarter),
-          chord("C4", LENGTHS.dottedQuarter),
-          restOf(LENGTHS.dottedSixteenth),
-          restOf(LENGTHS.dottedSixteenth),
-          chord("E4", LENGTHS.eighth),
-        ]),
-      },
-      {
-        name: "a line that is sung for two and a quarter seconds after a slower bar",
-        history: sungAfterSlowBar(RESTS.breath, [
-          restOf(LENGTHS.sixteenth),
-          chord("C4", LENGTHS.dottedQuarter),
-          chord("D4", LENGTHS.dottedQuarter),
-          chord("E4", LENGTHS.dottedSixteenth),
-        ]),
-      },
-    ],
+    fixed: pipe(
+      PLANS,
+      Arr.map(({ name, plan }) => ({ name, history: { ...plan, moves: [] } })),
+    ),
   },
+  resolve: planOf,
   model: (plan: Plan, trace): Findings => noteFindingsOf(plan, factsIn(trace)),
   reached: (_plan, _trace, expected: Findings) => firingIn(expected),
   driver: ({ bars, limits }: Plan, observe) =>
@@ -1538,9 +1593,6 @@ oracleProperty({
     ),
   check: (_plan, observations, expected: Findings) => foundIn(observations, expected),
 });
-
-const pitchAt = (midi: number): string =>
-  `${PITCH_CLASSES[midi % OCTAVE] ?? ""}${String(Math.floor(midi / OCTAVE) - ONE)}`;
 
 const barsOf = ({ tonic, phrases, perBar }: Phrases): readonly Bar[] => {
   const length = WHOLE / perBar;

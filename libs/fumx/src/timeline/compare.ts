@@ -45,22 +45,24 @@ export interface Comparison {
   readonly matches: boolean;
 }
 
-const countsOf: From<readonly string[], Readonly<Record<string, number>>> = (keys) =>
-  pipe(
-    keys,
-    Arr.groupBy((key) => key),
-    Rec.map((same) => same.length),
-  );
+/** @hime5 fumx.compare.counts */
+type Counts = ReadonlyMap<string, number>;
+
+const countsOf: From<readonly string[], Counts> = (keys) => {
+  const counts = new Map<string, number>();
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? NONE) + NEXT);
+  }
+  return counts;
+};
 
 const surplusOf =
-  (
-    over: Readonly<Record<string, number>>,
-  ): From<Readonly<Record<string, number>>, readonly string[]> =>
+  (over: Counts): From<Counts, readonly string[]> =>
   (under) =>
     pipe(
-      Rec.toEntries(over),
+      Arr.fromIterable(over),
       Arr.flatMap(([key, count]) => {
-        const left = count - Option.getOrElse(Rec.get(under, key), () => NONE);
+        const left = count - (under.get(key) ?? NONE);
         if (left > NONE) {
           return Arr.makeBy(left, () => key);
         }
@@ -270,8 +272,10 @@ const syllableKeyOf: From<Song["notes"][number], Option.Option<string>> = (note)
     }),
   );
 
-const actualLyricsOf: From<Song, readonly string[]> = (song) =>
-  pipe(song.notes, Arr.map(syllableKeyOf), Arr.getSomes, Arr.dedupe);
+const actualLyricsOf: From<Song, readonly string[]> = (song) => {
+  const sung = pipe(song.notes, Arr.map(syllableKeyOf), Arr.getSomes);
+  return Arr.fromIterable(new Set(sung));
+};
 
 const expectedMarksOf: From<readonly LaidBar[], readonly string[]> = (bars) =>
   pipe(

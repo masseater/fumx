@@ -19,18 +19,18 @@ const BEND_CENTER = 8192;
 /** @hime5 fumx.midi-check.data-bytes */
 const DATA_BYTES = 128;
 
-const dataBytesOf: From<ChannelEvent, readonly number[]> = (event) =>
-  Match.value(event).pipe(
-    Match.discriminatorsExhaustive("type")({
-      noteOn: (on) => [on.noteNumber, on.velocity],
-      noteOff: (off) => [off.noteNumber, off.velocity],
-      controller: (cc) => [cc.controllerType, cc.value],
-      programChange: (change) => [change.programNumber],
-      channelAftertouch: (pressure) => [pressure.amount],
-      noteAftertouch: (pressure) => [pressure.noteNumber, pressure.amount],
-      pitchBend: (bend) => [Math.floor((bend.value + BEND_CENTER) / DATA_BYTES)],
-    }),
-  );
+const dataBytesOf = Match.type<ChannelEvent>().pipe(
+  Match.withReturnType<readonly number[]>(),
+  Match.discriminatorsExhaustive("type")({
+    noteOn: (on) => [on.noteNumber, on.velocity],
+    noteOff: (off) => [off.noteNumber, off.velocity],
+    controller: (cc) => [cc.controllerType, cc.value],
+    programChange: (change) => [change.programNumber],
+    channelAftertouch: (pressure) => [pressure.amount],
+    noteAftertouch: (pressure) => [pressure.noteNumber, pressure.amount],
+    pitchBend: (bend) => [Math.floor((bend.value + BEND_CENTER) / DATA_BYTES)],
+  }),
+);
 
 const hasPlayableBytes: From<MidiData, boolean> = (midi) =>
   pipe(

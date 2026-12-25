@@ -1,5 +1,6 @@
 import { Array as Arr, Option, Order, pipe } from "effect";
 
+import { firstIndexIn } from "#/first-index.ts";
 import type { From } from "#/from.ts";
 
 import { cellsText, pitchText, quoted, restsOf, shareText } from "./cells.ts";
@@ -18,8 +19,12 @@ const DEFAULT_RELEASE = 64;
 /** @hime5 fumx.voice-lines.single-pitch */
 const SINGLE = 1;
 
+/** @hime5 fumx.voice-lines.next-bar */
+const NEXT = 1;
+
 /** @hime5 fumx.voice-lines.segment */
 interface Segment {
+  readonly bar: number;
   readonly group: Group;
   readonly start: number;
   readonly end: number;
@@ -32,22 +37,29 @@ interface VoiceText {
   readonly continues: boolean;
 }
 
-const touches =
-  (bar: Span): From<Group, boolean> =>
-  (group) => {
-    if (group.end === group.start) {
-      return group.start >= bar.start && group.start < endOfSpan(bar);
-    }
-    return group.start < endOfSpan(bar) && group.end > bar.start;
+const segmentsIn = (bars: readonly Span[]): From<Group, readonly Segment[]> => {
+  const indexOf = firstIndexIn(bars);
+  return (group) => {
+    const first = indexOf((bar) => endOfSpan(bar) > group.start);
+    const beyond = indexOf((bar) => bar.start >= group.end);
+    return pipe(
+      bars.slice(first, Math.max(beyond, first + NEXT)),
+      Arr.map((bar, index) => ({
+        bar: first + index,
+        group,
+        start: Math.max(group.start, bar.start),
+        end: Math.min(group.end, endOfSpan(bar)),
+      })),
+    );
   };
+};
 
-const segmentOf =
-  (bar: Span): From<Group, Segment> =>
-  (group) => ({
-    group,
-    start: Math.max(group.start, bar.start),
-    end: Math.min(group.end, endOfSpan(bar)),
-  });
+const segmentsByBar =
+  (bars: readonly Span[]): From<Line, ReadonlyMap<number, readonly Segment[]>> =>
+  (line) => {
+    const segments = pipe(line, Arr.flatMap(segmentsIn(bars)));
+    return Map.groupBy(segments, (segment) => segment.bar);
+  };
 
 const pitchesText: From<readonly number[], string> = (midis) => {
   if (midis.length === SINGLE) {
@@ -91,59 +103,47 @@ const attributesOf: From<Segment, readonly string[]> = ({ group, start, end }) =
   ];
 };
 
-const cellsOf = (
-  segments: readonly Segment[],
-  bar: Span,
-  head: From<Group, string>,
-): readonly Cell[] => {
-  const placed = Arr.reduce(
-    segments,
-    { cells: [] as readonly Cell[], cursor: bar.start },
-    ({ cells, cursor }, segment) => ({
-      cells: [
-        ...cells,
-        ...restsOf(segment.start - cursor),
+/** @hime5 fumx.voice-lines.voicing */
+interface Voicing {
+  readonly name: string;
+  readonly head: From<Group, string>;
+}
+
+const cellsOf =
+  (bar: Span, head: Voicing["head"]): From<readonly Segment[], readonly Cell[]> =>
+  (segments) => {
+    const [cursor, cells] = Arr.mapAccum(segments, bar.start, (at, segment) => [
+      segment.end,
+      [
+        ...restsOf(segment.start - at),
         {
           head: head(segment.group),
           attributes: attributesOf(segment),
           length: segment.end - segment.start,
         },
       ],
-      cursor: segment.end,
-    }),
-  );
-  return [...placed.cells, ...restsOf(endOfSpan(bar) - placed.cursor)];
-};
+    ]);
+    return [...Arr.flatten(cells), ...restsOf(endOfSpan(bar) - cursor)];
+  };
 
-const lineTextOf =
-  (
-    planned: PlannedPart,
-    voices: Option.Option<ReadonlyMap<number, string>>,
-    bar: Span,
-  ): ((line: Line, index: number) => Option.Option<VoiceText>) =>
-  (line, index) => {
-    const segments = pipe(line, Arr.filter(touches(bar)), Arr.map(segmentOf(bar)));
-    return pipe(
+const voiceTextIn =
+  ({ name, head }: Voicing, bar: Span) =>
+  (segments: readonly Segment[], line: number): Option.Option<VoiceText> =>
+    pipe(
       Arr.head(segments),
       Option.map((first) => ({
-        text: `${planned.name}: ${cellsText(cellsOf(segments, bar, headOf(voices)))}`,
-        line: index,
+        text: `${name}: ${cellsText(cellsOf(bar, head)(segments))}`,
+        line,
         continues: first.start > first.group.start,
       })),
     );
-  };
 
-const heldOver =
-  (order: readonly number[]): Order.Order<VoiceText> =>
-  (left, right) =>
-    pipe(
-      Order.combineAll([
-        Order.mapInput(Order.Boolean, (voice: VoiceText) => !voice.continues),
-        Order.mapInput(Order.Number, (voice: VoiceText) => order.indexOf(voice.line)),
-        Order.mapInput(Order.Number, (voice: VoiceText) => voice.line),
-      ]),
-      (compare) => compare(left, right),
-    );
+const heldOver: From<readonly number[], Order.Order<VoiceText>> = (order) =>
+  Order.combineAll([
+    Order.mapInput(Order.Boolean, (voice: VoiceText) => !voice.continues),
+    Order.mapInput(Order.Number, (voice: VoiceText) => order.indexOf(voice.line)),
+    Order.mapInput(Order.Number, (voice: VoiceText) => voice.line),
+  ]);
 
 /** @hime5 fumx.voice-lines.voice-context */
 export interface VoiceContext {
@@ -158,10 +158,13 @@ export const voiceLinesOf: From<VoiceContext, From<PlannedPart, readonly (readon
       Option.some(plan.drumVoices),
       Option.filter(() => planned.source.kind === "kit"),
     );
-    const [, lines] = Arr.mapAccum(bars, [] as readonly number[], (order, bar) => {
+    const voicing = { name: planned.name, head: headOf(voices) };
+    const held = pipe(planned.lines, Arr.map(segmentsByBar(bars)));
+    const [, lines] = Arr.mapAccum(bars, [] as readonly number[], (order, bar, index) => {
       const sorted = pipe(
-        planned.lines,
-        Arr.map(lineTextOf(planned, voices, bar)),
+        held,
+        Arr.map((line) => line.get(index) ?? []),
+        Arr.map(voiceTextIn(voicing, bar)),
         Arr.getSomes,
         Arr.sortBy(heldOver(order)),
       );

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { AstNode } from "langium";
 
 import {
@@ -128,14 +128,24 @@ const attributeClaim: Claimant = (node) => {
   });
 };
 
-/** @hime5 fumx.repeats.claimants */
-const CLAIMANTS: readonly Claimant[] = [nameClaim, lineClaim, singleClaim, attributeClaim];
+/** @hime5 fumx.repeats.claimants-by-node-type */
+const CLAIMANTS: Readonly<Record<string, Claimant>> = {
+  Automation: lineClaim,
+  ControlLine: lineClaim,
+  Fn: nameClaim,
+  Groove: singleClaim,
+  KitVoice: nameClaim,
+  Let: nameClaim,
+  Master: singleClaim,
+  Param: nameClaim,
+  PluginArgument: singleClaim,
+  PluginParam: nameClaim,
+};
 
-const claimOf: Claimant = (node) =>
-  pipe(
-    CLAIMANTS,
-    Arr.findFirst((claimant) => claimant(node)),
-  );
+const claimOf: Claimant = (node) => {
+  const claimant = Option.getOrElse(Rec.get(CLAIMANTS, node.$type), () => attributeClaim);
+  return claimant(node);
+};
 
 export const repeatProblemsOf: From<readonly AstNode[], readonly Problem[]> = (nodes) => {
   const taken = new Map<AstNode, Set<string>>();

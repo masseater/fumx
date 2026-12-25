@@ -5,6 +5,7 @@ import type { AstNode, LangiumDocument } from "langium";
 import { isCall, isRef, isSong } from "#generated/langium/ast.ts";
 import type { Song as SongNode } from "#generated/langium/ast.ts";
 
+import { nodesIn } from "./nodes.ts";
 import type { From } from "./problem.ts";
 import { importedTargetsOf } from "./scope.ts";
 
@@ -53,7 +54,5 @@ export const reachesMisread: From<SongNode, boolean> = (song) =>
 export const reachesUnresolved: From<SongNode, boolean> = (song) =>
   pipe(
     reachedFrom(song),
-    Arr.some((document) =>
-      AstUtils.streamAst(document.parseResult.value).some((node) => isUnresolved(node)),
-    ),
+    Arr.some(({ parseResult }) => pipe(nodesIn(parseResult.value), Arr.some(isUnresolved))),
   );

@@ -1,7 +1,8 @@
 import { Array as Arr, Option, pipe } from "effect";
-import { CstUtils, isLeafCstNode } from "langium";
+import { isLeafCstNode } from "langium";
 import type { AstNode, CstNode, LeafCstNode } from "langium";
 
+import { tokensIn } from "./nodes.ts";
 import type { From } from "./problem.ts";
 
 /** @hime5 fumx.comments.comment-token-kinds */
@@ -17,19 +18,14 @@ export interface SourceComment {
   readonly text: string;
 }
 
-const leavesOf: From<CstNode, readonly LeafCstNode[]> = (cst) =>
-  CstUtils.streamCst(cst)
-    .filter((node) => isLeafCstNode(node))
-    .toArray();
-
-const isComment: From<LeafCstNode, boolean> = (leaf) =>
-  leaf.hidden && Arr.contains(KINDS, leaf.tokenType.name);
+const isComment = (node: CstNode): node is LeafCstNode =>
+  node.hidden && isLeafCstNode(node) && Arr.contains(KINDS, node.tokenType.name);
 
 export const commentsOf: From<AstNode, readonly SourceComment[]> = (root) =>
   pipe(
     Option.fromNullishOr(root.$cstNode),
-    Option.map(leavesOf),
-    Option.getOrElse((): readonly LeafCstNode[] => []),
+    Option.map(tokensIn),
+    Option.getOrElse((): readonly CstNode[] => []),
     Arr.filter(isComment),
     Arr.map((leaf) => ({
       line: leaf.range.start.line + FIRST,

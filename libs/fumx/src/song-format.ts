@@ -2,9 +2,12 @@ import { defineFormat } from "@r_masseater/lumbrixa";
 import { Effect, FileSystem } from "effect";
 
 import { readSongModule } from "#/build-song-module/index.ts";
-import { FumxLanguageMetaData } from "#generated/langium/module.ts";
+import type { FumxLanguageMetaData } from "#generated/langium/module.ts";
 
-const [EXTENSION] = FumxLanguageMetaData.fileExtensions;
+type Extension = (typeof FumxLanguageMetaData)["fileExtensions"][0];
+
+/** @hime5 fumx.song-format.extension */
+const EXTENSION: Extension = ".fumx";
 
 /**
  * @hime5 fumx.song-format.song-format

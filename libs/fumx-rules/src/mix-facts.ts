@@ -1,5 +1,5 @@
 import { mixerParameters } from "@r_masseater/fumx/song";
-import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Function as Func, Number as Num, Option, String as Str, pipe } from "effect";
 
 import type { MixerParameter, Song, Sounding } from "#/song-types.ts";
 
@@ -48,17 +48,21 @@ const stepped =
 const decibelsStepped = (decibels: number): number =>
   Math.round(decibels / DECIBEL_STEP) * DECIBEL_STEP;
 
-export const placeIn =
-  (soundings: readonly Sounding[]) =>
-  ({ track, bar }: Readonly<{ track: string; bar: number }>): MixPlace =>
+/** @hime5 fumx-rules.mix-facts.place-of */
+type PlaceOf = (where: Readonly<{ track: string; bar: number }>) => MixPlace;
+
+export const placeIn = Func.memoize((soundings: readonly Sounding[]): PlaceOf => {
+  const byTrack = Map.groupBy(soundings, (sounding) => sounding.track);
+  return ({ track, bar }) =>
     pipe(
-      soundings,
-      Arr.findFirst((sounding) => sounding.track === track && sounding.bar >= bar),
+      byTrack.get(track) ?? [],
+      Arr.findFirst((sounding) => sounding.bar >= bar),
       Option.match({
         onNone: () => ({ bar, line: FIRST_LINE, column: FIRST_COLUMN }),
         onSome: (sounding) => ({ bar, line: sounding.line, column: sounding.column }),
       }),
     );
+});
 
 const loudestOf = (tracks: readonly Track[]): number =>
   pipe(
@@ -149,9 +153,8 @@ const movesOf =
     ];
   };
 
-export const mixFactsOf =
-  (soundings: readonly Sounding[]) =>
-  (song: Song): readonly MixFact[] => {
+export const mixFactsOf = Func.memoize((soundings: readonly Sounding[]) =>
+  Func.memoize((song: Song): readonly MixFact[] => {
     const place = placeIn(soundings);
     const firstBar = pipe(
       Arr.head(song.bars),
@@ -174,4 +177,5 @@ export const mixFactsOf =
         Arr.map(({ habit, bar, target }) => ({ habit, place: place({ track: target, bar }) })),
       ),
     ];
-  };
+  }),
+);

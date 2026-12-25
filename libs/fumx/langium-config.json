@@ -8,5 +8,6 @@
     }
   ],
   "out": "generated/langium",
-  "importExtension": ".ts"
+  "importExtension": ".ts",
+  "mode": "production"
 }

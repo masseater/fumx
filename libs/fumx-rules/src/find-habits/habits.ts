@@ -84,7 +84,7 @@ const occurrencesIn =
       Arr.flatMap((index) => {
         const step = Arr.getUnsafe(song.steps, index);
         return pipe(
-          longestContext({ table: baseline, seen: limits.seen })(Arr.take(song.steps, index)),
+          longestContext({ table: baseline, seen: limits.seen, steps: song.steps })(index),
           Option.map((context) => ({
             context: context.words,
             next: step.token,

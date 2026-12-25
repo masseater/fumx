@@ -1,5 +1,5 @@
-import { chordsOf } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { chordsOf, firstIndexIn } from "@r_masseater/fumx/song";
+import { Array as Arr, Function as Func, Option, Record as Rec, String as Str, pipe } from "effect";
 import { Chord, Note } from "tonal";
 
 import type { ChordSpan, KeySpan, Song, Sounding } from "#/song-types.ts";
@@ -104,19 +104,24 @@ export const tokenOf =
   (symbol: string): Option.Option<string> =>
     Option.flatMap(chordOf(symbol), degreeOf(key));
 
-const placeOf =
-  (soundings: readonly Sounding[]) =>
-  (tick: number): Option.Option<Sounding> =>
-    pipe(
-      soundings,
-      Arr.findFirst((sounding) => sounding.start >= tick),
+const placeOf = (soundings: readonly Sounding[]): ((tick: number) => Option.Option<Sounding>) => {
+  const sorted = sortByStart(soundings);
+  const indexOf = firstIndexIn(sorted);
+  return (tick) =>
+    Arr.get(
+      sorted,
+      indexOf((sounding) => sounding.start >= tick),
     );
+};
 
 const stepOf =
-  (keys: readonly KeySpan[], place: (tick: number) => Option.Option<Sounding>) =>
+  (
+    keyOf: (bar: number) => Option.Option<KeySpan>,
+    place: (tick: number) => Option.Option<Sounding>,
+  ) =>
   (span: ChordSpan): Option.Option<Step> =>
     pipe(
-      keyAt(keys)(span.from.bar),
+      keyOf(span.from.bar),
       Option.flatMap((key) => tokenOf(key)(span.symbol)),
       Option.flatMap((token) =>
         Option.map(place(span.start), (sounding) => ({
@@ -134,14 +139,14 @@ const isNewChord = (step: Step, index: number, steps: readonly Step[]): boolean 
     Option.exists((previous) => previous.token === step.token),
   );
 
-export const progressionOf =
-  (soundings: readonly Sounding[]) =>
-  (song: Song): readonly Step[] => {
-    const pitched = pipe(soundings, Arr.filter(isPitched));
-    const step = stepOf(keysOf(song), placeOf(sortByStart(pitched)));
+export const progressionOf = Func.memoize((soundings: readonly Sounding[]) => {
+  const place = placeOf(pipe(soundings, Arr.filter(isPitched)));
+  return Func.memoize((song: Song): readonly Step[] => {
+    const step = stepOf(keyAt(keysOf(song)), place);
     const steps = pipe(chordsOf(song), Arr.map(step), Arr.getSomes);
     return pipe(
       steps,
       Arr.filter((each, index) => isNewChord(each, index, steps)),
     );
-  };
+  });
+});

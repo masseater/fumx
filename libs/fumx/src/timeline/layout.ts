@@ -1,9 +1,10 @@
 import { Array as Arr, Option, pipe } from "effect";
 
+import { firstIndexIn } from "#/first-index.ts";
 import type { From } from "#/from.ts";
 import { TICKS_PER_WHOLE, fractionOf } from "#/ticks.ts";
 
-import type { Meter, TempoChange, Text, Timeline } from "./events.ts";
+import type { Meter, TempoChange, Text, Timed, Timeline } from "./events.ts";
 import { bpmOf, microsecondsOf } from "./tempo-units.ts";
 
 /** @hime5 fumx.layout.none */
@@ -54,14 +55,30 @@ interface Signature {
 
 export const endOfSpan: From<Span, number> = (span) => span.start + span.length;
 
+const nextAfter =
+  (tick: number) =>
+  (items: readonly Timed[]): number =>
+    firstIndexIn(items)((item) => item.tick > tick);
+
 const latestAt =
   (tick: number) =>
-  <Item extends { readonly tick: number }>(items: readonly Item[]): Option.Option<Item> =>
-    pipe(
-      items,
-      Arr.filter((item) => item.tick <= tick),
-      Arr.last,
+  <Item extends Timed>(items: readonly Item[]): Option.Option<Item> =>
+    Arr.get(items, nextAfter(tick)(items) - NEXT);
+
+const firstAfter =
+  (tick: number) =>
+  <Item extends Timed>(items: readonly Item[]): Option.Option<Item> =>
+    Arr.get(items, nextAfter(tick)(items));
+
+const heldIn =
+  (span: Span) =>
+  <Item extends Timed>(items: readonly Item[]): readonly Item[] => {
+    const indexOf = firstIndexIn(items);
+    return items.slice(
+      indexOf((item) => item.tick >= span.start),
+      indexOf((item) => item.tick >= endOfSpan(span)),
     );
+  };
 
 const lengthOf: From<Signature, number> = (signature) =>
   (TICKS_PER_WHOLE * signature.numerator) / signature.denominator;
@@ -93,7 +110,7 @@ const rampAt =
           start.target,
           Option.flatMap((target) =>
             pipe(
-              Arr.findFirst(tempos, (tempo) => tempo.tick > start.tick),
+              firstAfter(start.tick)(tempos),
               Option.map((next) => ({ start, end: next.tick, target })),
             ),
           ),
@@ -141,9 +158,9 @@ const tempoStepsOf =
     const points = [
       bar.start,
       ...pipe(
-        tempos,
-        Arr.filter((tempo) => tempo.tick > bar.start && tempo.tick < end),
+        heldIn(bar)(tempos),
         Arr.map((tempo) => tempo.tick),
+        Arr.filter((tick) => tick > bar.start),
         Arr.dedupe,
       ),
     ];
@@ -164,10 +181,7 @@ const tempoStepsOf =
 const marksOf =
   (markers: readonly Text[]): From<Span, Pick<LaidBar, "marks" | "movedMarks">> =>
   (bar) => {
-    const inside = pipe(
-      markers,
-      Arr.filter((marker) => marker.tick >= bar.start && marker.tick < endOfSpan(bar)),
-    );
+    const inside = heldIn(bar)(markers);
     return {
       marks: pipe(
         inside,
@@ -183,7 +197,7 @@ const spanAt =
     const signature = Option.getOrElse(latestAt(start)(meters), () => DEFAULT_METER);
     const full = start + lengthOf(signature);
     const end = pipe(
-      Arr.findFirst(meters, (meter) => meter.tick > start),
+      firstAfter(start)(meters),
       Option.match({ onNone: () => full, onSome: (meter) => Math.min(meter.tick, full) }),
     );
     return { start, length: end - start, signature };

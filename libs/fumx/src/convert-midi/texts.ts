@@ -12,15 +12,16 @@ type TextKind = "name" | "lyric" | "marker";
 /** @hime5 fumx.midi-texts.texts */
 export type Texts = Readonly<Record<string, readonly Text[]>>;
 
-const kindOf: From<Placed["event"], Option.Option<readonly [TextKind, string]>> = (event) =>
-  Match.value(event).pipe(
-    Match.withReturnType<Option.Option<readonly [TextKind, string]>>(),
-    Match.when({ type: "trackName" }, ({ text }) => Option.some(["name", text])),
-    Match.when({ type: "lyrics" }, ({ text }) => Option.some(["lyric", text])),
-    Match.when({ type: "marker" }, ({ text }) => Option.some(["marker", text])),
-    Match.when({ type: "cuePoint" }, ({ text }) => Option.some(["marker", text])),
-    Match.orElse(() => Option.none()),
-  );
+const kindOf = Match.type<Placed["event"]>().pipe(
+  Match.withReturnType<Option.Option<readonly [TextKind, string]>>(),
+  Match.discriminators("type")({
+    trackName: ({ text }) => Option.some(["name", text]),
+    lyrics: ({ text }) => Option.some(["lyric", text]),
+    marker: ({ text }) => Option.some(["marker", text]),
+    cuePoint: ({ text }) => Option.some(["marker", text]),
+  }),
+  Match.orElse(() => Option.none()),
+);
 
 export const textsOf: From<readonly Placed[], Texts> = (placed) =>
   pipe(

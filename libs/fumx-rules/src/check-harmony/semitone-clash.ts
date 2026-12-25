@@ -1,16 +1,9 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Match, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { pitchClassOf } from "#/pitch.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
-import {
-  hasRole,
-  isPitched,
-  overlappingPairs,
-  reporterOf,
-  soundingAt,
-  sortByPitch,
-} from "#/voices.ts";
+import { hasRole, isPitched, pitchedPairsOf, reporterOf, soundingAt } from "#/voices.ts";
 import type { Pair, Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.semitone-clash.minor-second */
@@ -33,25 +26,32 @@ const isBass = hasRole(["bass"]);
 /** @hime5 fumx-rules.semitone-clash.excused */
 type Excused = (bottom: Sounding, top: Sounding) => boolean;
 
-const dominantOver =
-  (soundings: readonly Sounding[]): Excused =>
-  (bottom, top) => {
+const dominantOver = (soundings: readonly Sounding[]): Excused => {
+  const heardAt = soundingAt(soundings);
+  return (bottom, top) => {
     if (!isBass(bottom) || top.midi - bottom.midi !== MINOR_NINTH) {
       return false;
     }
     const classes = pipe(
-      soundingAt(soundings)(top.start),
+      heardAt(top.start),
       Arr.map((other) => pitchClassOf(other.midi - bottom.midi)),
     );
     return Arr.contains(classes, MAJOR_THIRD) && Arr.contains(classes, MINOR_SEVENTH);
   };
+};
 
-const nameOfGap = (gap: number): Option.Option<string> =>
-  Match.value(gap).pipe(
-    Match.when(MINOR_SECOND, () => Option.some("minor 2nd")),
-    Match.when(MINOR_NINTH, () => Option.some("minor 9th")),
-    Match.orElse(() => Option.none()),
-  );
+/** @hime5 fumx-rules.semitone-clash.names-by-gap */
+const GAP_NAMES: Readonly<Record<string, string>> = {
+  [MINOR_SECOND]: "minor 2nd",
+  [MINOR_NINTH]: "minor 9th",
+};
+
+const fromLow = ([one, other]: Pair): Pair => {
+  if (one.midi > other.midi) {
+    return [other, one];
+  }
+  return [one, other];
+};
 
 const isCluster = (low: Sounding, high: Sounding): boolean =>
   low.track === high.track && high.midi - low.midi === MINOR_SECOND && low.midi >= CLUSTER_FLOOR;
@@ -59,20 +59,16 @@ const isCluster = (low: Sounding, high: Sounding): boolean =>
 const checkPair =
   (report: Reporter, excused: Excused) =>
   (pair: Pair): void => {
-    const [low, high] = sortByPitch(pair);
+    const [bottom, top] = fromLow(pair);
     const [, later] = pair;
-    for (const [bottom, top] of Option.toArray(
-      Option.all([Option.fromNullishOr(low), Option.fromNullishOr(high)]),
-    )) {
-      for (const name of Option.toArray(nameOfGap(top.midi - bottom.midi))) {
-        if (!isCluster(bottom, top) && !excused(bottom, top)) {
-          report(`${String(later.line)}:${String(bottom.midi)}:${String(top.midi)}`, {
-            line: later.line,
-            column: later.column,
-            message: `${top.spelling} (${top.track}) and ${bottom.spelling} (${bottom.track}) clash a ${name} apart`,
-            detail: "Move one of the two notes to a chord note",
-          });
-        }
+    for (const name of Option.toArray(Rec.get(GAP_NAMES, String(top.midi - bottom.midi)))) {
+      if (!isCluster(bottom, top) && !excused(bottom, top)) {
+        report(`${String(later.line)}:${String(bottom.midi)}:${String(top.midi)}`, {
+          line: later.line,
+          column: later.column,
+          message: `${top.spelling} (${top.track}) and ${bottom.spelling} (${bottom.track}) clash a ${name} apart`,
+          detail: "Move one of the two notes to a chord note",
+        });
       }
     }
   };
@@ -86,7 +82,7 @@ export const semitoneClash: Rule = defineRule({
   check: (context) => {
     const pitched = pipe(context.soundings, Arr.filter(isPitched));
     const check = checkPair(reporterOf(context), dominantOver(pitched));
-    for (const pair of overlappingPairs(pitched)) {
+    for (const pair of pitchedPairsOf(context.soundings)) {
       check(pair);
     }
   },
