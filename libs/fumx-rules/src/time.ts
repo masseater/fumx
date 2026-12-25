@@ -1,5 +1,5 @@
 import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Number as Num, pipe } from "effect";
 
 import type { Bar, Song } from "#/song-types.ts";
 
@@ -11,6 +11,9 @@ const QUARTERS_PER_WHOLE = 4;
 
 /** @hime5 fumx-rules.time.zero-seconds */
 const NONE = 0;
+
+/** @hime5 fumx-rules.time.nanosecond-digits */
+const NANOSECOND_DIGITS = 9;
 
 /** @hime5 fumx-rules.time.segment */
 interface Segment {
@@ -36,7 +39,7 @@ const segmentsIn = (bar: Bar): readonly Segment[] =>
 const secondsPerTick = (bpm: number): number =>
   (SECONDS_PER_MINUTE * QUARTERS_PER_WHOLE) / (bpm * ticksPerWhole());
 
-export const clockOf = (song: Song): ((tick: number) => number) => {
+const clockOf = (song: Song): ((tick: number) => number) => {
   const segments = pipe(song.bars, Arr.flatMap(segmentsIn));
   return (tick) => {
     let seconds = NONE;
@@ -47,4 +50,12 @@ export const clockOf = (song: Song): ((tick: number) => number) => {
     }
     return seconds;
   };
+};
+
+/** @hime5 fumx-rules.time.seconds-between */
+export type SecondsBetween = (from: number, to: number) => number;
+
+export const secondsBetween = (song: Song): SecondsBetween => {
+  const clock = clockOf(song);
+  return (from, to) => Num.round(clock(to) - clock(from), NANOSECOND_DIGITS);
 };
