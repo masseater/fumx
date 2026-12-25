@@ -24,8 +24,7 @@ import { NodeFileSystem } from "langium/node";
 
 import { FumxGeneratedModule, FumxGeneratedSharedModule } from "#generated/langium/module.ts";
 
-import { EditorModule, openLanguage } from "./editor-module.ts";
-import { FumxModule } from "./fumx-module.ts";
+import { EditorModule, FumxModule, openLanguage } from "./editor-module.ts";
 import type { From } from "./problem.ts";
 
 type Workspace = LangiumSharedCoreServices["workspace"];
@@ -78,6 +77,14 @@ const changedIn: From<Workspace, From<URI, Effect.Effect<void>>> =
 
 const changeLater: From<Workspace, From<URI, void>> = (workspace) => (uri) => {
   Effect.runFork(changedIn(workspace)(uri));
+};
+
+const missOnce: From<Workspace, void> = ({ FileSystemProvider }) => {
+  const readFile = FileSystemProvider.readFile.bind(FileSystemProvider);
+  FileSystemProvider.readFile = (uri): Promise<string> => {
+    FileSystemProvider.readFile = readFile;
+    return readFile(UriUtils.joinPath(uri, "gone"));
+  };
 };
 
 const messagesIn: From<Workspace, From<URI, readonly string[]>> =
@@ -137,6 +144,28 @@ const opened = Effect.gen(function* opened() {
   return made;
 });
 
+/** @hime5 fumx.test.follow-imports.takes-gone-file-for-missing */
+const takesGoneFileForMissing = Effect.gen(function* takesGoneFileForMissing() {
+  const { after, without } = yield* opened;
+  const read = yield* after("songs/main.fumx", SONG);
+  const gone = yield* without("shared/notes.fumx");
+  const back = yield* after("shared/notes.fumx", NOTES);
+
+  expect(read).toStrictEqual([]);
+  expect(gone).toContain("../shared/notes.fumx というファイルがありません");
+  expect(back).toStrictEqual([]);
+});
+
+/** @hime5 fumx.test.follow-imports.reads-file-that-is-back */
+const readsFileThatIsBack = Effect.gen(function* readsFileThatIsBack() {
+  const { workspace, after } = yield* opened;
+  yield* after("songs/main.fumx", SONG);
+  missOnce(workspace);
+  const back = yield* after("shared/notes.fumx", NOTES);
+
+  expect(back).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("followImports", (it) => {
   it.effect("reads what an opened song imports and notices when it changes", () =>
     Effect.gen(function* changes() {
@@ -151,17 +180,14 @@ layer(fixtureLayer)("followImports", (it) => {
     }),
   );
 
-  it.effect("takes a file that is gone before it is read for a missing one", () =>
-    Effect.gen(function* changes() {
-      const { after, without } = yield* opened;
-      const read = yield* after("songs/main.fumx", SONG);
-      const gone = yield* without("shared/notes.fumx");
-      const back = yield* after("shared/notes.fumx", NOTES);
+  it.effect(
+    "takes a file that is gone before it is read for a missing one",
+    () => takesGoneFileForMissing,
+  );
 
-      expect(read).toStrictEqual([]);
-      expect(gone).toContain("../shared/notes.fumx というファイルがありません");
-      expect(back).toStrictEqual([]);
-    }),
+  it.effect(
+    "reads a file again that is back after it was gone for a moment",
+    () => readsFileThatIsBack,
   );
 
   it.effect("tells about a song although another one changes while it is checked", () =>
