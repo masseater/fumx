@@ -1,11 +1,8 @@
-import { Array as Arr, Option, Order, pipe } from "effect";
+import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 import { isDrumPart } from "#/timeline/index.ts";
 import type { Part, Text } from "#/timeline/index.ts";
-
-/** @hime5 fumx.midi-lyrics.last */
-const LAST = 1;
 
 /** @hime5 fumx.midi-lyrics.sung */
 interface Sung {
@@ -39,17 +36,21 @@ const sungIn =
 
 const byMostSung = Order.mapInput(Order.flip(Order.Number), (sung: Sung) => sung.lyrics.length);
 
-const joinedAtOneTick = (joined: readonly Text[], lyric: Text): readonly Text[] =>
+const joinedAtOneTick = (lyrics: Arr.NonEmptyReadonlyArray<Text>): Text => ({
+  ...Arr.headNonEmpty(lyrics),
+  text: pipe(
+    lyrics,
+    Arr.map((lyric) => lyric.text),
+    Arr.join(""),
+  ),
+});
+
+const joinedAtEachTick: From<readonly Text[], readonly Text[]> = (lyrics) =>
   pipe(
-    Arr.last(joined),
-    Option.filter((last) => last.tick === lyric.tick),
-    Option.match({
-      onNone: () => [...joined, lyric],
-      onSome: (last) => [
-        ...Arr.dropRight(joined, LAST),
-        { ...last, text: `${last.text}${lyric.text}` },
-      ],
-    }),
+    lyrics,
+    Arr.groupBy((lyric) => String(lyric.tick)),
+    Rec.values,
+    Arr.map(joinedAtOneTick),
   );
 
 const withSung =
@@ -61,7 +62,7 @@ const withSung =
         if (part !== sung.part) {
           return part;
         }
-        return { ...part, lyrics: Arr.reduce(sung.lyrics, part.lyrics, joinedAtOneTick) };
+        return { ...part, lyrics: joinedAtEachTick([...part.lyrics, ...sung.lyrics]) };
       }),
     );
 

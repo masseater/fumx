@@ -1,36 +1,70 @@
-import { describe, expect, it } from "@effect/vitest";
-import { String as Str } from "effect";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
+import { subarray } from "fast-check";
 
+import { COMMON_CHORDS } from "./chords.test.fixture.ts";
 import { isCommonChord } from "./chords.ts";
 
-describe("isCommonChord", () => {
-  it.each([
-    ["a major triad", "C E G"],
-    ["a minor triad", "A C E"],
-    ["a diminished triad", "B D F"],
-    ["an augmented triad", "C E G#"],
-    ["a dominant seventh", "G B D F"],
-    ["a major seventh", "C E G B"],
-    ["a minor seventh", "D F A C"],
-    ["a half-diminished seventh", "B D F A"],
-    ["a diminished seventh", "B D F Ab"],
-    ["a suspended fourth", "C F G"],
-    ["a suspended second", "C D G"],
-    ["a sixth", "C E G A"],
-    ["an added ninth", "C E G D"],
-    ["a dominant ninth", "G B D F A"],
-    ["a power chord", "C G"],
-    ["a single note", "C"],
-  ])("accepts %s", (_name, notes) => {
-    expect(isCommonChord(Str.split(notes, " "))).toBe(true);
-  });
+/** @hime5 fumx-rules.chords-test.runs */
+const RUNS = 1000;
 
-  it.each([
-    ["a major triad with a sharp fourth", "C E F#"],
-    ["a cluster of three semitones", "C C# D"],
-    ["a major triad with its minor second", "C C# E G"],
-    ["a major triad with a tritone added", "C E G F#"],
-  ])("rejects %s", (_name, notes) => {
-    expect(isCommonChord(Str.split(notes, " "))).toBe(false);
-  });
+/** @hime5 fumx-rules.chords-test.one */
+const ONE = 1;
+
+/** @hime5 fumx-rules.chords-test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fumx-rules.chords-test.pitch-classes */
+const PITCH_CLASSES = Str.split("C C# D Eb E F F# G Ab A Bb B", " ");
+
+/** @hime5 fumx-rules.chords-test.marks */
+const MARKS = { held: "x", silent: "." };
+
+/** @hime5 fumx-rules.chords-test.most-notes */
+const MOST_NOTES = 6;
+
+const markOf =
+  (notes: readonly string[]) =>
+  (name: string): string => {
+    if (Arr.contains(notes, name)) {
+      return MARKS.held;
+    }
+    return MARKS.silent;
+  };
+
+const shapeFrom =
+  (notes: readonly string[]) =>
+  (root: string): string => {
+    const [below, upward] = Arr.span(PITCH_CLASSES, (name) => name !== root);
+    return pipe([...upward, ...below], Arr.map(markOf(notes)), Arr.join(""));
+  };
+
+oracleProperty({
+  id: "fumx-rules.chords.common",
+  owns: ["src/chords.ts#isCommonChord"],
+  law: {
+    statement:
+      "Pitch classes voice a common chord exactly when, counted up from one of them, they are the notes of a listed chord, or when they are a single note",
+    authority: "libs/fumx-rules/src/chords.ts#COMMON",
+    limits: "one spelling of each pitch class",
+  },
+  histories: {
+    arbitrary: subarray(PITCH_CLASSES, { minLength: ONE, maxLength: MOST_NOTES }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (notes) =>
+    notes.length === ONE ||
+    pipe(
+      notes,
+      Arr.map(shapeFrom(notes)),
+      Arr.some((shape) => Arr.contains(Rec.values(COMMON_CHORDS), shape)),
+    ),
+  driver: (notes, observe) => {
+    observe("common", isCommonChord(notes));
+  },
+  check: (_notes, observations, expected) =>
+    differs("common", "the chord is a listed one", observations, [
+      { checkpoint: "common", value: expected },
+    ]) ?? pass,
 });

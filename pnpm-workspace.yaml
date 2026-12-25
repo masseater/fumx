@@ -11,11 +11,13 @@ catalogMode: prefer
 
 catalog:
   "@r_masseater/lumbrixa": 0.1.1
+  "@tanstack/oracles": 0.0.11
+  fast-check: 4.11.1
   publint: 0.3.25
   string-width: 9.0.0
-  "@r_masseater/msch": 0.202.3
-  "@r_masseater/vpa": 0.6.2
-  "@r_masseater/vpa-lintframe": 0.6.2
+  "@r_masseater/msch": 0.203.0
+  "@r_masseater/vpa": 0.8.0
+  "@r_masseater/vpa-lintframe": 0.8.0
   ableton-als: 0.5.2
   fast-xml-parser: 5.12.1
   langium: 4.5.0
@@ -64,6 +66,8 @@ permissions:
   "@r_masseater/fumx-rules":
     skills: true
   "@r_masseater/vpa-lintframe":
+    skills: true
+  "@tanstack/oracles":
     skills: true
 audit:
   ignorePrune: true

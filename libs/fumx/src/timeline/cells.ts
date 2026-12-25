@@ -79,8 +79,11 @@ export const quoted: From<string, string> = (text) =>
 export const shareText: From<number, string> = (value) =>
   String(Number((value / FULL).toFixed(SHARE_DECIMALS)));
 
+export const writtenValueOf: From<number, number> = (value) =>
+  Number(value.toFixed(SEMITONE_DECIMALS));
+
 export const semitoneText: From<number, string> = (value) => {
-  const text = String(Number(value.toFixed(SEMITONE_DECIMALS)));
+  const text = String(writtenValueOf(value));
   if (value > NONE) {
     return `+${text}st`;
   }

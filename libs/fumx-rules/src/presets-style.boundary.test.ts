@@ -87,6 +87,19 @@ layer(services)("bach leaves a plain cadence alone", (it) => {
   );
 });
 
+layer(services)("bach flags a change that the chorales never make", (it) => {
+  it.effect("bach flags a change that the chorales never make", () =>
+    Effect.gen(function* rare() {
+      const found = yield* messagesOf(
+        song(["C3 E3 G3", "F3 A3 C4", "G3 B3 D4", "C3 E3 G3", "G3 B3 D4 F4", "D3 F3 A3"]),
+        bach(),
+      );
+
+      expect(found).toStrictEqual(["V I V7 → IIm is rare in Bach chorales (0%)"]);
+    }),
+  );
+});
+
 /** @hime5 fumx-rules.test.presets-style.rules */
 const RULES: StyleRules = {
   name: "test style",

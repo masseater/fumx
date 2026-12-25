@@ -107,8 +107,12 @@ const hitOf =
   (kit: Extract<LineKind, { kind: "kit" }>): HeadOf<HitNode> =>
   (hit) =>
   ({ sounding, placed }) => {
-    if (!Arr.contains(kit.voices, hit.voice)) {
-      const voices = Arr.join(kit.voices, ", ");
+    const others = pipe(
+      kit.voices,
+      Option.filter((voices) => !Arr.contains(voices, hit.voice)),
+    );
+    if (Option.isSome(others)) {
+      const voices = Arr.join(others.value, ", ");
       return {
         value: [],
         problems: [

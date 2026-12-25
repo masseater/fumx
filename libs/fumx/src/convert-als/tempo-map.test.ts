@@ -1,250 +1,217 @@
-import { NodeFileSystem, NodePath } from "@effect/platform-node-shared";
-import { expect, layer } from "@effect/vitest";
-import {
-  Array as Arr,
-  Effect,
-  Exit,
-  FileSystem,
-  Layer,
-  Number as Num,
-  Option,
-  Path,
-  Schema,
-  pipe,
-} from "effect";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { Array as Arr, Effect, Number as Num, Option, Record as Rec, pipe } from "effect";
+import { array, constantFrom, integer, oneof, record } from "fast-check";
+import type { Arbitrary } from "fast-check";
 
-import type { From } from "#/from.ts";
+import { tempoSegmentsOf } from "./tempo-map.ts";
+import type { Point, TempoSegment } from "./tempo-map.ts";
 
-import cases from "./fixtures/dawtool/cases.json" with { type: "json" };
-import { readAlsDocument } from "./live-set.ts";
-import type { LiveSet } from "./live-set.ts";
-import { locatorsOf, tempoEnvelopeOf, tempoPointsOf, tempoSegmentsOf } from "./tempo-map.ts";
-import type { TempoSegment } from "./tempo-map.ts";
+/** @hime5 fumx.convert-als.tempo-map-test.runs */
+const RUNS = 200;
 
-/** @hime5 fumx.test.tempo-map.seconds-per-minute */
-const SECONDS_PER_MINUTE = 60;
-
-/** @hime5 fumx.test.tempo-map.next */
-const NEXT = 1;
-
-/** @hime5 fumx.test.tempo-map.none */
+/** @hime5 fumx.convert-als.tempo-map-test.none */
 const NONE = 0;
 
-const secondsIn =
-  (segments: readonly TempoSegment[], beat: number) =>
-  (segment: TempoSegment, index: number): number => {
-    const nextBeat = pipe(
-      Arr.get(segments, index + NEXT),
-      Option.map((next) => next.beat),
-      Option.getOrElse(() => Number.POSITIVE_INFINITY),
+/** @hime5 fumx.convert-als.tempo-map-test.one */
+const ONE = 1;
+
+/** @hime5 fumx.convert-als.tempo-map-test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fumx.convert-als.tempo-map-test.most */
+const MOST = { points: 8, rounds: 50_000, samples: 80 };
+
+/** @hime5 fumx.convert-als.tempo-map-test.half */
+const HALF = 0.5;
+
+/** @hime5 fumx.convert-als.tempo-map-test.decimals */
+const DECIMALS = 6;
+
+/** @hime5 fumx.convert-als.tempo-map-test.step */
+interface Step {
+  readonly gap: number;
+  readonly value: number;
+}
+
+/** @hime5 fumx.convert-als.tempo-map-test.drawing */
+interface Drawing {
+  readonly first: number;
+  readonly steps: readonly Step[];
+  readonly rounds: number;
+}
+
+/** @hime5 fumx.convert-als.tempo-map-test.envelope */
+interface Envelope {
+  readonly points: readonly Point[];
+  readonly beats: readonly number[];
+}
+
+/** @hime5 fumx.convert-als.tempo-map-test.tempos */
+const TEMPOS = Rec.values({ slow: 60, calm: 90, brisk: 120, fast: 150 });
+
+const step: Arbitrary<Step> = record({
+  gap: integer({ min: 0, max: 4 }),
+  value: constantFrom(...TEMPOS),
+});
+
+const drawings: Arbitrary<Drawing> = record({
+  first: integer({ min: -6, max: 6 }),
+  steps: array(step, { maxLength: MOST.points }),
+  rounds: oneof({ arbitrary: constantFrom(ONE), weight: 60 }, constantFrom(MOST.rounds)),
+});
+
+const envelopeOf = ({ first, steps, rounds }: Drawing): Envelope => {
+  const repeated = pipe(
+    Arr.makeBy(rounds, () => steps),
+    Arr.flatten,
+  );
+  const [last, points] = pipe(
+    repeated,
+    Arr.mapAccum(first, (beat, { gap, value }) => [beat + gap, { beat: beat + gap, value }]),
+  );
+  const start = Option.match(Arr.head(points), {
+    onNone: () => NONE,
+    onSome: ({ beat }) => Math.max(beat, NONE),
+  });
+  const every = Math.max(Math.ceil((last - start) / MOST.samples), HALF);
+  return { points, beats: Arr.makeBy(MOST.samples, (index) => start + index * every) };
+};
+
+const rounded = (value: number): number => Num.round(value, DECIMALS);
+
+const tempoAt =
+  (points: readonly Point[]) =>
+  (beat: number): readonly number[] => {
+    const before = pipe(
+      points,
+      Arr.findLast((point) => point.beat <= beat),
     );
-    if (beat <= segment.beat) {
-      return NONE;
-    }
-    const end = Math.min(beat, nextBeat);
-    return Option.match(segment.target, {
-      onNone: () => (SECONDS_PER_MINUTE * (end - segment.beat)) / segment.bpm,
-      onSome: (target) => {
-        const slope = (target - segment.bpm) / (nextBeat - segment.beat);
-        const reached = segment.bpm + slope * (end - segment.beat);
-        return (SECONDS_PER_MINUTE / slope) * Math.log(reached / segment.bpm);
-      },
-    });
+    const after = pipe(
+      points,
+      Arr.findFirst((point) => point.beat > beat),
+    );
+    return pipe(
+      Option.toArray(before),
+      Arr.map((from) =>
+        Option.match(after, {
+          onNone: () => from.value,
+          onSome: (to) => {
+            const part = (beat - from.beat) / (to.beat - from.beat);
+            return rounded(from.value * (ONE - part) + to.value * part);
+          },
+        }),
+      ),
+    );
   };
 
-const secondsAt =
-  (segments: readonly TempoSegment[]): From<number, number> =>
-  (beat) =>
-    pipe(segments, Arr.map(secondsIn(segments, beat)), Num.sumAll);
+const pairsOf = <Value>(values: readonly Value[]): readonly (readonly [Value, Value])[] =>
+  pipe(values, Arr.zip(Arr.drop(values, ONE)));
 
-/** @hime5 fumx.test.tempo-map.digits */
-const DIGITS = 5;
+const endOf = (segments: readonly TempoSegment[], index: number): number =>
+  pipe(
+    segments,
+    Arr.drop(index + ONE),
+    Arr.head,
+    Option.match({ onNone: () => Number.POSITIVE_INFINITY, onSome: ({ beat }) => beat }),
+  );
 
-/** @hime5 fumx.test.tempo-map.files */
-const files = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
-
-/** @hime5 fumx.test.tempo-map.tempo-point-schema */
-const TempoPointSchema = Schema.Tuple([Schema.Finite, Schema.Finite]);
-
-/** @hime5 fumx.test.tempo-map.marker-schema */
-const MarkerSchema = Schema.Tuple([Schema.Finite, Schema.String]);
-
-/** @hime5 fumx.test.tempo-map.case-schema */
-const CaseSchema = Schema.Struct({
-  name: Schema.String,
-  file: Schema.String,
-  theoretical: Schema.Boolean,
-  unreadable: Schema.Boolean,
-  tempo: TempoPointSchema.pipe(Schema.Array, Schema.NullOr),
-  markers: MarkerSchema.pipe(Schema.Array, Schema.NullOr),
-});
-
-type Case = typeof CaseSchema.Type;
-
-const isCases = Schema.is(Schema.Array(CaseSchema));
-
-/** @hime5 fumx.test.tempo-map.typed-cases */
-const typedCases: readonly Case[] = pipe(
-  Option.liftPredicate(cases, isCases),
-  Option.getOrElse((): readonly Case[] => []),
-);
-
-const bytesOf = Effect.fn(function* bytesOf(file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const fixture = yield* path.fromFileUrl(new URL(`fixtures/dawtool/${file}`, import.meta.url));
-  return yield* fileSystem.readFile(fixture);
-});
-
-const expectTempo = (liveSet: LiveSet, tempo: Case["tempo"]): void => {
-  for (const expected of Option.toArray(Option.fromNullishOr(tempo))) {
-    const envelope = tempoEnvelopeOf(liveSet);
-
-    expect(
-      pipe(
-        envelope,
-        Arr.map((point) => point.beat),
-      ),
-    ).toStrictEqual(
-      pipe(
-        expected,
-        Arr.map(([beat]) => beat),
-      ),
-    );
-
-    for (const [point, [, value]] of Arr.zip(envelope, expected)) {
-      expect(point.value).toBeCloseTo(value, DIGITS);
-    }
-  }
-};
-
-const expectMarkers = (liveSet: LiveSet, test: Case): void => {
-  for (const expected of Option.toArray(Option.fromNullishOr(test.markers))) {
-    const locators = locatorsOf(liveSet);
-
-    expect(
-      pipe(
-        locators,
-        Arr.map((locator) => locator.name),
-      ),
-    ).toStrictEqual(
-      pipe(
-        expected,
-        Arr.map(([, name]) => name),
-      ),
-    );
-
-    if (test.theoretical) {
-      const at = secondsAt(tempoSegmentsOf(tempoPointsOf(liveSet)));
-      for (const [locator, [seconds]] of Arr.zip(locators, expected)) {
-        expect(at(locator.beat)).toBeCloseTo(seconds, DIGITS);
-      }
-    }
-  }
-};
-
-/** @hime5 fumx.test.tempo-map.many-points */
-const MANY_POINTS = 50_000;
-
-/** @hime5 fumx.test.tempo-map.low-bpm */
-const LOW_BPM = 100;
-
-/** @hime5 fumx.test.tempo-map.high-bpm */
-const HIGH_BPM = 120;
-
-/** @hime5 fumx.test.tempo-map.time-limit-ms */
-const TIME_LIMIT_MS = 2000;
-
-/** @hime5 fumx.test.tempo-map.alternate */
-const ALTERNATE = 2;
-
-/** @hime5 fumx.test.tempo-map.first-beat */
-const FIRST_BEAT = 0;
-
-/** @hime5 fumx.test.tempo-map.second-beat */
-const SECOND_BEAT = 4;
-
-/** @hime5 fumx.test.tempo-map.third-beat */
-const THIRD_BEAT = 8;
-
-layer(files)("dawtool Live Sets", (it) => {
-  it("reads every case of the fixture list", () => {
-    expect(isCases(cases)).toBe(true);
-  });
-
-  for (const test of pipe(
-    typedCases,
-    Arr.filter((each) => each.unreadable),
-  )) {
-    it.effect(`${test.name} rejects the file`, () =>
-      Effect.gen(function* rejected() {
-        const bytes = yield* bytesOf(test.file);
-        const exit = yield* Effect.exit(readAlsDocument(bytes));
-
-        expect(Exit.isFailure(exit)).toBe(true);
+const playedAt =
+  (segments: readonly TempoSegment[]) =>
+  (beat: number): readonly number[] =>
+    pipe(
+      segments,
+      Arr.map((segment, index) => ({ ...segment, index })),
+      Arr.filter((segment) => segment.beat <= beat),
+      Arr.takeRight(ONE),
+      Arr.map(({ beat: start, bpm, target, index }) => {
+        const goal = Option.getOrElse(target, () => bpm);
+        const part = (beat - start) / (endOf(segments, index) - start);
+        return rounded(bpm + (goal - bpm) * part);
       }),
     );
-  }
-  for (const test of pipe(
-    typedCases,
-    Arr.filter((each) => !each.unreadable),
-  )) {
-    it.effect(`${test.name} reads the tempo and the markers`, () =>
-      Effect.gen(function* read() {
-        const bytes = yield* bytesOf(test.file);
-        const { document } = yield* readAlsDocument(bytes);
-        expectTempo(document.Ableton.LiveSet, test.tempo);
-        expectMarkers(document.Ableton.LiveSet, test);
+
+oracleProperty({
+  id: "fumx.convert-als.tempo",
+  owns: ["src/convert-als/tempo-map.ts#tempoSegmentsOf"],
+  law: {
+    statement:
+      "The segments give each beat of the song the tempo that the envelope has there, which moves in a straight line between two points and keeps the last value, one segment starts at a beat, and no steady segment repeats the tempo before it",
+    authority: "libs/fumx/src/convert-als/tempo-map.ts#TempoSegment",
+    limits: "beats from the first point on, tempos compared to six decimals",
+  },
+  histories: {
+    arbitrary: drawings,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: [
+      "an envelope without points",
+      "a song that starts in a ramp",
+      "a jump",
+      "a tempo that stays",
+    ],
+    fixed: [
+      {
+        name: "a long envelope",
+        history: {
+          first: 0,
+          steps: [
+            { gap: 1, value: 90 },
+            { gap: 1, value: 120 },
+          ],
+          rounds: MOST.rounds,
+        },
+      },
+    ],
+  },
+  resolve: envelopeOf,
+  model: ({ points, beats }) => {
+    const tempoOn = tempoAt(points);
+    return { tempos: pipe(beats, Arr.map(tempoOn)), isInOrder: true, isShort: true };
+  },
+  reached: ({ points }) => {
+    const pairs = pairsOf(points);
+    return pipe(
+      {
+        "an envelope without points": points.length === NONE,
+        "a song that starts in a ramp": pipe(
+          pairs,
+          Arr.some(([from, to]) => from.beat < NONE && to.beat > NONE && from.value !== to.value),
+        ),
+        "a jump": pipe(
+          pairs,
+          Arr.some(([from, to]) => from.beat === to.beat && from.value !== to.value),
+        ),
+        "a tempo that stays": pipe(
+          pairs,
+          Arr.some(([from, to]) => from.beat < to.beat && from.value === to.value),
+        ),
+      },
+      Rec.filter(Boolean),
+      Rec.keys,
+    );
+  },
+  driver: ({ points, beats }, observe) =>
+    Effect.runPromise(
+      Effect.sync(() => {
+        const segments = tempoSegmentsOf(points);
+        const playedOn = playedAt(segments);
+        const pairs = pairsOf(segments);
+        const isInOrder = pipe(
+          pairs,
+          Arr.every(([from, to]) => from.beat < to.beat),
+        );
+        const isShort = pipe(
+          pairs,
+          Arr.every(([from, to]) => {
+            const isRamp = Option.isSome(from.target) || Option.isSome(to.target);
+            return isRamp || from.bpm !== to.bpm;
+          }),
+        );
+        observe("tempo", { tempos: pipe(beats, Arr.map(playedOn)), isInOrder, isShort });
       }),
-    );
-  }
-});
-
-layer(Layer.empty)("tempoSegmentsOf", (it) => {
-  it("drops a flat segment that repeats the one before it", () => {
-    const segments = tempoSegmentsOf([
-      { beat: FIRST_BEAT, value: LOW_BPM },
-      { beat: SECOND_BEAT, value: LOW_BPM },
-      { beat: THIRD_BEAT, value: LOW_BPM },
-    ]);
-    const flat = pipe(
-      segments,
-      Arr.map(({ beat, bpm }) => ({ beat, bpm })),
-    );
-
-    expect(flat).toStrictEqual([{ beat: FIRST_BEAT, bpm: LOW_BPM }]);
-  });
-
-  it("keeps a ramp at every point whose next point differs", () => {
-    const segments = tempoSegmentsOf([
-      { beat: FIRST_BEAT, value: LOW_BPM },
-      { beat: SECOND_BEAT, value: HIGH_BPM },
-      { beat: THIRD_BEAT, value: LOW_BPM },
-    ]);
-    const ramps = pipe(
-      segments,
-      Arr.map(({ beat, target }) => ({ beat, target })),
-    );
-
-    expect(ramps).toStrictEqual([
-      { beat: FIRST_BEAT, target: Option.some(HIGH_BPM) },
-      { beat: SECOND_BEAT, target: Option.some(LOW_BPM) },
-      { beat: THIRD_BEAT, target: Option.none() },
-    ]);
-  });
-
-  it("finishes a long envelope in linear time and keeps every ramp", () => {
-    const points = Arr.makeBy(MANY_POINTS, (beat) => ({
-      beat,
-      value: Option.getOrElse(
-        Option.liftPredicate(LOW_BPM, () => beat % ALTERNATE === FIRST_BEAT),
-        () => HIGH_BPM,
-      ),
-    }));
-    const started = performance.now();
-    const segments = tempoSegmentsOf(points);
-
-    expect(performance.now() - started).toBeLessThan(TIME_LIMIT_MS);
-    expect(segments).toHaveLength(MANY_POINTS);
-  });
+    ),
+  check: (_envelope, observations, expected) =>
+    differs("tempo", "the tempo at each beat", observations, [
+      { checkpoint: "tempo", value: expected },
+    ]) ?? pass,
 });

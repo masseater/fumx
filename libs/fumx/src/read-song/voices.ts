@@ -14,18 +14,16 @@ export interface Voice {
 
 const voicesOf =
   (kits: Song["kits"]) =>
-  (name: string): readonly string[] =>
+  (name: string): Option.Option<readonly string[]> =>
     pipe(
       kits,
       Arr.findFirst((kit) => kit.name === name),
-      Option.match({
-        onNone: () => [],
-        onSome: (kit) =>
-          pipe(
-            kit.voices,
-            Arr.map((voice) => voice.name),
-          ),
-      }),
+      Option.map((kit) =>
+        pipe(
+          kit.voices,
+          Arr.map((voice) => voice.name),
+        ),
+      ),
     );
 
 const sourceKindOf =

@@ -1,5 +1,5 @@
 import { chordsOf } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { Chord, Note } from "tonal";
 
 import type { ChordSpan, KeySpan, Song, Sounding } from "#/song-types.ts";
@@ -77,11 +77,16 @@ export interface ReadChord {
   readonly kind: string;
 }
 
-export const chordOf = (symbol: string): Option.Option<ReadChord> => {
-  const chord = Chord.get(symbol);
-  return Option.flatMap(Option.fromNullishOr(Note.chroma(chord.tonic ?? "")), (chroma) =>
-    Option.map(kindOf(chord.type, chord.quality), (kind) => ({ chroma, kind })),
+export const rootOf = (symbol: string): Option.Option<number> =>
+  pipe(
+    Option.fromNullishOr(Chord.get(symbol).tonic),
+    Option.filter(Str.isNonEmpty),
+    Option.map((name) => Note.chroma(name)),
   );
+
+export const chordOf = (symbol: string): Option.Option<ReadChord> => {
+  const { type, quality } = Chord.get(symbol);
+  return Option.all({ chroma: rootOf(symbol), kind: kindOf(type, quality) });
 };
 
 export const degreeOf =

@@ -28,7 +28,11 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedDuplicatedPackages": ["@r_masseater/fumx"],
+        "allowedDuplicatedPackages": [
+          "@r_masseater/fumx",
+          "@r_masseater/vpa",
+          "@r_masseater/vpa-lintframe"
+        ],
         "allowedExperimentalApis": [
           "@r_masseater/fumx",
           "@r_masseater/lumbrixa",

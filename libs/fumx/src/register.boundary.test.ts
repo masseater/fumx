@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 /** @hime5 fumx.test.register.fixtures */
-const FIXTURES = new URL("./build-song-module/fixtures/", import.meta.url);
+const FIXTURES = new URL("../tests/fixtures/", import.meta.url);
 
 /** @hime5 fumx.test.register.module */
 const REGISTER = new URL("./register.ts", import.meta.url).href;

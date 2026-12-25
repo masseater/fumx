@@ -3,6 +3,16 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  msch: {
+    oracles: true,
+    fallow: {
+      dynamicallyLoaded: [
+        "bin/build-genre-tables.ts",
+        "bin/build-style-tables.ts",
+        "bin/find-habits.ts",
+      ],
+    },
+  },
   run: {
     tasks: {
       typecheck: "tsrs --runExternalCode",

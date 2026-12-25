@@ -1,268 +1,309 @@
-import { expect, it } from "@effect/vitest";
-import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { Array as Arr, Effect, Number as Num, Option, Order, Record as Rec, pipe } from "effect";
+import { array, boolean, constantFrom, integer, oneof, record } from "fast-check";
+import type { Arbitrary } from "fast-check";
 
 import { notesOfClip } from "./clips.ts";
 import type { AlsClip } from "./live-set.ts";
 
-/** @hime5 fumx.test.clips.note-spec */
-interface NoteSpec {
-  readonly time: number;
-  readonly duration: number;
-  readonly key: number;
-  readonly velocity?: number;
-  readonly enabled?: boolean;
+/** @hime5 fumx.convert-als.clips-test.runs */
+const RUNS = 200;
+
+/** @hime5 fumx.convert-als.clips-test.none */
+const NONE = 0;
+
+/** @hime5 fumx.convert-als.clips-test.one */
+const ONE = 1;
+
+/** @hime5 fumx.convert-als.clips-test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fumx.convert-als.clips-test.most */
+const MOST = { notes: 8, rare: 8 };
+
+/** @hime5 fumx.convert-als.clips-test.grid */
+const GRID = 4;
+
+/** @hime5 fumx.convert-als.clips-test.tenths */
+const TENTHS = 10;
+
+/** @hime5 fumx.convert-als.clips-test.rounds-up */
+const ROUNDS_UP = 5;
+
+/** @hime5 fumx.convert-als.clips-test.default-release */
+const DEFAULT_RELEASE = 64;
+
+/** @hime5 fumx.convert-als.clips-test.hour */
+const HOUR = 120_000;
+
+/** @hime5 fumx.convert-als.clips-test.pitches */
+const PITCHES = Rec.values({ low: 36, middle: 60, third: 64, fifth: 67 });
+
+/** @hime5 fumx.convert-als.clips-test.note */
+interface Note {
+  readonly at: number;
+  readonly length: number;
+  readonly midi: number;
+  readonly velocity: number;
+  readonly release: Option.Option<number>;
+  readonly isEnabled: boolean;
 }
 
-/** @hime5 fumx.test.clips.played */
-interface Played {
+/** @hime5 fumx.convert-als.clips-test.clip */
+interface Clip {
+  readonly start: number;
+  readonly length: number;
+  readonly loopStart: number;
+  readonly loopLength: number;
+  readonly marker: number;
+  readonly isLooped: boolean;
+  readonly isDisabled: boolean;
+  readonly notes: readonly Note[];
+}
+
+/** @hime5 fumx.convert-als.clips-test.sounding */
+interface Sounding {
   readonly beat: number;
   readonly length: number;
   readonly midi: number;
+  readonly velocity: number;
+  readonly release: number;
 }
 
-/** @hime5 fumx.test.clips.default-velocity */
-const DEFAULT_VELOCITY = 100;
+/** @hime5 fumx.convert-als.clips-test.tenths-arbitrary */
+const tenths = oneof(integer({ min: 1, max: 1270 }), constantFrom(NONE));
 
-/** @hime5 fumx.test.clips.default-release */
-const DEFAULT_RELEASE = 64;
+/** @hime5 fumx.convert-als.clips-test.mostly */
+const mostly = oneof({ arbitrary: constantFrom(true), weight: MOST.rare }, constantFrom(false));
 
-/** @hime5 fumx.test.clips.no-offset */
-const NO_OFFSET = 0;
+/** @hime5 fumx.convert-als.clips-test.seldom */
+const seldom = oneof({ arbitrary: constantFrom(false), weight: MOST.rare }, constantFrom(true));
 
-/** @hime5 fumx.test.clips.hour-in-beats */
-const HOUR_IN_BEATS = 30_000;
+/** @hime5 fumx.convert-als.clips-test.releases */
+const releases = oneof(
+  tenths.map((value) => Option.some(value)),
+  constantFrom(Option.none<number>()),
+);
 
-const flagOf = (value: boolean): "true" | "false" =>
-  Bool.match(value, { onFalse: () => "false", onTrue: () => "true" });
+/** @hime5 fumx.convert-als.clips-test.notes */
+const notes = array(
+  record({
+    at: integer({ min: -4, max: 20 }),
+    length: integer({ min: 0, max: 8 }),
+    midi: constantFrom(...PITCHES),
+    velocity: tenths,
+    release: releases,
+    isEnabled: mostly,
+  }),
+  { maxLength: MOST.notes },
+);
 
-/** @hime5 fumx.test.clips.clip-spec */
-interface ClipSpec {
-  readonly start: number;
-  readonly end: number;
-  readonly loopStart: number;
-  readonly loopEnd: number;
-  readonly startRelative?: number;
-  readonly loopOn: boolean;
-  readonly disabled?: boolean;
-  readonly notes: readonly NoteSpec[];
-}
+/** @hime5 fumx.convert-als.clips-test.lengths */
+const lengths = oneof({ arbitrary: integer({ min: 0, max: 40 }), weight: 40 }, constantFrom(HOUR));
 
-const clipOf = (spec: ClipSpec): AlsClip => ({
-  CurrentStart: { Value: spec.start },
-  CurrentEnd: { Value: spec.end },
-  Loop: {
-    LoopStart: { Value: spec.loopStart },
-    LoopEnd: { Value: spec.loopEnd },
-    StartRelative: { Value: spec.startRelative ?? NO_OFFSET },
-    LoopOn: { Value: flagOf(spec.loopOn) },
-  },
-  Disabled: { Value: flagOf(spec.disabled ?? false) },
-  Notes: {
-    KeyTracks: {
-      KeyTrack: pipe(
-        spec.notes,
-        Arr.map((note) => ({
-          MidiKey: { Value: note.key },
-          Notes: {
-            MidiNoteEvent: [
-              {
-                Time: note.time,
-                Duration: note.duration,
-                Velocity: note.velocity ?? DEFAULT_VELOCITY,
-                OffVelocity: DEFAULT_RELEASE,
-                IsEnabled: flagOf(note.enabled ?? true),
-              },
-            ],
-          },
-        })),
-      ),
-    },
-  },
+/** @hime5 fumx.convert-als.clips-test.loop-lengths */
+const loopLengths = oneof(
+  { arbitrary: integer({ min: 1, max: 12 }), weight: MOST.rare },
+  constantFrom(NONE),
+);
+
+const clips: Arbitrary<Clip> = record({
+  start: integer({ min: 0, max: 16 }),
+  length: lengths,
+  loopStart: integer({ min: -4, max: 8 }),
+  loopLength: loopLengths,
+  marker: integer({ min: -16, max: 16 }),
+  isLooped: boolean(),
+  isDisabled: seldom,
+  notes,
 });
 
-const played = (spec: ClipSpec): readonly Played[] =>
-  pipe(
-    notesOfClip(clipOf(spec)),
-    Arr.map((note) => ({ beat: note.beat, length: note.length, midi: note.midi })),
-  );
+const comesRound = ({ isLooped, loopLength }: Clip): boolean => isLooped && loopLength > NONE;
 
-it("plays an unlooped clip from its start marker for the clip length", () => {
-  expect(
-    played({
-      start: 8,
-      end: 10,
-      loopStart: 1,
-      loopEnd: 4,
-      loopOn: false,
-      notes: [
-        { time: 0, duration: 1, key: 60 },
-        { time: 1, duration: 0.5, key: 62 },
-        { time: 2.5, duration: 1, key: 64 },
-        { time: 3.5, duration: 1, key: 65 },
-      ],
-    }),
-  ).toStrictEqual([
-    { beat: 8, length: 0.5, midi: 62 },
-    { beat: 9.5, length: 0.5, midi: 64 },
-  ]);
-});
-
-it("repeats a looped clip until the clip end", () => {
-  expect(
-    played({
-      start: 0,
-      end: 5,
-      loopStart: 0,
-      loopEnd: 2,
-      loopOn: true,
-      notes: [
-        { time: 0, duration: 0.5, key: 60 },
-        { time: 1, duration: 0.5, key: 62 },
-      ],
-    }),
-  ).toStrictEqual([
-    { beat: 0, length: 0.5, midi: 60 },
-    { beat: 1, length: 0.5, midi: 62 },
-    { beat: 2, length: 0.5, midi: 60 },
-    { beat: 3, length: 0.5, midi: 62 },
-    { beat: 4, length: 0.5, midi: 60 },
-  ]);
-});
-
-it("repeats a short loop for a whole hour", () => {
-  const notes = played({
-    start: 0,
-    end: HOUR_IN_BEATS,
-    loopStart: 0,
-    loopEnd: 1,
-    loopOn: true,
-    notes: [{ time: 0, duration: 0.5, key: 60 }],
-  });
-
-  expect(notes).toHaveLength(HOUR_IN_BEATS);
-  expect(Arr.last(notes)).toStrictEqual(Option.some({ beat: 29_999, length: 0.5, midi: 60 }));
-});
-
-it("starts a looped clip at the start marker and wraps to the loop start", () => {
-  expect(
-    played({
-      start: 4,
-      end: 8,
-      loopStart: 0,
-      loopEnd: 2,
-      startRelative: 1,
-      loopOn: true,
-      notes: [
-        { time: 0, duration: 0.5, key: 60 },
-        { time: 1, duration: 0.5, key: 62 },
-      ],
-    }),
-  ).toStrictEqual([
-    { beat: 4, length: 0.5, midi: 62 },
-    { beat: 5, length: 0.5, midi: 60 },
-    { beat: 6, length: 0.5, midi: 62 },
-    { beat: 7, length: 0.5, midi: 60 },
-  ]);
-});
-
-it("wraps a start marker before the loop start into the loop", () => {
-  expect(
-    played({
-      start: 0,
-      end: 2,
-      loopStart: 2,
-      loopEnd: 4,
-      startRelative: -1,
-      loopOn: true,
-      notes: [
-        { time: 1, duration: 0.5, key: 59 },
-        { time: 2, duration: 0.5, key: 60 },
-        { time: 3, duration: 0.5, key: 62 },
-      ],
-    }),
-  ).toStrictEqual([
-    { beat: 0, length: 0.5, midi: 62 },
-    { beat: 1, length: 0.5, midi: 60 },
-  ]);
-});
-
-it("cuts a note at the loop end and at the clip end", () => {
-  expect(
-    played({
-      start: 0,
-      end: 3,
-      loopStart: 0,
-      loopEnd: 2,
-      loopOn: true,
-      notes: [{ time: 1.5, duration: 2, key: 60 }],
-    }),
-  ).toStrictEqual([{ beat: 1.5, length: 0.5, midi: 60 }]);
-  expect(
-    played({
-      start: 0,
-      end: 1,
-      loopStart: 0,
-      loopEnd: 4,
-      loopOn: false,
-      notes: [{ time: 0.5, duration: 2, key: 60 }],
-    }),
-  ).toStrictEqual([{ beat: 0.5, length: 0.5, midi: 60 }]);
-});
-
-it("skips disabled notes and disabled clips", () => {
-  const spec: ClipSpec = {
-    start: 0,
-    end: 4,
-    loopStart: 0,
-    loopEnd: 4,
-    loopOn: false,
-    notes: [
-      { time: 0, duration: 1, key: 60, velocity: 100, enabled: false },
-      { time: 1, duration: 1, key: 62 },
-    ],
+const positionAt =
+  (clip: Clip) =>
+  (step: number): number => {
+    if (!comesRound(clip)) {
+      return clip.loopStart + step;
+    }
+    const passed = (clip.marker + step) % clip.loopLength;
+    return clip.loopStart + ((passed + clip.loopLength) % clip.loopLength);
   };
 
-  expect(played(spec)).toStrictEqual([{ beat: 1, length: 1, midi: 62 }]);
-  expect(played({ ...spec, disabled: true })).toStrictEqual([]);
-});
+const heldIn = (clip: Clip, step: number, note: Note): number =>
+  pipe(
+    Arr.makeBy(Math.max(note.length, ONE), (passed) => passed),
+    Arr.takeWhile(
+      (passed) =>
+        passed < note.length &&
+        step + passed < clip.length &&
+        positionAt(clip)(step + passed) === note.at + passed,
+    ),
+  ).length;
 
-it("rounds fractional velocities and keeps the release", () => {
-  const notes = notesOfClip(
-    clipOf({
-      start: 0,
-      end: 1,
-      loopStart: 0,
-      loopEnd: 1,
-      loopOn: false,
-      notes: [{ time: 0, duration: 1, key: 60, velocity: 99.6 }],
-    }),
+const nearest = (value: number): number => Math.floor((value + ROUNDS_UP) / TENTHS);
+
+const releaseOf = ({ release }: Note): number =>
+  pipe(
+    release,
+    Option.filter((value) => value !== NONE),
+    Option.match({ onNone: () => DEFAULT_RELEASE, onSome: nearest }),
   );
 
-  expect(
-    pipe(
-      notes,
-      Arr.map((note) => ({ velocity: note.velocity, release: note.release })),
+const byPitch = Order.mapInput(Order.Number, ({ midi }: Note) => midi);
+
+const soundingIn = (clip: Clip): readonly Sounding[] => {
+  const position = positionAt(clip);
+  const enabled = pipe(
+    clip.notes,
+    Arr.filter(({ isEnabled }) => isEnabled && !clip.isDisabled),
+    Arr.sortBy(byPitch),
+  );
+  return pipe(
+    Arr.makeBy(clip.length + ONE, (step) => step),
+    Arr.filter((step) => step < clip.length),
+    Arr.flatMap((step) =>
+      pipe(
+        enabled,
+        Arr.filter(({ at }) => at === position(step)),
+        Arr.map((note) => ({
+          beat: (clip.start + step) / GRID,
+          length: heldIn(clip, step, note) / GRID,
+          midi: note.midi,
+          velocity: nearest(note.velocity),
+          release: releaseOf(note),
+        })),
+      ),
     ),
-  ).toStrictEqual([{ velocity: 100, release: 64 }]);
+  );
+};
+
+const flagOf = (isSet: boolean): "true" | "false" =>
+  Option.match(
+    Option.liftPredicate("true" as const, () => isSet),
+    { onNone: () => "false", onSome: (flag) => flag },
+  );
+
+/** @hime5 fumx.convert-als.clips-test.live-note */
+interface LiveNote {
+  readonly Time: number;
+  readonly Duration: number;
+  readonly Velocity: number;
+  readonly OffVelocity?: number;
+  readonly IsEnabled: ReturnType<typeof flagOf>;
+}
+
+const eventOf = ({ at, length, velocity, release, isEnabled }: Note): LiveNote => ({
+  Time: at / GRID,
+  Duration: length / GRID,
+  Velocity: velocity / TENTHS,
+  IsEnabled: flagOf(isEnabled),
+  ...pipe(
+    release,
+    Option.match({ onNone: () => ({}), onSome: (value) => ({ OffVelocity: value / TENTHS }) }),
+  ),
 });
 
-it("orders the notes by start and pitch", () => {
-  expect(
-    played({
-      start: 0,
-      end: 2,
-      loopStart: 0,
-      loopEnd: 2,
-      loopOn: false,
-      notes: [
-        { time: 1, duration: 1, key: 64 },
-        { time: 0, duration: 1, key: 67 },
-        { time: 0, duration: 1, key: 60 },
-      ],
-    }),
-  ).toStrictEqual([
-    { beat: 0, length: 1, midi: 60 },
-    { beat: 0, length: 1, midi: 67 },
-    { beat: 1, length: 1, midi: 64 },
-  ]);
+const liveClipOf = (clip: Clip): AlsClip => {
+  const keyTracks = pipe(
+    PITCHES,
+    Arr.map((midi) => ({
+      MidiKey: { Value: midi },
+      Notes: {
+        MidiNoteEvent: pipe(
+          clip.notes,
+          Arr.filter((note) => note.midi === midi),
+          Arr.map(eventOf),
+        ),
+      },
+    })),
+  );
+  return {
+    CurrentStart: { Value: clip.start / GRID },
+    CurrentEnd: { Value: (clip.start + clip.length) / GRID },
+    Loop: {
+      LoopStart: { Value: clip.loopStart / GRID },
+      LoopEnd: { Value: (clip.loopStart + clip.loopLength) / GRID },
+      StartRelative: { Value: clip.marker / GRID },
+      LoopOn: { Value: flagOf(clip.isLooped) },
+    },
+    Disabled: { Value: flagOf(clip.isDisabled) },
+    Notes: { KeyTracks: { KeyTrack: keyTracks } },
+  };
+};
+
+const LONG: Clip = {
+  start: 0,
+  length: HOUR,
+  loopStart: 0,
+  loopLength: 4,
+  marker: 0,
+  isLooped: true,
+  isDisabled: false,
+  notes: [{ at: 0, length: 2, midi: 60, velocity: 1000, release: Option.none(), isEnabled: true }],
+};
+
+oracleProperty({
+  id: "fumx.convert-als.clips",
+  owns: ["src/convert-als/clips.ts#notesOfClip"],
+  law: {
+    statement:
+      "A clip plays each enabled note whenever its position passes the note, until the note, the loop or the clip ends, and its position starts at the start marker inside the loop and comes round at the end of the loop",
+    authority: "libs/fumx/src/convert-als/clips.ts",
+    limits: "times on a grid of quarter beats",
+  },
+  histories: {
+    arbitrary: clips,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: [
+      "a loop that comes round",
+      "a marker outside the loop",
+      "a loop without length",
+      "a note that is cut",
+      "a disabled note",
+      "a disabled clip",
+    ],
+    fixed: [{ name: "a short loop for an hour", history: LONG }],
+  },
+  model: soundingIn,
+  reached: (clip, _trace, sounding) => {
+    const isPlaying = sounding.length > NONE;
+    const isRound = comesRound(clip) && isPlaying;
+    const lengthsOf = pipe(
+      clip.notes,
+      Arr.map(({ length }) => length / GRID),
+    );
+    return pipe(
+      {
+        "a loop that comes round": isRound && clip.length > clip.loopLength,
+        "a marker outside the loop":
+          isRound && !Num.between(clip.marker, { minimum: NONE, maximum: clip.loopLength }),
+        "a loop without length": clip.isLooped && isPlaying && clip.loopLength === NONE,
+        "a note that is cut": pipe(
+          sounding,
+          Arr.some(({ length }) => !Arr.contains(lengthsOf, length)),
+        ),
+        "a disabled note":
+          isPlaying &&
+          pipe(
+            clip.notes,
+            Arr.some(({ isEnabled }) => !isEnabled),
+          ),
+        "a disabled clip": clip.isDisabled && clip.notes.length > NONE,
+      },
+      Rec.filter(Boolean),
+      Rec.keys,
+    );
+  },
+  driver: (clip, observe) =>
+    Effect.runPromise(
+      Effect.sync(() => {
+        observe("notes", notesOfClip(liveClipOf(clip)));
+      }),
+    ),
+  check: (_clip, observations, expected) =>
+    differs("notes", "the notes that sound", observations, [
+      { checkpoint: "notes", value: expected },
+    ]) ?? pass,
 });

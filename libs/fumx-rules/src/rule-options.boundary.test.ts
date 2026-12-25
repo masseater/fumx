@@ -15,24 +15,47 @@ bar meter 4/4 tempo 120bpm {
 }
 `;
 
+/** @hime5 fumx-rules.test.rule-options.refusal */
+interface Refusal {
+  readonly rule: string;
+  readonly options: RuleOptions;
+  readonly reason: string;
+}
+
 /** @hime5 fumx-rules.test.rule-options.refused */
-const REFUSED: readonly (readonly [string, RuleOptions, string])[] = [
-  ["pop/melody-leap", { maxLeap: 7 }, "maxLeap is not an option of this rule; it takes max"],
-  ["pop/melody-leap", { max: "7" }, "max must be a number"],
-  ["pop/breath", { second: 4 }, "second is not an option of this rule; it takes seconds, rest"],
-  ["harmony/voice-jump", { max: ["4"] }, "max must be a number"],
-  ["pop/part-range", { range: {} }, "range is not an option of this rule; it takes ranges"],
-  ["pop/part-range", { ranges: ["A3", "E5"] }, "ranges must map a track or a role to its range"],
-  [
-    "pop/part-range",
-    { ranges: { lead: ["E5", "A3"] } },
-    'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
-  ],
-  [
-    "pop/part-range",
-    { ranges: { lead: ["A3", "H5"] } },
-    'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
-  ],
+const REFUSED: readonly Refusal[] = [
+  {
+    rule: "pop/melody-leap",
+    options: { maxLeap: 7 },
+    reason: "maxLeap is not an option of this rule; it takes max",
+  },
+  { rule: "pop/melody-leap", options: { max: "7" }, reason: "max must be a number" },
+  {
+    rule: "pop/breath",
+    options: { second: 4 },
+    reason: "second is not an option of this rule; it takes seconds, rest",
+  },
+  { rule: "harmony/voice-jump", options: { max: ["4"] }, reason: "max must be a number" },
+  {
+    rule: "pop/part-range",
+    options: { range: {} },
+    reason: "range is not an option of this rule; it takes ranges",
+  },
+  {
+    rule: "pop/part-range",
+    options: { ranges: ["A3", "E5"] },
+    reason: "ranges must map a track or a role to its range",
+  },
+  {
+    rule: "pop/part-range",
+    options: { ranges: { lead: ["E5", "A3"] } },
+    reason: 'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
+  },
+  {
+    rule: "pop/part-range",
+    options: { ranges: { lead: ["A3", "H5"] } },
+    reason: 'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
+  },
 ];
 
 type Failure = Effect.Success<ReturnType<typeof lintText>>;
@@ -55,12 +78,10 @@ const failureOf = (
   );
 
 layer(services)("options of the rules", (it) => {
-  for (const [rule, options, reason] of REFUSED) {
-    it.effect(`${rule} says ${reason}`, () =>
-      Effect.map(failureOf(rule, options), (message) => {
-        expect(message).toContain(rule);
-        expect(message).toContain(reason);
-      }),
-    );
-  }
+  it.effect.each(REFUSED)("$rule says $reason", ({ rule, options, reason }) =>
+    Effect.map(failureOf(rule, options), (message) => {
+      expect(message).toContain(rule);
+      expect(message).toContain(reason);
+    }),
+  );
 });

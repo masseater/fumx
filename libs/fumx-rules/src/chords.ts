@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 import { Chord } from "tonal";
 
 /** @hime5 fumx-rules.chords.common-qualities */
@@ -33,8 +33,8 @@ const DYAD = 2;
 
 const isCommonName = (name: string): boolean =>
   pipe(
-    Arr.head(Chord.get(name).aliases),
-    Option.exists((alias) => Arr.contains(COMMON, alias)),
+    Chord.get(name).aliases,
+    Arr.some((alias) => Arr.contains(COMMON, alias)),
   );
 
 export const isCommonChord = (pitchClasses: readonly string[]): boolean => {
