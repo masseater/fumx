@@ -11,10 +11,5 @@ publish = false
 serde = { version = "=1.0.230", features = ["derive"] }
 vpa-lintframe = { git = "https://github.com/masseater/vpa", tag = "vpa-lintframe-v0.5.0" }
 
-[lints.rust]
-unsafe_code = "forbid"
-
-[lints.clippy]
-pedantic = { level = "warn", priority = -1 }
-missing_errors_doc = "allow"
-missing_panics_doc = "allow"
+[lints]
+workspace = true
