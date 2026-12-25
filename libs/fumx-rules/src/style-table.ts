@@ -23,17 +23,32 @@ export interface Context {
   readonly total: number;
 }
 
+/** @hime5 fumx-rules.style-table.start */
+const START = 0;
+
 /** @hime5 fumx-rules.style-table.first */
 const FIRST = 1;
 
-const contextOf =
-  (table: StyleTable, seen: number, before: readonly Step[]) =>
-  (length: number): Option.Option<Context> => {
-    const words = pipe(
-      Arr.takeRight(before, length),
+/** @hime5 fumx-rules.style-table.judge */
+export interface Judge {
+  readonly table: StyleTable;
+  readonly seen: number;
+  readonly steps: readonly Step[];
+}
+
+export const tokensBefore =
+  (steps: readonly Step[], index: number) =>
+  (length: number): string =>
+    pipe(
+      steps.slice(Math.max(START, index - length), index),
       Arr.map((step) => step.token),
       Arr.join(" "),
     );
+
+const contextOf =
+  ({ table, seen, steps }: Judge, index: number) =>
+  (length: number): Option.Option<Context> => {
+    const words = tokensBefore(steps, index)(length);
     return pipe(
       Rec.get(table.transitions, words),
       Option.map((next) => ({ words, next, total: Num.sumAll(Rec.values(next)) })),
@@ -41,17 +56,11 @@ const contextOf =
     );
   };
 
-/** @hime5 fumx-rules.style-table.judge */
-export interface Judge {
-  readonly table: StyleTable;
-  readonly seen: number;
-}
-
 export const longestContext =
-  ({ table, seen }: Judge) =>
-  (before: readonly Step[]): Option.Option<Context> =>
+  (judge: Judge) =>
+  (index: number): Option.Option<Context> =>
     pipe(
-      Arr.range(FIRST, Math.min(table.order, before.length)),
+      Arr.range(FIRST, Math.min(judge.table.order, index)),
       Arr.reverse,
-      Arr.findFirst(contextOf(table, seen, before)),
+      Arr.findFirst(contextOf(judge, index)),
     );

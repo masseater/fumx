@@ -1,4 +1,4 @@
-import { Option, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 import type { AstNode } from "langium";
 
 import { isSlice } from "#generated/langium/ast.ts";
@@ -33,13 +33,15 @@ const problemIn: From<Slice, From<Sample, Option.Option<Problem>>> = (slice) => 
   );
 };
 
-export const sliceProblemsOf: From<AstNode, readonly Problem[]> = (node) => {
-  if (!isSlice(node)) {
-    return [];
-  }
-  return pipe(
-    Option.fromNullishOr(node.sample.ref),
-    Option.flatMap(problemIn(node)),
-    Option.toArray,
+export const sliceProblemsOf: From<readonly AstNode[], readonly Problem[]> = (nodes) =>
+  pipe(
+    nodes,
+    Arr.filter(isSlice),
+    Arr.flatMap((slice) =>
+      pipe(
+        Option.fromNullishOr(slice.sample.ref),
+        Option.flatMap(problemIn(slice)),
+        Option.toArray,
+      ),
+    ),
   );
-};

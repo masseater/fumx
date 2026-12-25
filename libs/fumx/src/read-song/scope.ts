@@ -1,11 +1,20 @@
-import { Array as Arr, Option, pipe } from "effect";
-import { AstUtils, DefaultScopeProvider, StreamScope, UriUtils } from "langium";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import {
+  AstUtils,
+  DefaultScopeComputation,
+  DefaultScopeProvider,
+  MultiMap,
+  StreamScope,
+  UriUtils,
+} from "langium";
 import type {
   AstNode,
   AstNodeDescription,
   LangiumCoreServices,
   LangiumDocument,
+  LocalSymbols,
   Scope,
+  ScopeComputation,
   ScopeProvider,
   URI,
 } from "langium";
@@ -13,6 +22,7 @@ import type {
 import { isEach, isFor, isIf, isImport, isImportedSymbol, isSong } from "#generated/langium/ast.ts";
 import type { Exportable, Import, Song } from "#generated/langium/ast.ts";
 
+import { nodesIn } from "./nodes.ts";
 import type { From } from "./problem.ts";
 
 export const importedUriOf: From<Import, URI> = (node) =>
@@ -108,5 +118,29 @@ export const scopeProviderOf: From<LangiumCoreServices, ScopeProvider> = (servic
           visible.has(keyOf(description.documentUri)(description.name)),
       )(base.getScope(context));
     },
+  };
+};
+
+const localSymbolsWith: From<LangiumCoreServices, From<LangiumDocument, LocalSymbols>> =
+  ({ references, workspace }) =>
+  (document) => {
+    const symbols = new MultiMap<AstNode, AstNodeDescription>();
+    for (const node of nodesIn(document.parseResult.value)) {
+      const { $container: holder } = node;
+      const name = references.NameProvider.getName(node);
+      if (Predicate.isNotUndefined(holder) && Predicate.isString(name) && Str.isNonEmpty(name)) {
+        const { AstNodeDescriptionProvider } = workspace;
+        symbols.add(holder, AstNodeDescriptionProvider.createDescription(node, name, document));
+      }
+    }
+    return symbols;
+  };
+
+export const scopeComputationOf: From<LangiumCoreServices, ScopeComputation> = (services) => {
+  const base = new DefaultScopeComputation(services);
+  const localSymbolsOf = localSymbolsWith(services);
+  return {
+    collectExportedSymbols: (document, token) => base.collectExportedSymbols(document, token),
+    collectLocalSymbols: (document) => Promise.resolve(localSymbolsOf(document)),
   };
 };

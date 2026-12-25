@@ -17,9 +17,6 @@ const DEFAULT_REST = 0.15;
 /** @hime5 fumx-rules.breath.message-digits */
 const DIGITS = 1;
 
-/** @hime5 fumx-rules.breath.last-phrase-count */
-const LAST = 1;
-
 const optionsOf = numberOptions({ seconds: DEFAULT_SECONDS, rest: DEFAULT_REST });
 
 /** @hime5 fumx-rules.breath.phrase */
@@ -27,17 +24,20 @@ type Phrase = Arr.NonEmptyReadonlyArray<Sounding>;
 
 const phrasesOf =
   (secondsOf: SecondsBetween, rest: number) =>
-  (line: readonly Sounding[]): readonly Phrase[] =>
-    Arr.reduce(line, Arr.empty<Phrase>(), (phrases, note): readonly Phrase[] =>
-      pipe(
+  (line: readonly Sounding[]): readonly Phrase[] => {
+    const phrases: Arr.NonEmptyArray<Sounding>[] = [];
+    for (const note of line) {
+      const sung = pipe(
         Arr.last(phrases),
         Option.filter((phrase) => secondsOf(Arr.lastNonEmpty(phrase).end, note.start) < rest),
-        Option.match({
-          onNone: () => Arr.append(phrases, Arr.of(note)),
-          onSome: (phrase) => Arr.append(Arr.dropRight(phrases, LAST), Arr.append(phrase, note)),
-        }),
-      ),
-    );
+      );
+      Option.match(sung, {
+        onNone: () => phrases.push([note]),
+        onSome: (phrase) => phrase.push(note),
+      });
+    }
+    return phrases;
+  };
 
 const endOf = (phrase: Phrase): number =>
   pipe(

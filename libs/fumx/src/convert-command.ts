@@ -2,8 +2,6 @@ import { toolFailed } from "@r_masseater/vpa";
 import { Console, Effect, FileSystem, Option, Path, Schema, String as Str } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { convertLiveSetFile } from "./als-to-fumx.ts";
-import { convertMidiFile } from "./midi-to-fumx.ts";
 import { refuseLoss } from "./refuse-loss.ts";
 
 /** @hime5 fumx.convert-command.indent */
@@ -33,8 +31,10 @@ const LIVE_SET = ".als";
 
 const convertSource = Effect.fn(function* convertSource(input: string, source: Source) {
   if (Str.endsWith(LIVE_SET)(Str.toLowerCase(input))) {
+    const { convertLiveSetFile } = yield* Effect.promise(() => import("./als-to-fumx.ts"));
     return { converted: yield* convertLiveSetFile(source), from: "Live Set" };
   }
+  const { convertMidiFile } = yield* Effect.promise(() => import("./midi-to-fumx.ts"));
   return { converted: yield* convertMidiFile(source), from: "MIDI file" };
 });
 

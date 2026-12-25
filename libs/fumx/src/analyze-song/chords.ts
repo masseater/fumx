@@ -1,14 +1,23 @@
-import { Array as Arr, Option, Order, Schema, pipe } from "effect";
+import { Array as Arr, Function as Func, Option, Order, Record as Rec, Schema, pipe } from "effect";
 import { Chord } from "tonal";
 
 import type { Song } from "#/song/index.ts";
 import { TICKS_PER_WHOLE } from "#/ticks.ts";
 
-import { overlapOf, positionOf, soundingsOf } from "./sounding.ts";
+import { heardIn, overlapOf, positionOf, soundingsOf } from "./sounding.ts";
 import type { Sounding, Span } from "./sounding.ts";
+
+/** @hime5 fumx.chords.none */
+const NONE = 0;
 
 /** @hime5 fumx.chords.first */
 const FIRST = 1;
+
+/** @hime5 fumx.chords.edges-per-note */
+const EDGES = 2;
+
+/** @hime5 fumx.chords.beats-around-an-edge */
+const AROUND = Rec.values({ before: -1, at: 0, after: 1, beyond: 2 });
 
 /** @hime5 fumx.chords.held-share */
 const HELD_SHARE = 0.25;
@@ -64,8 +73,8 @@ const harmonicOrAll = (held: readonly Sounding[]): readonly Sounding[] => {
 };
 
 const chordNotesIn =
-  (notes: readonly Sounding[]) =>
-  (window: Span): readonly string[] =>
+  (window: Span) =>
+  (notes: readonly Sounding[]): readonly string[] =>
     pipe(
       notes,
       Arr.filter(heldIn(window)),
@@ -98,45 +107,114 @@ const symbolOf = (notes: readonly string[]): string => {
   );
 };
 
-const beatWindowsOf = (song: Song): readonly Span[] =>
-  pipe(
-    song.bars,
-    Arr.flatMap((bar) => {
-      const beat = TICKS_PER_WHOLE / bar.meter.denominator;
-      return Arr.makeBy(bar.meter.numerator, (index) => ({
-        start: bar.start + index * beat,
-        end: bar.start + (index + FIRST) * beat,
-      }));
+/** @hime5 fumx.chords.beaten */
+interface Beaten {
+  readonly bar: Song["bars"][number];
+  readonly beat: number;
+  readonly notes: readonly Sounding[];
+}
+
+const turnsIn = ({ bar, beat, notes }: Beaten): readonly number[] => {
+  const beats = pipe(
+    notes,
+    Arr.flatMap(({ start, end }) => [start, end]),
+    Arr.map((tick) => Math.floor((tick - bar.start) / beat)),
+    Arr.flatMap((index) =>
+      pipe(
+        AROUND,
+        Arr.map((step) => index + step),
+      ),
+    ),
+    Arr.append(NONE),
+    Arr.filter((index) => index >= NONE && index < bar.meter.numerator),
+  );
+  return Arr.sort(new Set(beats), Order.Number);
+};
+
+const beatsIn = (beaten: Beaten): readonly number[] => {
+  const { numerator } = beaten.bar.meter;
+  if (numerator > beaten.notes.length * EDGES) {
+    return turnsIn(beaten);
+  }
+  return Arr.makeBy(numerator, (index) => index);
+};
+
+const windowsIn = (beaten: Beaten): readonly Span[] => {
+  const { bar, beat } = beaten;
+  const beats = beatsIn(beaten);
+  return pipe(
+    beats,
+    Arr.map((index, at) => {
+      const next = Option.getOrElse(Arr.get(beats, at + FIRST), () => bar.meter.numerator);
+      return { start: bar.start + index * beat, end: bar.start + next * beat };
     }),
   );
+};
 
-const extend = (spans: readonly BeatChord[], beat: BeatChord): readonly BeatChord[] =>
-  Option.match(Arr.last(spans), {
-    onNone: () => [beat],
-    onSome: (last) => {
-      if (last.symbol !== beat.symbol || last.end !== beat.start) {
-        return [...spans, beat];
+const windowsOf = (song: Song): readonly Span[] => {
+  const spans = pipe(
+    song.bars,
+    Arr.map((bar) => ({ start: bar.start, end: bar.start + bar.length })),
+  );
+  const heard = pipe(soundingsOf(song), heardIn(spans));
+  return pipe(
+    Arr.zip(song.bars, heard),
+    Arr.flatMap(([bar, notes]) =>
+      windowsIn({ bar, beat: TICKS_PER_WHOLE / bar.meter.denominator, notes }),
+    ),
+  );
+};
+
+const isHeldOver = (before: BeatChord, after: BeatChord): boolean =>
+  before.symbol === after.symbol && before.end === after.start;
+
+const spansOf = (beats: readonly BeatChord[]): readonly BeatChord[] => {
+  const heads = pipe(
+    beats,
+    Arr.filter((beat, index) =>
+      Option.match(Arr.get(beats, index - FIRST), {
+        onNone: () => true,
+        onSome: (before) => !isHeldOver(before, beat),
+      }),
+    ),
+  );
+  const lasts = pipe(
+    beats,
+    Arr.filter((beat, index) =>
+      Option.match(Arr.get(beats, index + FIRST), {
+        onNone: () => true,
+        onSome: (after) => !isHeldOver(beat, after),
+      }),
+    ),
+  );
+  return pipe(
+    Arr.zip(heads, lasts),
+    Arr.map(([head, last]) => ({ ...head, end: last.end })),
+  );
+};
+
+const beatChordsOf = (song: Song): readonly BeatChord[] => {
+  const windows = windowsOf(song);
+  const symbols = new Map<string, string>();
+  const heard = pipe(soundingsOf(song), heardIn(windows));
+  return pipe(
+    Arr.zip(windows, heard),
+    Arr.flatMap(([window, played]) => {
+      const notes = chordNotesIn(window)(played);
+      if (!Arr.isReadonlyArrayNonEmpty(notes)) {
+        return [];
       }
-      return [...Arr.dropRight(spans, FIRST), { ...last, end: beat.end }];
-    },
-  });
+      const symbol = symbols.getOrInsertComputed(Arr.join(notes, " "), () => symbolOf(notes));
+      return [{ ...window, notes, symbol }];
+    }),
+  );
+};
 
-const beatChordOf =
-  (notes: readonly Sounding[]) =>
-  (window: Span): Option.Option<BeatChord> => {
-    const held = chordNotesIn(notes)(window);
-    if (!Arr.isReadonlyArrayNonEmpty(held)) {
-      return Option.none();
-    }
-    return Option.some({ ...window, notes: held, symbol: symbolOf(held) });
-  };
-
-export const chordsOf = (song: Song): readonly ChordSpan[] => {
-  const notes = soundingsOf(song);
-  const beats = pipe(beatWindowsOf(song), Arr.map(beatChordOf(notes)), Arr.getSomes);
+export const chordsOf = Func.memoize((song: Song): readonly ChordSpan[] => {
   const at = positionOf(song);
   return pipe(
-    Arr.reduce(beats, [] as readonly BeatChord[], extend),
+    beatChordsOf(song),
+    spansOf,
     Arr.map((span) => ({
       from: at(span.start),
       to: at(span.end),
@@ -146,4 +224,4 @@ export const chordsOf = (song: Song): readonly ChordSpan[] => {
       notes: span.notes,
     })),
   );
-};
+});

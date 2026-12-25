@@ -1,10 +1,7 @@
 export type { Named } from "./declarations.ts";
-export { followImports } from "./follow-imports.ts";
-export { registerChecks } from "./checks.ts";
-export { FumxModule } from "./fumx-module.ts";
 export { issueText } from "./issue.ts";
 export type { SourceIssue } from "./issue.ts";
 export type { Outline } from "./outline.ts";
-export { readSong } from "./read-song.ts";
+export { readSongOnDemand as readSong, startServerOnDemand as startServer } from "./reader.ts";
 export type { SongSource } from "./song-source.ts";
 export type { SourceComment } from "./comments.ts";

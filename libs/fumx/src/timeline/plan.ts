@@ -71,20 +71,20 @@ export const controllerKeyOf: From<Pick<TimelineControl, "controller">, string> 
   return controller.kind;
 };
 
-const isLastAtTick: From<readonly TimelineControl[], From<number, boolean>> =
-  (controls) => (index) =>
-    pipe(
-      Option.all([Arr.get(controls, index), Arr.get(controls, index + NEXT)]),
-      Option.match({
-        onNone: () => true,
-        onSome: ([control, next]) =>
-          next.tick !== control.tick || controllerKeyOf(next) !== controllerKeyOf(control),
-      }),
-    );
+/** @hime5 fumx.plan.keyed */
+interface Keyed {
+  readonly key: string;
+  readonly control: TimelineControl;
+}
+
+const isReplacedBy =
+  (keyed: Keyed): From<Keyed, boolean> =>
+  (next) =>
+    next.control.tick === keyed.control.tick && next.key === keyed.key;
 
 const byControllerThenTick = Order.combine(
-  Order.mapInput(Order.String, controllerKeyOf),
-  Order.mapInput(Order.Number, (control: TimelineControl) => control.tick),
+  Order.mapInput(Order.String, (keyed: Keyed) => keyed.key),
+  Order.mapInput(Order.Number, (keyed: Keyed) => keyed.control.tick),
 );
 
 const controlsOf: From<Part, readonly TimelineControl[]> = (part) => {
@@ -98,10 +98,17 @@ const controlsOf: From<Part, readonly TimelineControl[]> = (part) => {
     })),
     Option.toArray,
   );
-  const sorted = Arr.sort([...drumProgram, ...part.controls], byControllerThenTick);
+  const keyed = pipe(
+    [...drumProgram, ...part.controls],
+    Arr.map((control) => ({ key: controllerKeyOf(control), control })),
+  );
+  const sorted = Arr.sort(keyed, byControllerThenTick);
   return pipe(
     sorted,
-    Arr.filter((_control, index) => isLastAtTick(sorted)(index)),
+    Arr.filter(
+      (each, index) => !pipe(Arr.get(sorted, index + NEXT), Option.exists(isReplacedBy(each))),
+    ),
+    Arr.map(({ control }) => control),
   );
 };
 
@@ -127,11 +134,11 @@ const drumVoicesOf: From<readonly Part[], ReadonlyMap<number, string>> = (parts)
     Arr.filter(isDrumPart),
     Arr.flatMap((part) => part.notes),
     Arr.map((note) => note.midi),
-    Arr.dedupe,
   );
+  const played = Arr.sort(new Set(midis), Order.Number);
   return new Map(
     pipe(
-      Arr.sort(midis, Order.Number),
+      played,
       Arr.map((midi) => [midi, drumNameOf(midi)] as const),
     ),
   );

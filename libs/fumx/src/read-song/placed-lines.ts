@@ -12,6 +12,9 @@ import type { Compiled, From, Problem } from "./problem.ts";
 import { sourceOf } from "./source.ts";
 import { voiceOf } from "./voices.ts";
 
+/** @hime5 fumx.placed-lines.bar-start */
+const NONE = 0;
+
 /** @hime5 fumx.placed-lines.placed-item */
 export interface PlacedItem {
   readonly item: Item;
@@ -68,7 +71,7 @@ export const placedOf =
     Option.match(voiceOf(where.kits)(line), {
       onNone: () => ({ value: [], problems: [] }),
       onSome: ({ track, kind }) => {
-        const result = lineOf({ kind, scale: STRAIGHT })(line.events);
+        const result = lineOf({ kind, scale: STRAIGHT, offset: NONE })(line.events);
         return {
           value: pipe(
             result.value.items,

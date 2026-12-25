@@ -1,9 +1,9 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Option, Record as Rec, pipe } from "effect";
 
 import { nameOf } from "#/pitch.ts";
 import type { Rule } from "#/song-types.ts";
-import { isPitched, overlappingPairs, reporterOf } from "#/voices.ts";
+import { pitchedPairsOf, reporterOf } from "#/voices.ts";
 import type { Pair, Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.low-interval-limit.limits */
@@ -47,7 +47,7 @@ export const lowIntervalLimit: Rule = defineRule({
   meta: { description: "Close intervals stay above the pitch where they turn muddy" },
   check: (context) => {
     const check = checkPair(reporterOf(context));
-    for (const pair of overlappingPairs(pipe(context.soundings, Arr.filter(isPitched)))) {
+    for (const pair of pitchedPairsOf(context.soundings)) {
       check(pair);
     }
   },

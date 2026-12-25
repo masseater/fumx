@@ -1,4 +1,5 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
+import type { Predicate } from "effect";
 import type { AstNode } from "langium";
 
 import { fractionOf } from "#/ticks.ts";
@@ -16,6 +17,7 @@ import type {
   Note,
   Rest,
   Sounding,
+  Velocity,
 } from "#generated/langium/ast.ts";
 
 import type { From } from "./problem.ts";
@@ -86,8 +88,16 @@ const withDuration =
       }),
     );
 
+/** @hime5 fumx.read-song.expand.computed-velocity */
+type ComputedVelocity = Velocity & Required<Pick<Velocity, "computed">>;
+
+const isComputed: Predicate.Refinement<Attribute, ComputedVelocity> = (
+  attribute,
+): attribute is ComputedVelocity =>
+  attribute.$type === "Velocity" && isExpression(attribute.computed);
+
 const attributeOf: From<Env, From<Attribute, Attribute>> = (env) => (attribute) => {
-  if (attribute.$type !== "Velocity" || !isExpression(attribute.computed)) {
+  if (!isComputed(attribute)) {
     return attribute;
   }
   const value = env.value(attribute.computed);
@@ -97,15 +107,17 @@ const attributeOf: From<Env, From<Attribute, Attribute>> = (env) => (attribute) 
   return { ...attribute, value: value.value };
 };
 
-const soundingOf: From<Env, From<Sounding, Sounding>> = (env) => (sounding) =>
-  withDuration<Sounding>(env)({
-    ...sounding,
-    head: headOf(env)(sounding.head),
-    attributes: pipe(
-      sounding.attributes,
-      Arr.map((attribute) => attributeOf(env)(attribute)),
-    ),
-  });
+const isWritten: From<Sounding, boolean> = ({ head, attributes }) =>
+  head.$type !== "Computed" && !pipe(attributes, Arr.some(isComputed));
+
+const soundingOf: From<Env, From<Sounding, readonly Event[]>> = (env) => (sounding) => {
+  if (isWritten(sounding)) {
+    return [withDuration<Sounding>(env)(sounding)];
+  }
+  const attributes = pipe(sounding.attributes, Arr.map(attributeOf(env)));
+  const head = headOf(env)(sounding.head);
+  return [withDuration<Sounding>(env)({ ...sounding, head, attributes })];
+};
 
 const passesOf: From<Env, From<Each, readonly Env[]>> = (env) => (each) => {
   const items = env.value(each.items);
@@ -119,26 +131,40 @@ const passesOf: From<Env, From<Each, readonly Env[]>> = (env) => (each) => {
   );
 };
 
+/** @hime5 fumx.expand.nesting */
+interface Nesting {
+  readonly env: Env;
+  readonly inside: From<Env, From<readonly Event[], Event[]>>;
+}
+
+const eventOf = Match.type<Event>().pipe(
+  Match.withReturnType<From<Nesting, readonly Event[]>>(),
+  Match.discriminatorsExhaustive("$type")({
+    Sounding:
+      (sounding) =>
+      ({ env }): readonly Event[] =>
+        soundingOf(env)(sounding),
+    Rest:
+      (rest) =>
+      ({ env }): readonly Event[] => [withDuration<Rest>(env)(rest)],
+    Tuplet:
+      (tuplet) =>
+      ({ env, inside }): readonly Event[] => [{ ...tuplet, events: inside(env)(tuplet.events) }],
+    Each:
+      (each) =>
+      ({ env, inside }): readonly Event[] =>
+        pipe(
+          passesOf(env)(each),
+          Arr.flatMap((inner) => inside(inner)(each.events)),
+        ),
+  }),
+);
+
 const eventsOf: From<Env, From<readonly Event[], Event[]>> = (env) => (events) =>
   pipe(
     events,
     Arr.filter((event) => env.tick(event)),
-    Arr.flatMap((event) =>
-      Match.value(event).pipe(
-        Match.discriminatorsExhaustive("$type")({
-          Sounding: (sounding): readonly Event[] => [soundingOf(env)(sounding)],
-          Rest: (rest): readonly Event[] => [withDuration<Rest>(env)(rest)],
-          Tuplet: (tuplet): readonly Event[] => [
-            { ...tuplet, events: eventsOf(env)(tuplet.events) },
-          ],
-          Each: (each): readonly Event[] =>
-            pipe(
-              passesOf(env)(each),
-              Arr.flatMap((inner) => eventsOf(inner)(each.events)),
-            ),
-        }),
-      ),
-    ),
+    Arr.flatMap((event) => eventOf(event)({ env, inside: eventsOf })),
   );
 
 const lineOf: From<Env, From<Line, Line>> = (env) => (line) => {

@@ -1,6 +1,6 @@
 import { defineRule } from "@r_masseater/fumx";
-import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, pipe } from "effect";
+import { firstIndexIn, ticksPerWhole } from "@r_masseater/fumx/song";
+import { Array as Arr, Option, Order, pipe } from "effect";
 
 import { numberOptions } from "#/rule-options.ts";
 import type { Bar, Rule, Sounding } from "#/song-types.ts";
@@ -12,6 +12,9 @@ const SIXTEENTHS_PER_WHOLE = 16;
 
 /** @hime5 fumx-rules.crowded-low-mids.sixteenth */
 const SIXTEENTH = ticksPerWhole() / SIXTEENTHS_PER_WHOLE;
+
+/** @hime5 fumx-rules.crowded-low-mids.bar-start */
+const BAR_START = 0;
 
 /** @hime5 fumx-rules.crowded-low-mids.low-mid-floor */
 const LOW_MID_FLOOR = 45;
@@ -37,16 +40,41 @@ const floorOf = (sounding: Sounding): number => {
 const inLowMids = (sounding: Sounding): boolean =>
   isPitched(sounding) && sounding.midi <= LOW_MID_CEILING && sounding.midi >= floorOf(sounding);
 
-const stepsOf = (bar: Bar): readonly number[] =>
-  Arr.makeBy(Math.ceil(bar.length / SIXTEENTH), (index) => bar.start + index * SIXTEENTH);
+/** @hime5 fumx-rules.crowded-low-mids.steps-of */
+type StepsOf = (bar: Bar) => readonly number[];
 
-const crowdAt =
-  (low: readonly Sounding[]) =>
-  (tick: number): readonly Sounding[] =>
+const stepsIn = (low: readonly Sounding[]): StepsOf => {
+  const found = pipe(
+    low,
+    Arr.map(({ start }) => start),
+  );
+  const starts = Arr.sort(new Set(found), Order.Number);
+  const indexOf = firstIndexIn(starts);
+  return ({ start, length }) =>
     pipe(
-      soundingAt(low)(tick),
+      starts.slice(
+        indexOf((tick) => tick > start),
+        indexOf((tick) => tick >= start + length),
+      ),
+      Arr.map((tick) => Math.ceil((tick - start) / SIXTEENTH)),
+      Arr.prepend(BAR_START),
+      Arr.map((step) => step * SIXTEENTH),
+      Arr.filter((offset) => offset < length),
+      Arr.map((offset) => start + offset),
+    );
+};
+
+/** @hime5 fumx-rules.crowded-low-mids.crowd-at */
+type CrowdAt = (tick: number) => readonly Sounding[];
+
+const crowdIn = (low: readonly Sounding[]): CrowdAt => {
+  const heardAt = soundingAt(low);
+  return (tick) =>
+    pipe(
+      heardAt(tick),
       Arr.dedupeWith((left, right) => left.track === right.track && left.midi === right.midi),
     );
+};
 
 const spellingsOf = (notes: readonly Sounding[]): string =>
   pipe(
@@ -55,12 +83,20 @@ const spellingsOf = (notes: readonly Sounding[]): string =>
     Arr.join(", "),
   );
 
+/** @hime5 fumx-rules.crowded-low-mids.bar-check */
+interface BarCheck {
+  readonly report: Reporter;
+  readonly stepsOf: StepsOf;
+  readonly crowdAt: CrowdAt;
+  readonly max: number;
+}
+
 const checkBar =
-  (report: Reporter, low: readonly Sounding[], max: number) =>
+  ({ report, stepsOf, crowdAt, max }: BarCheck) =>
   (bar: Bar): void => {
     const crowded = pipe(
       stepsOf(bar),
-      Arr.map(crowdAt(low)),
+      Arr.map(crowdAt),
       Arr.findFirst((notes) => notes.length > max),
     );
     for (const notes of Option.toArray(crowded)) {
@@ -80,7 +116,12 @@ export const crowdedLowMids: Rule = defineRule({
   meta: { description: "Few notes pile up between A2 and B3 at once" },
   check: (context) => {
     const low = pipe(context.soundings, Arr.filter(inLowMids));
-    const check = checkBar(reporterOf(context), low, optionsOf(context.options).max);
+    const check = checkBar({
+      report: reporterOf(context),
+      stepsOf: stepsIn(low),
+      crowdAt: crowdIn(low),
+      max: optionsOf(context.options).max,
+    });
     for (const bar of context.song.bars) {
       check(bar);
     }

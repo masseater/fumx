@@ -1,4 +1,5 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
 import {
@@ -6,6 +7,7 @@ import {
   isComputed,
   isEach,
   isExpression,
+  isFn,
   isFor,
   isIf,
   isLet,
@@ -38,8 +40,10 @@ const PITCH = scalar("pitch");
 export interface Site {
   readonly context: Context;
   readonly node: AstNode;
-  readonly enclosing: Option.Option<Fn>;
 }
+
+const enclosingOf: From<AstNode, Option.Option<Fn>> = (node) =>
+  Option.fromNullishOr(AstUtils.getContainerOfType(node, isFn));
 
 const slotExpectedOf: From<Site, readonly Expected[]> = ({ context, node }) => {
   if ((isSounding(node) || isRest(node)) && isExpression(node.computedDuration)) {
@@ -89,7 +93,7 @@ const assignExpectedOf: From<Site, readonly Expected[]> = ({ context, node }) =>
   return [];
 };
 
-const returnExpectedOf: From<Site, readonly Expected[]> = ({ context, node, enclosing }) => {
+const returnExpectedOf: From<Site, readonly Expected[]> = ({ context, node }) => {
   const { typeOf } = context;
   if (isReturn(node)) {
     const actual = pipe(
@@ -97,20 +101,13 @@ const returnExpectedOf: From<Site, readonly Expected[]> = ({ context, node, encl
       Option.match({ onNone: () => scalar("none"), onSome: (value) => typeOf(value) }),
     );
     return pipe(
-      enclosing,
+      enclosingOf(node),
       Option.map((fn) => ({ node, property: "value", wanted: returnTypeOf(fn), actual })),
       Option.toArray,
     );
   }
   return [];
 };
-
-const expectedOf: From<Site, readonly Expected[]> = (site) => [
-  ...controlExpectedOf(site),
-  ...assignExpectedOf(site),
-  ...returnExpectedOf(site),
-  ...slotExpectedOf(site),
-];
 
 const loopProblemsOf: From<Site, readonly Problem[]> = ({ context, node }) => {
   if (isFor(node) || isEach(node)) {
@@ -122,8 +119,8 @@ const loopProblemsOf: From<Site, readonly Problem[]> = ({ context, node }) => {
   return [];
 };
 
-const shapeProblemsOf: From<Site, readonly Problem[]> = ({ context, node, enclosing }) => {
-  if (isReturn(node) && Option.isNone(enclosing)) {
+const shapeProblemsOf: From<Site, readonly Problem[]> = ({ context, node }) => {
+  if (isReturn(node) && Option.isNone(enclosingOf(node))) {
     return [problemAt(node)("$type")("return は fn の中に書きます")];
   }
   if (isComputed(node)) {
@@ -137,11 +134,40 @@ const shapeProblemsOf: From<Site, readonly Problem[]> = ({ context, node, enclos
   return [];
 };
 
-export const statementProblemsOf: From<Site, readonly Problem[]> = (site) => [
-  ...pipe(
+/** @hime5 fumx.statement-check.check */
+type Check = From<Site, readonly Problem[]>;
+
+const mismatchesIn: From<From<Site, readonly Expected[]>, Check> = (expectedOf) => (site) =>
+  pipe(
     expectedOf(site),
     Arr.flatMap((expected) => Option.toArray(mismatchOf(expected))),
-  ),
-  ...loopProblemsOf(site),
-  ...shapeProblemsOf(site),
-];
+  );
+
+/** @hime5 fumx.statement-check.checks-by-node-type */
+const CHECKS: Readonly<Record<string, readonly Check[]>> = {
+  Assign: [mismatchesIn(assignExpectedOf)],
+  Computed: [shapeProblemsOf],
+  Each: [loopProblemsOf],
+  For: [loopProblemsOf],
+  If: [mismatchesIn(controlExpectedOf)],
+  Let: [mismatchesIn(controlExpectedOf)],
+  Repeat: [mismatchesIn(controlExpectedOf)],
+  Rest: [mismatchesIn(slotExpectedOf)],
+  Return: [mismatchesIn(returnExpectedOf), shapeProblemsOf],
+  Sounding: [mismatchesIn(slotExpectedOf)],
+  Velocity: [mismatchesIn(slotExpectedOf)],
+  While: [mismatchesIn(controlExpectedOf)],
+};
+
+export const statementProblemsOf: Check = (site) =>
+  pipe(
+    Rec.get(CHECKS, site.node.$type),
+    Option.match({
+      onNone: () => [],
+      onSome: (checks) =>
+        pipe(
+          checks,
+          Arr.flatMap((check) => check(site)),
+        ),
+    }),
+  );

@@ -44,15 +44,14 @@ export interface Operands {
 
 const ok: From<Value, Outcome> = (value) => ({ ok: true, value });
 
-const amountOf: From<Value, number> = (value) =>
-  Match.value(value).pipe(
-    Match.discriminators("kind")({
-      duration: (duration) => duration.ticks,
-      pitch: (pitch) => pitch.midi + pitch.cents / CENTS,
-    }),
-    Match.when({ value: Match.number }, (amount) => amount.value),
-    Match.orElse(() => Number.NaN),
-  );
+const amountOf: From<Value, number> = Match.type<Value>().pipe(
+  Match.discriminators("kind")({
+    duration: (duration) => duration.ticks,
+    pitch: (pitch) => pitch.midi + pitch.cents / CENTS,
+  }),
+  Match.when({ value: Match.number }, (amount) => amount.value),
+  Match.orElse(() => Number.NaN),
+);
 
 /** @hime5 fumx.operators.arithmetic */
 const ARITHMETIC: Readonly<Record<string, From<readonly [number, number], number>>> = {
@@ -83,19 +82,22 @@ const pitchMade: From<number, Outcome> = (amount) => {
   return ok({ kind: "pitch", midi, cents: Math.round((amount - midi) * CENTS) });
 };
 
+const makerOf: From<Scalar, From<number, Outcome>> = Match.type<Scalar>().pipe(
+  Match.withReturnType<From<number, Outcome>>(),
+  Match.when("duration", () => durationMade),
+  Match.when("pitch", () => pitchMade),
+  Match.when(
+    (name): name is (typeof MEASURES)[number] => Arr.contains(MEASURES, name),
+    (measure) => (amount) => ok({ kind: measure, value: amount }),
+  ),
+  Match.orElse(() => (amount) => ok(numberValue(amount))),
+);
+
 const made: From<Scalar, From<number, Outcome>> = (kind) => (amount) => {
   if (!Number.isFinite(amount)) {
     return { ok: false, message: "計算の結果が数になりません" };
   }
-  return Match.value(kind).pipe(
-    Match.when("duration", () => durationMade(amount)),
-    Match.when("pitch", () => pitchMade(amount)),
-    Match.when(
-      (name): name is (typeof MEASURES)[number] => Arr.contains(MEASURES, name),
-      (measure) => ok({ kind: measure, value: amount }),
-    ),
-    Match.orElse(() => ok(numberValue(amount))),
-  );
+  return makerOf(kind)(amount);
 };
 
 const numeric: From<Operator, From<Scalar, From<Pair, Outcome>>> =
@@ -112,6 +114,9 @@ const numeric: From<Operator, From<Scalar, From<Pair, Outcome>>> =
 
 /** @hime5 fumx.operators.countable */
 const COUNTABLE: readonly string[] = ["number", ...MEASURES, "duration"];
+
+/** @hime5 fumx.operators.ordered */
+const ORDERED: readonly string[] = [...COUNTABLE, "pitch"];
 
 const scalarOf: From<Type, Option.Option<Scalar>> = (type) => {
   if (type.kind === "list" || type.kind === "unknown") {
@@ -208,9 +213,7 @@ const equalityRule: From<Operands, Option.Option<Rule>> = ({ operator, left, rig
 const orderRule: From<Operands, Option.Option<Rule>> = ({ operator, left, right }) =>
   pipe(
     Option.fromNullishOr(COMPARE[operator]),
-    Option.filter(
-      () => left.kind === right.kind && Arr.contains([...COUNTABLE, "pitch"], left.kind),
-    ),
+    Option.filter(() => left.kind === right.kind && Arr.contains(ORDERED, left.kind)),
     Option.map((compare) =>
       boolRule(({ left: first, right: second }) => compare([amountOf(first), amountOf(second)])),
     ),
@@ -233,19 +236,26 @@ const logicRule: From<Operands, Option.Option<Rule>> = ({ operator, left, right 
   );
 };
 
-/** @hime5 fumx.operators.rules */
-const RULES: readonly From<Operands, Option.Option<Rule>>[] = [
-  additiveRule,
-  scalingRule,
-  joinRule,
-  equalityRule,
-  orderRule,
-  logicRule,
-];
+/** @hime5 fumx.operators.rules-by-operator */
+const RULES: Readonly<Record<Operator, readonly From<Operands, Option.Option<Rule>>[]>> = {
+  "+": [additiveRule, joinRule],
+  "-": [additiveRule],
+  "*": [scalingRule],
+  "/": [scalingRule],
+  mod: [scalingRule],
+  "==": [equalityRule],
+  "!=": [equalityRule],
+  "<": [orderRule],
+  "<=": [orderRule],
+  ">": [orderRule],
+  ">=": [orderRule],
+  and: [logicRule],
+  or: [logicRule],
+};
 
 export const ruleOf: From<Operands, Option.Option<Rule>> = (operands) =>
   pipe(
-    RULES,
+    RULES[operands.operator],
     Arr.findFirst((rule) => rule(operands)),
   );
 

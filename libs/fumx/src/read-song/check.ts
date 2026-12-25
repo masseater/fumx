@@ -1,8 +1,7 @@
 import { Array as Arr, Match, Option, pipe } from "effect";
-import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
-import { isBinding, isExpression, isFn, isParam } from "#generated/langium/ast.ts";
+import { isBinding, isExpression, isParam } from "#generated/langium/ast.ts";
 import type {
   Binary,
   Binding,
@@ -11,7 +10,6 @@ import type {
   Expression,
   Index,
   ListLiteral,
-  Song as SongNode,
   Unary,
 } from "#generated/langium/ast.ts";
 
@@ -291,24 +289,17 @@ export const checkerFor: From<Problem[], Context> = (problems) => {
   return context;
 };
 
-export const typeProblemsOf: From<SongNode, readonly Problem[]> = (song) => {
+export const typeProblemsOf: From<readonly AstNode[], readonly Problem[]> = (nodes) => {
   const problems: Problem[] = [];
   const context = checkerFor(problems);
-  for (const node of AstUtils.streamAst(song)) {
+  for (const node of nodes) {
     if (isExpression(node)) {
       context.typeOf(node);
     }
     if (isBinding(node) && !isParam(node)) {
       context.bindingType(node);
     }
-    const enclosing = Option.fromNullishOr(AstUtils.getContainerOfType(node, isFn));
-    problems.push(
-      ...statementProblemsOf({
-        context,
-        node,
-        enclosing,
-      }),
-    );
+    problems.push(...statementProblemsOf({ context, node }));
   }
   return problems;
 };

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Order, pipe } from "effect";
+import { Array as Arr, Order, pipe } from "effect";
 
 import type { Song } from "#/song/index.ts";
 
@@ -10,31 +10,46 @@ const FIRST = 1;
 /** @hime5 fumx.repeats.second */
 const SECOND = 2;
 
-const fingerprintOf =
-  (song: Song) =>
-  (bar: number): string => {
-    const notes = pipe(
-      song.notes,
-      Arr.filter((note) => note.bar === bar),
-      Arr.map(
-        (note) =>
-          `${note.track}:${String(note.offset)}:${String(note.midi)}:${String(note.length)}`,
-      ),
+/** @hime5 fumx.repeats.event-print */
+interface EventPrint {
+  readonly bar: number;
+  readonly text: string;
+}
+
+const eventPrintsOf = (song: Song): readonly EventPrint[] => [
+  ...pipe(
+    song.notes,
+    Arr.map(({ bar, track, offset, midi, length }) => ({
+      bar,
+      text: `${track}:${String(offset)}:${String(midi)}:${String(length)}`,
+    })),
+  ),
+  ...pipe(
+    song.hits,
+    Arr.map(({ bar, track, offset, voice }) => ({
+      bar,
+      text: `${track}:${String(offset)}:${voice}`,
+    })),
+  ),
+  ...pipe(
+    song.slices,
+    Arr.map(({ bar, track, offset, sample, index }) => ({
+      bar,
+      text: `${track}:${String(offset)}:${sample}:${String(index)}`,
+    })),
+  ),
+];
+
+const fingerprintOf = (song: Song): ((bar: number) => string) => {
+  const printed = Map.groupBy(eventPrintsOf(song), ({ bar }) => bar);
+  return (bar) =>
+    pipe(
+      printed.get(bar) ?? [],
+      Arr.map(({ text }) => text),
+      (texts) => Arr.sort(texts, Order.String),
+      Arr.join("|"),
     );
-    const hits = pipe(
-      song.hits,
-      Arr.filter((hit) => hit.bar === bar),
-      Arr.map((hit) => `${hit.track}:${String(hit.offset)}:${hit.voice}`),
-    );
-    const slices = pipe(
-      song.slices,
-      Arr.filter((slice) => slice.bar === bar),
-      Arr.map(
-        (slice) => `${slice.track}:${String(slice.offset)}:${slice.sample}:${String(slice.index)}`,
-      ),
-    );
-    return pipe(Arr.sort([...notes, ...hits, ...slices], Order.String), Arr.join("|"));
-  };
+};
 
 const repeatOf =
   (prints: readonly string[]) =>
@@ -43,20 +58,24 @@ const repeatOf =
     return print !== "" && print === prints[bar - SECOND];
   };
 
-const joinRun = (runs: readonly BarRange[], bar: number): readonly BarRange[] =>
-  Option.match(Arr.last(runs), {
-    onNone: () => [{ fromBar: bar - FIRST, toBar: bar }],
-    onSome: (last) => {
-      if (last.toBar !== bar - FIRST) {
-        return [...runs, { fromBar: bar - FIRST, toBar: bar }];
-      }
-      return [...Arr.dropRight(runs, FIRST), { ...last, toBar: bar }];
-    },
-  });
+const runsOf = (repeated: readonly number[]): readonly BarRange[] => {
+  const bars = new Set(repeated);
+  const heads = pipe(
+    repeated,
+    Arr.filter((bar) => !bars.has(bar - FIRST)),
+  );
+  const lasts = pipe(
+    repeated,
+    Arr.filter((bar) => !bars.has(bar + FIRST)),
+  );
+  return pipe(
+    Arr.zip(heads, lasts),
+    Arr.map(([head, last]) => ({ fromBar: head - FIRST, toBar: last })),
+  );
+};
 
 export const repeatsOf = (song: Song): readonly BarRange[] => {
   const bars = song.bars.length;
   const prints = pipe(Arr.range(FIRST, bars), Arr.map(fingerprintOf(song)));
-  const repeated = pipe(Arr.range(SECOND, bars), Arr.filter(repeatOf(prints)));
-  return Arr.reduce(repeated, [] as readonly BarRange[], joinRun);
+  return pipe(Arr.range(SECOND, bars), Arr.filter(repeatOf(prints)), runsOf);
 };

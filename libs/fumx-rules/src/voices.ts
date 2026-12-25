@@ -1,5 +1,5 @@
 import { overlapOf, ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
+import { Array as Arr, Function as Func, Option, Order, Record as Rec, pipe } from "effect";
 
 import type { Report, Role, RuleContext, Sounding } from "#/song-types.ts";
 
@@ -8,6 +8,15 @@ const SIXTEENTHS_PER_WHOLE = 16;
 
 /** @hime5 fumx-rules.voices.sixteenth */
 const SIXTEENTH = ticksPerWhole() / SIXTEENTHS_PER_WHOLE;
+
+/** @hime5 fumx-rules.voices.cells-per-whole */
+const CELLS_PER_WHOLE = 4;
+
+/** @hime5 fumx-rules.voices.cell */
+const CELL = ticksPerWhole() / CELLS_PER_WHOLE;
+
+/** @hime5 fumx-rules.voices.next-offset */
+export const NEXT = 1;
 
 /** @hime5 fumx-rules.voices.melodic-roles */
 export const MELODIC: readonly Role[] = ["melody", "countermelody"];
@@ -27,9 +36,6 @@ const byPitch = Order.mapInput(Order.Number, (sounding: Sounding) => sounding.mi
 export const sortByStart = (soundings: readonly Sounding[]): readonly Sounding[] =>
   Arr.sort(soundings, byStart);
 
-export const sortByPitch = (soundings: readonly Sounding[]): readonly Sounding[] =>
-  Arr.sort(soundings, byPitch);
-
 export const highest = (soundings: Arr.NonEmptyReadonlyArray<Sounding>): Sounding =>
   Arr.max(soundings, byPitch);
 
@@ -44,23 +50,25 @@ const stillSounding =
   (active: Sounding): boolean =>
     active.end > sounding.start;
 
-const heldTogether =
-  (sounding: Sounding) =>
-  (other: Sounding): boolean =>
-    overlapOf(other)(sounding) >= SIXTEENTH;
-
 export const overlappingPairs = (soundings: readonly Sounding[]): readonly Pair[] => {
   const pairs: Pair[] = [];
-  let active: readonly Sounding[] = [];
+  let active: Sounding[] = [];
   for (const sounding of sortByStart(soundings)) {
+    const sharedWith = overlapOf(sounding);
     active = pipe(active, Arr.filter(stillSounding(sounding)));
-    for (const other of pipe(active, Arr.filter(heldTogether(sounding)))) {
-      pairs.push([other, sounding]);
+    for (const other of active) {
+      if (sharedWith(other) >= SIXTEENTH) {
+        pairs.push([other, sounding]);
+      }
     }
-    active = [...active, sounding];
+    active.push(sounding);
   }
   return pairs;
 };
+
+export const pitchedPairsOf = Func.memoize((soundings: readonly Sounding[]) =>
+  overlappingPairs(pipe(soundings, Arr.filter(isPitched))),
+);
 
 /** @hime5 fumx-rules.voices.reporter */
 export type Reporter = (key: string, report: Report) => void;
@@ -86,13 +94,24 @@ export const tracksOf = (soundings: readonly Sounding[]): readonly (readonly Sou
     Arr.map(sortByStart),
   );
 
-export const soundingAt =
-  (soundings: readonly Sounding[]) =>
-  (tick: number): readonly Sounding[] =>
+const cellOf = (tick: number): number => Math.floor(tick / CELL);
+
+export const soundingAt = (
+  soundings: readonly Sounding[],
+): ((tick: number) => readonly Sounding[]) => {
+  const cells = new Map<number, Sounding[]>();
+  for (const sounding of soundings) {
+    const last = cellOf(sounding.end);
+    for (let cell = cellOf(sounding.start); cell <= last; cell += NEXT) {
+      cells.getOrInsertComputed(cell, () => []).push(sounding);
+    }
+  }
+  return (tick) =>
     pipe(
-      soundings,
+      cells.get(cellOf(tick)) ?? [],
       Arr.filter((sounding) => sounding.start <= tick && tick < sounding.end),
     );
+};
 
 /** @hime5 fumx-rules.voices.onset */
 export type Onset = Arr.NonEmptyReadonlyArray<Sounding>;
@@ -107,9 +126,6 @@ export const onsetsOf = (soundings: readonly Sounding[]): readonly Onset[] =>
 
 export const topLineOf = (soundings: readonly Sounding[]): readonly Sounding[] =>
   pipe(onsetsOf(soundings), Arr.map(highest));
-
-/** @hime5 fumx-rules.voices.next-offset */
-export const NEXT = 1;
 
 export const neighborsOf = <Value>(
   values: readonly Value[],

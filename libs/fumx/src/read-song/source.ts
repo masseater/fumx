@@ -20,9 +20,9 @@ export const sourceOf: From<AstNode, SourcePosition> = (node) =>
     Option.fromNullishOr(node.$cstNode),
     Option.match({
       onNone: () => ({ sourceLine: UNKNOWN, sourceColumn: UNKNOWN }),
-      onSome: (cst) => ({
-        sourceLine: cst.range.start.line + FIRST,
-        sourceColumn: cst.range.start.character + FIRST,
+      onSome: ({ range: { start } }) => ({
+        sourceLine: start.line + FIRST,
+        sourceColumn: start.character + FIRST,
       }),
     }),
   );

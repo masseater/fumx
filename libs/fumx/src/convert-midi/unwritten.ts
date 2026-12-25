@@ -32,12 +32,13 @@ const WRITTEN: ReadonlySet<string> = new Set([
   "endOfTrack",
 ]);
 
-const isWritten: From<MidiEvent, boolean> = (event) =>
-  Match.value(event).pipe(
-    Match.when({ type: "setTempo" }, (tempo) => tempo.microsecondsPerBeat > NONE),
-    Match.when({ type: "timeSignature" }, isPlayableMeter),
-    Match.orElse((other) => WRITTEN.has(other.type)),
-  );
+const isWritten = Match.type<MidiEvent>().pipe(
+  Match.discriminators("type")({
+    setTempo: (tempo) => tempo.microsecondsPerBeat > NONE,
+    timeSignature: isPlayableMeter,
+  }),
+  Match.orElse((other) => WRITTEN.has(other.type)),
+);
 
 export const unwrittenIn: From<readonly MidiEvent[], Unwritten> = (events) =>
   pipe(

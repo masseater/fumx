@@ -84,7 +84,7 @@ Match parts by role, not by track name, so the rule works however the song names
 
 ### Use the whole song when notes are not enough
 
-`context.song` holds the compiled song: `bars` (with `meter`, `tempo`, `start`, `length`, `section`), `tracks`, `notes`, `hits`, `controls` and more. Times are integer ticks, `ticksPerWhole()` (from `@r_masseater/fumx/song`) to a whole note. The same entry gives `keyIn(song)({ fromBar, toBar })`, `chordsOf(song)` and `overlapOf(a)(b)` for rules about keys, chords and simultaneous notes.
+`context.song` holds the compiled song: `bars` (with `meter`, `tempo`, `start`, `length`, `section`), `tracks`, `notes`, `hits`, `controls` and more. Times are integer ticks, `ticksPerWhole()` (from `@r_masseater/fumx/song`) to a whole note. The same entry gives `keyIn(song)({ fromBar, toBar })`, `chordsOf(song)` and `overlapOf(a)(b)` for rules about keys, chords and simultaneous notes. `firstIndexIn(song.bars)((bar) => bar.start > tick)` finds a place in a list that is in time order without a look at every item, and gives the length of the list when nothing matches.
 
 When reporting from `context.song.notes`, report at `note.sourceLine` and `note.sourceColumn`. `note.line` is the index of the line inside its bar, not a line of the file.
 

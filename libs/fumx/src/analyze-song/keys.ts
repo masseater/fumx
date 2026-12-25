@@ -1,8 +1,17 @@
-import { Array as Arr, Number as Num, Option, Order, Record, Schema, pipe } from "effect";
+import {
+  Array as Arr,
+  Function as Func,
+  Number as Num,
+  Option,
+  Order,
+  Record,
+  Schema,
+  pipe,
+} from "effect";
 
 import type { Song } from "#/song/index.ts";
 
-import { overlapOf, soundingsOf } from "./sounding.ts";
+import { endingAfter, heardIn, overlapOf, soundingsOf, startingFrom } from "./sounding.ts";
 import type { Sounding, Span } from "./sounding.ts";
 
 /** @hime5 fumx.keys.first */
@@ -95,31 +104,6 @@ interface Candidate {
 
 const pitchClassOf = (midi: number): number => ((midi % OCTAVE) + OCTAVE) % OCTAVE;
 
-const addWeight =
-  (window: Span) =>
-  (weights: readonly number[], note: Sounding): readonly number[] => {
-    const share = overlapOf(note)(window);
-    const pitchClass = pitchClassOf(note.midi);
-    return pipe(
-      weights,
-      Arr.map((weight, index) => {
-        if (index === pitchClass) {
-          return weight + share;
-        }
-        return weight;
-      }),
-    );
-  };
-
-const histogramOf =
-  (window: Span) =>
-  (notes: readonly Sounding[]): readonly number[] =>
-    Arr.reduce(
-      notes,
-      Arr.makeBy(OCTAVE, () => NONE),
-      addWeight(window),
-    );
-
 const add = (sum: number, value: number): number => sum + value;
 
 const sumOf = (values: readonly number[]): number => Arr.reduce(values, NONE, add);
@@ -135,18 +119,29 @@ const spreadOf = (values: readonly number[]): number => {
   return Math.sqrt(sumOf(squares));
 };
 
+/** @hime5 fumx.keys.weights */
+interface Weights {
+  readonly values: readonly number[];
+  readonly mean: number;
+  readonly spread: number;
+}
+
+const weightsOf = (values: readonly number[]): Weights => ({
+  values,
+  mean: meanOf(values),
+  spread: spreadOf(values),
+});
+
 const correlationOf =
-  (profile: readonly number[]) =>
-  (histogram: readonly number[]): number => {
-    const histogramMean = meanOf(histogram);
-    const profileMean = meanOf(profile);
+  (profile: Weights) =>
+  (heard: Weights): number => {
     const covariance = sumOf(
       pipe(
-        Arr.zip(histogram, profile),
-        Arr.map(([weight, expected]) => (weight - histogramMean) * (expected - profileMean)),
+        Arr.zip(heard.values, profile.values),
+        Arr.map(([weight, expected]) => (weight - heard.mean) * (expected - profile.mean)),
       ),
     );
-    const scale = spreadOf(histogram) * spreadOf(profile);
+    const scale = heard.spread * profile.spread;
     if (scale === NONE) {
       return NONE;
     }
@@ -155,31 +150,85 @@ const correlationOf =
 
 const rotated =
   (tonic: number) =>
-  (profile: Readonly<Record<string, number>>): readonly number[] => {
+  (profile: Readonly<Record<string, number>>): Weights => {
     const weights = Record.values(profile);
-    return Arr.makeBy(OCTAVE, (index) => weights[(index - tonic + OCTAVE) % OCTAVE] ?? NONE);
+    return weightsOf(
+      Arr.makeBy(OCTAVE, (index) => weights[(index - tonic + OCTAVE) % OCTAVE] ?? NONE),
+    );
   };
 
-const candidatesAt =
-  (histogram: readonly number[]) =>
-  (tonic: number): readonly Candidate[] => [
-    {
-      tonic: MAJOR_TONICS[tonic] ?? UNKNOWN,
-      pitchClass: tonic,
-      mode: ModeSchema.enums.major,
-      correlation: correlationOf(rotated(tonic)(MAJOR_PROFILE))(histogram),
-    },
-    {
-      tonic: MINOR_TONICS[tonic] ?? UNKNOWN,
-      pitchClass: tonic,
-      mode: ModeSchema.enums.minor,
-      correlation: correlationOf(rotated(tonic)(MINOR_PROFILE))(histogram),
-    },
-  ];
+/** @hime5 fumx.keys.scale */
+interface Scale extends Omit<Candidate, "correlation"> {
+  readonly profile: Weights;
+}
+
+const scalesOn = (pitchClass: number): readonly Scale[] => [
+  {
+    tonic: MAJOR_TONICS[pitchClass] ?? UNKNOWN,
+    pitchClass,
+    mode: ModeSchema.enums.major,
+    profile: rotated(pitchClass)(MAJOR_PROFILE),
+  },
+  {
+    tonic: MINOR_TONICS[pitchClass] ?? UNKNOWN,
+    pitchClass,
+    mode: ModeSchema.enums.minor,
+    profile: rotated(pitchClass)(MINOR_PROFILE),
+  },
+];
+
+/** @hime5 fumx.keys.scales */
+const SCALES = pipe(Arr.range(NONE, OCTAVE - FIRST), Arr.flatMap(scalesOn));
 
 const byCorrelation = Order.flip(
   Order.mapInput(Order.Number, (candidate: Candidate) => candidate.correlation),
 );
+
+const spanOf = (bar: Song["bars"][number]): Span => ({
+  start: bar.start,
+  end: bar.start + bar.length,
+});
+
+const silence = (): number[] => Arr.makeBy(OCTAVE, () => NONE);
+
+const histogramOf =
+  (window: Span) =>
+  (notes: readonly Sounding[]): readonly number[] => {
+    const weights = silence();
+    for (const note of notes) {
+      const pitchClass = pitchClassOf(note.midi);
+      weights[pitchClass] = (weights[pitchClass] ?? NONE) + overlapOf(note)(window);
+    }
+    return weights;
+  };
+
+const totalOf = (histograms: readonly (readonly number[])[]): readonly number[] => {
+  const weights = silence();
+  for (const histogram of histograms) {
+    for (const [pitchClass, weight] of histogram.entries()) {
+      weights[pitchClass] = (weights[pitchClass] ?? NONE) + weight;
+    }
+  }
+  return weights;
+};
+
+/** @hime5 fumx.keys.bar-weights */
+interface BarWeights {
+  readonly spans: readonly Span[];
+  readonly histograms: readonly (readonly number[])[];
+}
+
+const barWeightsOf = Func.memoize((song: Song): BarWeights => {
+  const spans = pipe(song.bars, Arr.map(spanOf));
+  const heard = pipe(soundingsOf(song), heardIn(spans));
+  return {
+    spans,
+    histograms: pipe(
+      Arr.zip(spans, heard),
+      Arr.map(([span, notes]) => histogramOf(span)(notes)),
+    ),
+  };
+});
 
 const edgeOf =
   (song: Song) =>
@@ -193,14 +242,20 @@ const edgeOf =
       }),
     );
 
+const histogramIn =
+  (song: Song) =>
+  (range: BarRange): readonly number[] => {
+    const { spans, histograms } = barWeightsOf(song);
+    const edge = edgeOf(song);
+    const first = startingFrom(spans)(edge(range.fromBar, false));
+    const beyond = endingAfter(spans)(edge(range.toBar, true));
+    return totalOf(histograms.slice(first, beyond));
+  };
+
 export const keyIn =
   (song: Song) =>
   (range: BarRange): Option.Option<KeySpan> => {
-    const edge = edgeOf(song);
-    const histogram = histogramOf({
-      start: edge(range.fromBar, false),
-      end: edge(range.toBar, true),
-    })(soundingsOf(song));
+    const histogram = histogramIn(song)(range);
     const silent = pipe(
       histogram,
       Arr.every((weight) => weight === NONE),
@@ -208,7 +263,16 @@ export const keyIn =
     if (silent) {
       return Option.none();
     }
-    const candidates = pipe(Arr.range(NONE, OCTAVE - FIRST), Arr.flatMap(candidatesAt(histogram)));
+    const heard = weightsOf(histogram);
+    const candidates = pipe(
+      SCALES,
+      Arr.map(({ tonic, pitchClass, mode, profile }) => ({
+        tonic,
+        pitchClass,
+        mode,
+        correlation: correlationOf(profile)(heard),
+      })),
+    );
     return pipe(
       Arr.sort(candidates, byCorrelation),
       Arr.head,

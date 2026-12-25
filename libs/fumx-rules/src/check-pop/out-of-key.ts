@@ -1,12 +1,12 @@
 import { defineRule } from "@r_masseater/fumx";
 import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Record as Rec, flow, pipe } from "effect";
 
 import { isCommonChord } from "#/chords.ts";
 import { keyAt, keysOf } from "#/keys.ts";
 import { pitchClassOf } from "#/pitch.ts";
 import type { KeySpan, Rule, Sounding } from "#/song-types.ts";
-import { hasRole, isPitched, reporterOf, soundingAt, tracksOf } from "#/voices.ts";
+import { hasRole, isPitched, reporterOf, sortByStart, soundingAt } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.out-of-key.eighths-per-whole */
@@ -58,10 +58,14 @@ const inScale =
 /** @hime5 fumx-rules.out-of-key.fits */
 type Fits = (sounding: Sounding) => boolean;
 
+/** @hime5 fumx-rules.out-of-key.key-of */
+type KeyOf = (bar: number) => Option.Option<KeySpan>;
+
 const inChordOf = (soundings: readonly Sounding[]): Fits => {
   const harmony = pipe(soundings, Arr.filter(hasRole(["bass", "harmony"])));
+  const harmonyAt = soundingAt(harmony);
   return (sounding) => {
-    const under = soundingAt(harmony)(sounding.start);
+    const under = harmonyAt(sounding.start);
     const shared = pipe(
       under,
       Arr.some(
@@ -87,26 +91,47 @@ const isStep = (from: Sounding, to: Sounding): boolean => {
   return Num.between(distance, { minimum: HALF_STEP, maximum: WHOLE_STEP });
 };
 
-const neighboursOf =
-  (track: readonly Sounding[]) =>
-  (sounding: Sounding): Option.Option<readonly [Sounding, Sounding]> => {
-    const before = pipe(
+/** @hime5 fumx-rules.check-pop.out-of-key.neighbours-of */
+type NeighboursOf = (sounding: Sounding) => Option.Option<readonly [Sounding, Sounding]>;
+
+const neighboursIn = (track: readonly Sounding[]): NeighboursOf => {
+  const endingAt = new Map(
+    pipe(
       track,
-      Arr.findLast((other) => other.end === sounding.start),
+      Arr.map((other) => [other.end, other]),
+    ),
+  );
+  const startingAt = new Map(
+    pipe(
+      Arr.reverse(track),
+      Arr.map((other) => [other.start, other]),
+    ),
+  );
+  return (sounding) =>
+    Option.all([
+      Option.fromUndefinedOr(endingAt.get(sounding.start)),
+      Option.fromUndefinedOr(startingAt.get(sounding.end)),
+    ]);
+};
+
+const neighboursOf = (soundings: readonly Sounding[]): NeighboursOf => {
+  const byTrack = pipe(
+    Arr.groupBy(soundings, (sounding) => sounding.track),
+    Rec.map(flow(sortByStart, neighboursIn)),
+  );
+  return (sounding) =>
+    pipe(
+      Rec.get(byTrack, sounding.track),
+      Option.flatMap((neighbours) => neighbours(sounding)),
     );
-    const after = pipe(
-      track,
-      Arr.findFirst((other) => other.start === sounding.end),
-    );
-    return Option.all([before, after]);
-  };
+};
 
 const isOrnament =
-  (fits: Fits, track: readonly Sounding[]) =>
+  (fits: Fits, neighbours: NeighboursOf) =>
   (sounding: Sounding): boolean =>
     sounding.end - sounding.start <= ORNAMENT &&
     pipe(
-      neighboursOf(track)(sounding),
+      neighbours(sounding),
       Option.exists(
         ([before, after]) =>
           isStep(before, sounding) && isStep(sounding, after) && fits(before) && fits(after),
@@ -114,41 +139,26 @@ const isOrnament =
     );
 
 const fitsOf =
-  (keys: readonly KeySpan[], inChord: Fits): Fits =>
+  (keyOf: KeyOf, inChord: Fits): Fits =>
   (sounding) =>
     pipe(
-      keyAt(keys)(sounding.bar),
+      keyOf(sounding.bar),
       Option.match({ onNone: () => true, onSome: (key) => inScale(key)(sounding.midi) }),
     ) || inChord(sounding);
 
 /** @hime5 fumx-rules.out-of-key.note-check */
 interface NoteCheck {
   readonly report: Reporter;
-  readonly keys: readonly KeySpan[];
+  readonly keyOf: KeyOf;
   readonly fits: Fits;
-  readonly tracks: readonly (readonly Sounding[])[];
+  readonly ornamental: Fits;
 }
 
-const trackOf =
-  (tracks: readonly (readonly Sounding[])[]) =>
-  (sounding: Sounding): readonly Sounding[] =>
-    pipe(
-      tracks,
-      Arr.findFirst((candidate) =>
-        pipe(
-          candidate,
-          Arr.some((other) => other.track === sounding.track),
-        ),
-      ),
-      Option.getOrElse((): readonly Sounding[] => []),
-    );
-
 const checkNote =
-  ({ report, keys, fits, tracks }: NoteCheck) =>
+  ({ report, keyOf, fits, ornamental }: NoteCheck) =>
   (sounding: Sounding): void => {
-    const track = trackOf(tracks)(sounding);
-    for (const key of Option.toArray(keyAt(keys)(sounding.bar))) {
-      if (!fits(sounding) && !isOrnament(fits, track)(sounding)) {
+    for (const key of Option.toArray(keyOf(sounding.bar))) {
+      if (!fits(sounding) && !ornamental(sounding)) {
         report(`${String(sounding.line)}:${String(sounding.column)}`, {
           line: sounding.line,
           column: sounding.column,
@@ -163,10 +173,11 @@ const checkNote =
 export const outOfKey: Rule = defineRule({
   meta: { description: "Notes stay in the key the notes around them imply" },
   check: (context) => {
-    const keys = keysOf(context.song);
+    const keyOf = keyAt(keysOf(context.song));
     const pitched = pipe(context.soundings, Arr.filter(isPitched));
-    const fits = fitsOf(keys, inChordOf(context.soundings));
-    const check = checkNote({ report: reporterOf(context), keys, fits, tracks: tracksOf(pitched) });
+    const fits = fitsOf(keyOf, inChordOf(context.soundings));
+    const ornamental = isOrnament(fits, neighboursOf(pitched));
+    const check = checkNote({ report: reporterOf(context), keyOf, fits, ornamental });
     for (const sounding of pitched) {
       check(sounding);
     }

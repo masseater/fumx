@@ -44,30 +44,31 @@ const UNSET = 127;
 
 /** @hime5 fumx.channel.edge */
 interface Edge {
-  readonly tick: number;
+  readonly midi: number;
   readonly on: boolean;
   readonly velocity: number;
 }
 
-/** @hime5 fumx.channel.pitch-edge */
-type PitchEdge = readonly [number, Edge];
-
-const edgeOf: From<PlacedEvent, Option.Option<PitchEdge>> = ({ tick, event }) =>
-  Match.value(event).pipe(
-    Match.when({ type: "noteOn" }, (on): Option.Option<PitchEdge> =>
-      Option.some([on.noteNumber, { tick, on: on.velocity > NONE, velocity: on.velocity }]),
-    ),
-    Match.when({ type: "noteOff" }, (off): Option.Option<PitchEdge> =>
-      Option.some([off.noteNumber, { tick, on: false, velocity: off.velocity }]),
-    ),
-    Match.orElse(() => Option.none<PitchEdge>()),
-  );
-
-/** @hime5 fumx.channel.pairing */
-interface Pairing {
-  readonly open: readonly Edge[];
-  readonly notes: readonly TimelineNote[];
+/** @hime5 fumx.channel.placed-edge */
+interface PlacedEdge extends Edge {
+  readonly tick: number;
 }
+
+const edgeIn = Match.type<ChannelEvent>().pipe(
+  Match.withReturnType<Option.Option<Edge>>(),
+  Match.discriminators("type")({
+    noteOn: ({ noteNumber, velocity }) =>
+      Option.some({ midi: noteNumber, on: velocity > NONE, velocity }),
+    noteOff: ({ noteNumber, velocity }) => Option.some({ midi: noteNumber, on: false, velocity }),
+  }),
+  Match.orElse(() => Option.none()),
+);
+
+const edgeOf: From<PlacedEvent, Option.Option<PlacedEdge>> = ({ tick, event }) =>
+  pipe(
+    edgeIn(event),
+    Option.map(({ midi, on, velocity }) => ({ tick, midi, on, velocity })),
+  );
 
 const releaseOf: From<Edge, number> = (edge) => {
   if (edge.velocity === NONE) {
@@ -76,56 +77,40 @@ const releaseOf: From<Edge, number> = (edge) => {
   return edge.velocity;
 };
 
-/** @hime5 fumx.channel.start-pairing */
-const START_PAIRING: Pairing = { open: [], notes: [] };
-
-const pairStep =
-  (midi: number) =>
-  (pairing: Pairing, edge: Edge): Pairing => {
-    if (edge.on) {
-      return { ...pairing, open: [...pairing.open, edge] };
-    }
-    return Option.match(Arr.head(pairing.open), {
-      onNone: () => pairing,
-      onSome: (started) => ({
-        open: Arr.drop(pairing.open, NEXT),
-        notes: [
-          ...pairing.notes,
-          {
-            tick: started.tick,
-            end: edge.tick,
-            midi,
-            velocity: started.velocity,
-            release: releaseOf(edge),
-          },
-        ],
-      }),
-    });
-  };
+const endingsIn: From<readonly PlacedEdge[], readonly PlacedEdge[]> = (edges) => {
+  let open = NONE;
+  return pipe(
+    edges,
+    Arr.filter((edge) => {
+      if (edge.on) {
+        open += NEXT;
+        return false;
+      }
+      const ends = open > NONE;
+      open = Math.max(NONE, open - NEXT);
+      return ends;
+    }),
+  );
+};
 
 const pairedOf =
-  (end: number): From<readonly PitchEdge[], readonly TimelineNote[]> =>
+  (end: number): From<readonly PlacedEdge[], readonly TimelineNote[]> =>
   (edges) => {
-    const midi = pipe(
-      Arr.head(edges),
-      Option.match({ onNone: () => NONE, onSome: ([pitch]) => pitch }),
-    );
-    const steps = pipe(
+    const endings = endingsIn(edges);
+    return pipe(
       edges,
-      Arr.map(([, edge]) => edge),
+      Arr.filter((edge) => edge.on),
+      Arr.map((started, index) => {
+        const ending = Arr.get(endings, index);
+        return {
+          tick: started.tick,
+          end: Option.match(ending, { onNone: () => end, onSome: ({ tick }) => tick }),
+          midi: started.midi,
+          velocity: started.velocity,
+          release: Option.match(ending, { onNone: () => DEFAULT_RELEASE, onSome: releaseOf }),
+        };
+      }),
     );
-    const paired = Arr.reduce(steps, START_PAIRING, pairStep(midi));
-    const unended = pipe(
-      paired.open,
-      Arr.map((started) => ({
-        tick: started.tick,
-        end,
-        midi,
-        velocity: started.velocity,
-        release: DEFAULT_RELEASE,
-      })),
-    );
-    return [...paired.notes, ...unended];
   };
 
 const notesOf =
@@ -135,7 +120,7 @@ const notesOf =
       events,
       Arr.map(edgeOf),
       Arr.getSomes,
-      Arr.groupBy(([midi]) => String(midi)),
+      Arr.groupBy(({ midi }) => String(midi)),
       Rec.values,
       Arr.flatMap(pairedOf(end)),
     );
@@ -176,65 +161,59 @@ const rpnAfter =
     return rpn;
   };
 
-const rpnStep: From<readonly [Rpn, PlacedEvent], Rpn> = ([rpn, { event }]) => {
+const rpnStep = (rpn: Rpn, { event }: PlacedEvent): Rpn => {
   if (event.type !== "controller") {
     return rpn;
   }
   return rpnAfter(rpn)(event);
 };
 
-const controlOf: From<readonly [PlacedEvent, Rpn], Option.Option<TimelineControl>> = ([
-  { tick, event },
-  rpn,
-]) =>
-  Match.value(event).pipe(
-    Match.when({ type: "controller" }, (cc) =>
-      Option.some<TimelineControl>({
-        tick,
-        controller: { kind: "cc", number: cc.controllerType },
-        value: cc.value,
-      }),
-    ),
-    Match.when({ type: "programChange" }, (change) =>
-      Option.some<TimelineControl>({
-        tick,
-        controller: { kind: "program" },
-        value: change.programNumber,
-      }),
-    ),
-    Match.when({ type: "channelAftertouch" }, (pressure) =>
-      Option.some<TimelineControl>({
-        tick,
+const bendRangeOf: From<Rpn, number> = ({ semitones, cents }) =>
+  semitones + cents / CENTS_PER_SEMITONE;
+
+type Control = Omit<TimelineControl, "tick">;
+
+const controlIn = Match.type<ChannelEvent>().pipe(
+  Match.withReturnType<From<Rpn, Option.Option<Control>>>(),
+  Match.discriminators("type")({
+    controller: (cc) => (): Option.Option<Control> =>
+      Option.some({ controller: { kind: "cc", number: cc.controllerType }, value: cc.value }),
+    programChange: (change) => (): Option.Option<Control> =>
+      Option.some({ controller: { kind: "program" }, value: change.programNumber }),
+    channelAftertouch: (pressure) => (): Option.Option<Control> =>
+      Option.some({
         controller: { kind: "pressure", midi: Option.none() },
         value: pressure.amount,
       }),
-    ),
-    Match.when({ type: "noteAftertouch" }, (pressure) =>
-      Option.some<TimelineControl>({
-        tick,
+    noteAftertouch: (pressure) => (): Option.Option<Control> =>
+      Option.some({
         controller: { kind: "pressure", midi: Option.some(pressure.noteNumber) },
         value: pressure.amount,
       }),
-    ),
-    Match.when({ type: "pitchBend" }, (bend) =>
-      Option.some<TimelineControl>({
-        tick,
-        controller: { kind: "bend" },
-        value: (bend.value * (rpn.semitones + rpn.cents / CENTS_PER_SEMITONE)) / BEND_HALF,
-      }),
-    ),
-    Match.orElse(() => Option.none<TimelineControl>()),
+    pitchBend:
+      (bend) =>
+      (rpn): Option.Option<Control> =>
+        Option.some({
+          controller: { kind: "bend" },
+          value: (bend.value * bendRangeOf(rpn)) / BEND_HALF,
+        }),
+  }),
+  Match.orElse(() => (): Option.Option<Control> => Option.none()),
+);
+
+const controlOf = (rpn: Rpn, { tick, event }: PlacedEvent): Option.Option<TimelineControl> =>
+  pipe(
+    controlIn(event)(rpn),
+    Option.map(({ controller, value }) => ({ tick, controller, value })),
   );
 
-const controlsOf: From<readonly PlacedEvent[], readonly TimelineControl[]> = (events) =>
-  pipe(
-    Arr.zip(
-      events,
-      Arr.scan(events, START_RPN, (rpn, placed) => rpnStep([rpn, placed])),
-    ),
-    Arr.map(controlOf),
-    Arr.getSomes,
-  );
+const controlsOf: From<readonly PlacedEvent[], readonly TimelineControl[]> = (events) => {
+  const [, controls] = Arr.mapAccum(events, START_RPN, (rpn, placed) => [
+    rpnStep(rpn, placed),
+    controlOf(rpn, placed),
+  ]);
+  return Arr.getSomes(controls);
+};
 
 /** @hime5 fumx.channel.channel-read */
 export interface ChannelRead {

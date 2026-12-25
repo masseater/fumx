@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, pipe } from "effect";
+import { Array as Arr, Function as Func, Match, Option, pipe } from "effect";
 import { AstUtils } from "langium";
 import type { AstNode } from "langium";
 
@@ -13,6 +13,7 @@ import type {
   If,
   Let,
   Repeat,
+  Return,
   Statement,
   While,
 } from "#generated/langium/ast.ts";
@@ -181,24 +182,26 @@ const callStatementIn: From<Machine, From<CallStatement, Signal>> = (machine) =>
   return NEXT;
 };
 
-export const runStatement: From<Machine, From<Statement, Signal>> = (machine) => (node) =>
-  Match.value(node).pipe(
-    Match.discriminatorsExhaustive("$type")({
-      Bar: barIn(machine),
-      Fn: () => NEXT,
-      Let: letIn(machine),
-      Assign: assignmentIn(machine),
-      CallStatement: callStatementIn(machine),
-      Return: (back): Signal => ({
-        kind: "return",
-        value: Option.match(Option.fromNullishOr(back.value), {
-          onNone: () => NOTHING,
-          onSome: (value) => machine.value(value),
-        }),
-      }),
-      If: ifIn(machine),
-      For: forIn(machine),
-      Repeat: repeatIn(machine),
-      While: whileIn(machine),
-    }),
-  );
+const returnIn: From<Machine, From<Return, Signal>> = (machine) => (back) => ({
+  kind: "return",
+  value: Option.match(Option.fromNullishOr(back.value), {
+    onNone: () => NOTHING,
+    onSome: (value) => machine.value(value),
+  }),
+});
+
+export const ran: From<Statement, From<Machine, Signal>> = Match.type<Statement>().pipe(
+  Match.withReturnType<From<Machine, Signal>>(),
+  Match.discriminatorsExhaustive("$type")({
+    Bar: Func.flip(barIn),
+    Fn: () => () => NEXT,
+    Let: Func.flip(letIn),
+    Assign: Func.flip(assignmentIn),
+    CallStatement: Func.flip(callStatementIn),
+    Return: Func.flip(returnIn),
+    If: Func.flip(ifIn),
+    For: Func.flip(forIn),
+    Repeat: Func.flip(repeatIn),
+    While: Func.flip(whileIn),
+  }),
+);

@@ -58,11 +58,21 @@ const successorIn = <Placed extends Tieable>(
   placed: readonly Placed[],
 ): From<Placed, Option.Option<Placed>> => {
   const endOf = endKeyOf(identity);
-  const byStart = pipe(placed, Arr.groupBy(startKeyOf(identity)));
-  const tiedByEnd = pipe(
+  const tied = pipe(
     placed,
     Arr.filter((item) => Option.isSome(item.item.tie)),
-    Arr.groupBy(endOf),
+  );
+  const tiedByEnd = pipe(tied, Arr.groupBy(endOf));
+  const ends = new Set(
+    pipe(
+      tied,
+      Arr.map((item) => item.start + item.item.length),
+    ),
+  );
+  const byStart = pipe(
+    placed,
+    Arr.filter((item) => ends.has(item.start)),
+    Arr.groupBy(startKeyOf(identity)),
   );
   return (item) =>
     pipe(
@@ -86,6 +96,9 @@ export const tieChains =
     const successorOf = successorIn(chaining.identity, placed);
     const consumed: ReadonlySet<Placed> = new Set(pipe(placed, Arr.map(successorOf), Arr.getSomes));
     const chainFrom: From<Placed, Compiled<Value>> = (head) => {
+      if (Option.isNone(head.item.tie)) {
+        return { value: chaining.valueOf(head), problems: [] };
+      }
       const rest = Arr.unfold(head, (current) =>
         pipe(
           successorOf(current),

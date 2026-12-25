@@ -24,6 +24,7 @@ export default defineConfig({
     directory: import.meta.dirname,
     tsconfig: "tsconfig.build.json",
     dts: true,
+    hash: "content",
     groups: [{ subpaths: ["./mapper"] }, { subpaths: ["fumx"], dts: false }],
   }),
   test: {

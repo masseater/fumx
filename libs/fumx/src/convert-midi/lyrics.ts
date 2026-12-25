@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
+import { Array as Arr, Function as Func, Option, Order, Record as Rec, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 import { isDrumPart } from "#/timeline/index.ts";
@@ -16,23 +16,25 @@ export interface Handed {
   readonly left: readonly Text[];
 }
 
-const sungIn =
-  (lyrics: readonly Text[]): From<Part, Sung> =>
-  (part) => {
-    const starts = new Set(
+const startsOf = Func.memoize(
+  (notes: Part["notes"]): ReadonlySet<number> =>
+    new Set(
       pipe(
-        part.notes,
+        notes,
         Arr.map((note) => note.tick),
       ),
-    );
-    return {
-      part,
-      lyrics: pipe(
-        lyrics,
-        Arr.filter((lyric) => starts.has(lyric.tick)),
-      ),
-    };
-  };
+    ),
+);
+
+const sungIn =
+  (lyrics: readonly Text[]): From<Part, Sung> =>
+  (part) => ({
+    part,
+    lyrics: pipe(
+      lyrics,
+      Arr.filter((lyric) => startsOf(part.notes).has(lyric.tick)),
+    ),
+  });
 
 const byMostSung = Order.mapInput(Order.flip(Order.Number), (sung: Sung) => sung.lyrics.length);
 
@@ -82,7 +84,7 @@ export const handedTo = (sings: From<Part, boolean>): From<Handed, Handed> => {
             parts: withSung(sung)(parts),
             left: pipe(
               left,
-              Arr.filter((lyric) => !sung.lyrics.includes(lyric)),
+              Arr.filter((lyric) => !startsOf(sung.part.notes).has(lyric.tick)),
             ),
           }),
       }),

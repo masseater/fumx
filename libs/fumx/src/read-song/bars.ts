@@ -39,6 +39,7 @@ interface Carry {
   readonly meter: Option.Option<Meter>;
   readonly tempo: Option.Option<Tempo>;
   readonly start: number;
+  readonly bar: number;
 }
 
 /** @hime5 fumx.bars.settings */
@@ -112,41 +113,35 @@ const contentOf =
     };
   };
 
-/** @hime5 fumx.bars.walk */
-interface Walk {
-  readonly carry: Carry;
-  readonly bars: readonly BarResult[];
-  readonly problems: readonly Problem[];
-}
+/** @hime5 fumx.bars.song-top */
+const TOP: Carry = { meter: Option.none(), tempo: Option.none(), start: NONE, bar: FIRST };
 
-/** @hime5 fumx.bars.walk-start */
-const START: Walk = {
-  carry: { meter: Option.none(), tempo: Option.none(), start: NONE },
-  bars: [],
-  problems: [],
-};
+/** @hime5 fumx.bars.step */
+type Step = readonly [Carry, Compiled<Option.Option<BarResult>>];
 
-type Step<State, Node> = (state: State, node: Node) => State;
-
-const stepOf =
-  (kits: Song["kits"]): Step<Walk, PlayedBar> =>
-  (state, { bar: node, site }) => {
-    const settings = settingsOf(state.carry)(node);
+const stepOf: From<Song["kits"], From<Carry, From<PlayedBar, Step>>> =
+  (kits) =>
+  (carry) =>
+  ({ bar: node, site }) => {
+    const settings = settingsOf(carry)(node);
     return Option.match(settings.value, {
-      onNone: () => ({ ...state, problems: [...state.problems, ...settings.problems] }),
+      onNone: () => [carry, { value: Option.none(), problems: settings.problems }],
       onSome: (barSettings) => {
-        const where = { kits, site, bar: state.bars.length + FIRST, start: state.carry.start };
+        const where = { kits, site, bar: carry.bar, start: carry.start };
         const content = contentOf(where, barSettings)(node);
         const { bar } = content.value;
-        return {
-          carry: {
+        return [
+          {
             meter: Option.some(bar.meter),
             tempo: Option.some(tempoAfterBar(bar)),
             start: bar.start + bar.length,
+            bar: carry.bar + FIRST,
           },
-          bars: [...state.bars, content.value],
-          problems: [...state.problems, ...settings.problems, ...content.problems],
-        };
+          {
+            value: Option.some(content.value),
+            problems: [...settings.problems, ...content.problems],
+          },
+        ];
       },
     });
   };
@@ -154,6 +149,13 @@ const stepOf =
 export const barsOfSong =
   (kits: Song["kits"]): From<readonly PlayedBar[], Compiled<readonly BarResult[]>> =>
   (nodes) => {
-    const walk = Arr.reduce(nodes, START, stepOf(kits));
-    return { value: walk.bars, problems: walk.problems };
+    const step = stepOf(kits);
+    const [, bars] = Arr.mapAccum(nodes, TOP, (carry, played) => step(carry)(played));
+    return {
+      value: pipe(
+        bars,
+        Arr.flatMap(({ value }) => Option.toArray(value)),
+      ),
+      problems: problemsOf(bars),
+    };
   };
