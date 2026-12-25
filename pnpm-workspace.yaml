@@ -10,12 +10,12 @@ fetchRetryMaxtimeout: 120000
 catalogMode: prefer
 
 catalog:
-  "@r_masseater/lumbrixa": 0.1.0
+  "@r_masseater/lumbrixa": 0.1.1
   publint: 0.3.25
   string-width: 9.0.0
-  "@r_masseater/msch": 0.201.1
-  "@r_masseater/vpa": 0.5.0
-  "@r_masseater/vpa-lintframe": 0.5.0
+  "@r_masseater/msch": 0.202.3
+  "@r_masseater/vpa": 0.6.2
+  "@r_masseater/vpa-lintframe": 0.6.2
   ableton-als: 0.5.2
   fast-xml-parser: 5.12.1
   langium: 4.5.0
@@ -27,8 +27,8 @@ catalog:
   vscode-languageserver: 11.0.2
   "@effect/platform-node-shared": 4.2.2
   "@effect/sql-sqlite-node": 4.2.2
-  "@r_masseater/node-repo": 0.20.0
-  "@r_masseater/quinvaro": 0.5.0
+  "@r_masseater/node-repo": 0.20.1
+  "@r_masseater/quinvaro": 0.5.1
   "@effect/platform-node": 4.2.2
   "@effect/vitest": 4.2.2
   "@types/node": 26.6.12
