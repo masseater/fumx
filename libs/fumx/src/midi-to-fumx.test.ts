@@ -1329,6 +1329,7 @@ const someNote = (file: File, isMeant: (note: Note) => boolean): boolean =>
     Arr.some(isMeant),
   );
 
+/** @hime5 fumx.midi-to-fumx-test.observe */
 type Observe = (checkpoint: string, value: unknown) => void;
 
 const observeSong = Effect.fn(function* observeSong(file: File, observe: Observe) {
@@ -1417,7 +1418,6 @@ oracleProperty({
     ]) ?? pass,
 });
 
-/** @hime5 fumx.midi-to-fumx-test.bent */
 type Bent = Pick<Change, "value" | "fine" | "bend">;
 
 /** @hime5 fumx.midi-to-fumx-test.bends */
