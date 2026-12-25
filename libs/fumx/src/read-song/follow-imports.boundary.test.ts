@@ -39,17 +39,26 @@ bar meter 4/4 tempo 120bpm {
 }
 `;
 
+/** @hime5 fumx.test.follow-imports.spaced-song */
+const SPACED = `${SONG}\n`;
+
 /** @hime5 fumx.test.follow-imports.short-song */
 const SHORT = 'song "s"\n';
 
 /** @hime5 fumx.test.follow-imports.notes */
 const NOTES = 'import { root } from "./root.fumx"\nlet low = root\n';
 
+/** @hime5 fumx.test.follow-imports.root */
+const ROOT = "let root = C2\n";
+
+/** @hime5 fumx.test.follow-imports.broken-root */
+const BROKEN_ROOT = "let root = 3\n";
+
 /** @hime5 fumx.test.follow-imports.files */
 const FILES: Readonly<Record<string, string>> = {
   "songs/main.fumx": SONG,
   "shared/notes.fumx": NOTES,
-  "shared/root.fumx": "let root = C2\n",
+  "shared/root.fumx": ROOT,
 };
 
 const openWorkspace = (): Workspace => {
@@ -100,14 +109,12 @@ const messagesIn: From<Workspace, From<URI, readonly string[]>> =
 
 type Change<Made> = Effect.Effect<Made, PlatformError.PlatformError>;
 
-type Written<Made> = (file: string, text: string) => Change<Made>;
-
 /** @hime5 fumx.test.follow-imports.workspace */
 interface Opened {
   readonly workspace: Workspace;
-  readonly write: Written<URI>;
-  readonly after: Written<readonly string[]>;
-  readonly without: From<string, Change<readonly string[]>>;
+  readonly write: (file: string, text: string) => Change<URI>;
+  readonly remove: From<string, Change<URI>>;
+  readonly seenAfter: From<Change<URI>, Change<readonly string[]>>;
 }
 
 /** @hime5 fumx.test.follow-imports.opened */
@@ -121,35 +128,67 @@ const opened = Effect.gen(function* opened() {
     yield* fs.writeFileString(target, text);
     return URI.file(target);
   });
+  const remove: Opened["remove"] = (file) => {
+    const target = path.join(directory, file);
+    return fs.remove(target).pipe(Effect.map(() => URI.file(target)));
+  };
   yield* Effect.forEach(Rec.toEntries(FILES), ([file, text]) => write(file, text), {
     concurrency: 1,
   });
   const workspace = openWorkspace();
   const main = URI.file(path.join(directory, "songs/main.fumx"));
-  const seenAfter: From<Change<URI>, Change<readonly string[]>> = (change) =>
+  const seenAfter: Opened["seenAfter"] = (change) =>
     change.pipe(
       Effect.flatMap(changedIn(workspace)),
       Effect.map(() => messagesIn(workspace)(main)),
     );
-  const made: Opened = {
-    workspace,
-    write,
-    after: (file, text) => seenAfter(write(file, text)),
-    without: (file) => {
-      const target = path.join(directory, file);
-      const removed = fs.remove(target).pipe(Effect.map(() => URI.file(target)));
-      return seenAfter(removed);
-    },
-  };
-  return made;
+  return { workspace, write, remove, seenAfter };
+});
+
+/** @hime5 fumx.test.follow-imports.reads-imports */
+const readsImports = Effect.gen(function* readsImports() {
+  const { write, seenAfter } = yield* opened;
+  const read = yield* seenAfter(write("songs/main.fumx", SONG));
+  const broken = yield* seenAfter(write("shared/root.fumx", BROKEN_ROOT));
+  const fixed = yield* seenAfter(write("shared/root.fumx", ROOT));
+
+  expect(read).toStrictEqual([]);
+  expect(broken).toStrictEqual(["音高か音高のリストが要るところに number があります"]);
+  expect(fixed).toStrictEqual([]);
+});
+
+/** @hime5 fumx.test.follow-imports.sees-untold-change */
+const seesUntoldChange = Effect.gen(function* seesUntoldChange() {
+  const { write, seenAfter } = yield* opened;
+  yield* seenAfter(write("songs/main.fumx", SONG));
+  yield* write("shared/root.fumx", BROKEN_ROOT);
+  const broken = yield* seenAfter(write("songs/main.fumx", SPACED));
+  yield* write("shared/root.fumx", ROOT);
+  const fixed = yield* seenAfter(write("songs/main.fumx", SONG));
+
+  expect(broken).toStrictEqual(["音高か音高のリストが要るところに number があります"]);
+  expect(fixed).toStrictEqual([]);
+});
+
+/** @hime5 fumx.test.follow-imports.sees-untold-loss */
+const seesUntoldLoss = Effect.gen(function* seesUntoldLoss() {
+  const { write, remove, seenAfter } = yield* opened;
+  yield* seenAfter(write("songs/main.fumx", SONG));
+  yield* remove("shared/notes.fumx");
+  const gone = yield* seenAfter(write("songs/main.fumx", SPACED));
+  yield* write("shared/notes.fumx", NOTES);
+  const back = yield* seenAfter(write("songs/main.fumx", SONG));
+
+  expect(gone).toContain("../shared/notes.fumx というファイルがありません");
+  expect(back).toStrictEqual([]);
 });
 
 /** @hime5 fumx.test.follow-imports.takes-gone-file-for-missing */
 const takesGoneFileForMissing = Effect.gen(function* takesGoneFileForMissing() {
-  const { after, without } = yield* opened;
-  const read = yield* after("songs/main.fumx", SONG);
-  const gone = yield* without("shared/notes.fumx");
-  const back = yield* after("shared/notes.fumx", NOTES);
+  const { write, remove, seenAfter } = yield* opened;
+  const read = yield* seenAfter(write("songs/main.fumx", SONG));
+  const gone = yield* seenAfter(remove("shared/notes.fumx"));
+  const back = yield* seenAfter(write("shared/notes.fumx", NOTES));
 
   expect(read).toStrictEqual([]);
   expect(gone).toContain("../shared/notes.fumx というファイルがありません");
@@ -158,26 +197,41 @@ const takesGoneFileForMissing = Effect.gen(function* takesGoneFileForMissing() {
 
 /** @hime5 fumx.test.follow-imports.reads-file-that-is-back */
 const readsFileThatIsBack = Effect.gen(function* readsFileThatIsBack() {
-  const { workspace, after } = yield* opened;
-  yield* after("songs/main.fumx", SONG);
+  const { workspace, write, seenAfter } = yield* opened;
+  yield* seenAfter(write("songs/main.fumx", SONG));
   missOnce(workspace);
-  const back = yield* after("shared/notes.fumx", NOTES);
+  const back = yield* seenAfter(write("shared/notes.fumx", NOTES));
 
   expect(back).toStrictEqual([]);
 });
 
-layer(fixtureLayer)("followImports", (it) => {
-  it.effect("reads what an opened song imports and notices when it changes", () =>
-    Effect.gen(function* changes() {
-      const { after } = yield* opened;
-      const read = yield* after("songs/main.fumx", SONG);
-      const broken = yield* after("shared/root.fumx", "let root = 3\n");
-      const fixed = yield* after("shared/root.fumx", "let root = C2\n");
+/** @hime5 fumx.test.follow-imports.tells-about-both-songs */
+const tellsAboutBothSongs = Effect.gen(function* tellsAboutBothSongs() {
+  const { workspace, write } = yield* opened;
+  const first = yield* write("songs/first.fumx", SHORT);
+  const second = yield* write("songs/second.fumx", SHORT);
+  const told: string[] = [];
+  workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
+    if (UriUtils.equals(uri, first)) {
+      changeLater(workspace)(second);
+    }
+  });
+  workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
+    told.push(UriUtils.basename(uri));
+  });
+  yield* changedIn(workspace)(first);
 
-      expect(read).toStrictEqual([]);
-      expect(broken).toStrictEqual(["音高か音高のリストが要るところに number があります"]);
-      expect(fixed).toStrictEqual([]);
-    }),
+  expect(told).toStrictEqual(["first.fumx", "second.fumx"]);
+});
+
+layer(fixtureLayer)("followImports", (it) => {
+  it.effect("reads what an opened song imports and notices when it changes", () => readsImports);
+
+  it.effect("sees at the next edit a file that changed without a word", () => seesUntoldChange);
+
+  it.effect(
+    "sees at the next edit a file that is gone or back without a word",
+    () => seesUntoldLoss,
   );
 
   it.effect(
@@ -190,23 +244,8 @@ layer(fixtureLayer)("followImports", (it) => {
     () => readsFileThatIsBack,
   );
 
-  it.effect("tells about a song although another one changes while it is checked", () =>
-    Effect.gen(function* changes() {
-      const { workspace, write } = yield* opened;
-      const first = yield* write("songs/first.fumx", SHORT);
-      const second = yield* write("songs/second.fumx", SHORT);
-      const told: string[] = [];
-      workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
-        if (UriUtils.equals(uri, first)) {
-          changeLater(workspace)(second);
-        }
-      });
-      workspace.DocumentBuilder.onDocumentPhase(DocumentState.Validated, ({ uri }) => {
-        told.push(UriUtils.basename(uri));
-      });
-      yield* changedIn(workspace)(first);
-
-      expect(told).toStrictEqual(["first.fumx", "second.fumx"]);
-    }),
+  it.effect(
+    "tells about a song although another one changes while it is checked",
+    () => tellsAboutBothSongs,
   );
 });
