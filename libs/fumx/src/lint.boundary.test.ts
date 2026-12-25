@@ -128,57 +128,61 @@ layer(services)("reports what a rule finds with its position and how to fix it",
 });
 
 /** @hime5 fumx.test.lint.settings-cases */
-const SETTINGS: readonly (readonly [string, FumxSettings, readonly string[]])[] = [
-  [
-    "options that let the note through",
-    {
+interface SettingsCase {
+  readonly name: string;
+  readonly settings: FumxSettings;
+  readonly expected: readonly string[];
+}
+
+const SETTINGS: readonly SettingsCase[] = [
+  {
+    name: "options that let the note through",
+    settings: {
       plugins: { range },
       rules: { "range/too-high": ["error", { max: 90 }], "range/too-low": "off" },
     },
-    [],
-  ],
-  [
-    "options that still catch the note",
-    {
+    expected: [],
+  },
+  {
+    name: "options that still catch the note",
+    settings: {
       plugins: { range },
       rules: { "range/too-high": ["error", { max: 80 }], "range/too-low": "off" },
     },
-    [`/song.fumx:8:9 range/too-high ${HIGH}`],
-  ],
-  [
-    "an error that keeps the options set below it",
-    {
+    expected: [`/song.fumx:8:9 range/too-high ${HIGH}`],
+  },
+  {
+    name: "an error that keeps the options set below it",
+    settings: {
       extends: [{ plugins: { range }, rules: { "range/too-high": ["error", { max: 90 }] } }],
       rules: { "range/too-high": "error", "range/too-low": "off" },
     },
-    [],
-  ],
-  [
-    "an override that turns the rule off for the file",
-    {
+    expected: [],
+  },
+  {
+    name: "an override that turns the rule off for the file",
+    settings: {
       extends: [CONFIG],
       overrides: [{ files: ["**/song.fumx"], rules: { "range/too-high": "off" } }],
     },
-    [],
-  ],
-  [
-    "an override whose pattern starts at the top directory",
-    {
+    expected: [],
+  },
+  {
+    name: "an override whose pattern starts at the top directory",
+    settings: {
       extends: [CONFIG],
       overrides: [{ files: ["song.fumx"], rules: { "range/too-high": "off" } }],
     },
-    [],
-  ],
+    expected: [],
+  },
 ];
 
 layer(services)("settings", (it) => {
-  for (const [name, config, expected] of SETTINGS) {
-    it.effect(`follows ${name}`, () =>
-      Effect.map(linesWith(config)(song("  lead: D6 1/1")), (found) => {
-        expect(found).toStrictEqual(expected);
-      }),
-    );
-  }
+  it.effect.each(SETTINGS)("follows $name", ({ settings, expected }) =>
+    Effect.map(linesWith(settings)(song("  lead: D6 1/1")), (found) => {
+      expect(found).toStrictEqual(expected);
+    }),
+  );
 });
 
 layer(services)("does not run a rule that is off", (it) => {

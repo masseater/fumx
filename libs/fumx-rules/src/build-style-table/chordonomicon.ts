@@ -8,9 +8,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { Chord, Note } from "tonal";
 
-import { chordOf, degreeOf } from "#/degrees.ts";
+import { chordOf, degreeOf, rootOf } from "#/degrees.ts";
 import type { ReadChord } from "#/degrees.ts";
 
 /** @hime5 fumx-rules.chordonomicon.pitch-classes */
@@ -29,7 +28,7 @@ const SECTION_CLOSE = ">";
 const MIN_PREFIX = "min";
 
 /** @hime5 fumx-rules.chordonomicon.chord-spelling */
-const SPELLING = /^(?<root>[A-G])(?<accidental>s|b)?(?<rest>[^/]*)/u;
+const SPELLING = /^(?<root>[A-G])(?<accidental>s(?!us)|b)?(?<rest>[^/]*)/u;
 
 /** @hime5 fumx-rules.chordonomicon.accidentals */
 const ACCIDENTALS: Readonly<Record<string, string>> = Rec.fromEntries([
@@ -91,19 +90,12 @@ export const symbolOf = (symbol: string): string =>
 
 /** @hime5 fumx-rules.chordonomicon.reading */
 interface Reading {
-  readonly root: Option.Option<number>;
+  readonly root: number;
   readonly chord: Option.Option<ReadChord>;
 }
 
 const readOnce = (symbol: string): Option.Option<Reading> =>
-  pipe(
-    Chord.get(symbol),
-    Option.liftPredicate((chord) => !chord.empty),
-    Option.map((chord) => ({
-      root: Option.fromNullishOr(Note.chroma(chord.tonic ?? "")),
-      chord: chordOf(symbol),
-    })),
-  );
+  Option.map(rootOf(symbol), (root) => ({ root, chord: chordOf(symbol) }));
 
 /** @hime5 fumx-rules.chordonomicon.readings-cache */
 const readings = new Map<string, Option.Option<Reading>>();
@@ -147,7 +139,7 @@ export const tokensOf = (chords: string): readonly string[] => {
   );
   const tonic = pipe(
     Arr.head(symbols),
-    Option.flatMap((reading) => reading.root),
+    Option.map((reading) => reading.root),
     Option.getOrElse(() => DEFAULT_TONIC),
   );
   const known = pipe(

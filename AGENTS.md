@@ -24,5 +24,4 @@ The base stack is TypeScript 7, Effect, Vite+ and Rust for rules written in Rust
 - Do not write the owner's email address in this repository.
 - A directory under `libs/` is named after its npm package, so `libs/<name>` is `@r_masseater/<name>`.
 - The linter holds no rules. The official rules sit in the rules package and use only what the linter exports, the same as the rules a repository writes itself.
-- Rust crates shipped in an npm package set their own edition, license and lints, because a crate outside this workspace cannot inherit them.
-- `pnpm-workspace.yaml` leaves `cargo` off: the vendoring of pnpm copies a git crate without the package.json that the vpa-lintframe crate reads in its build script.
+- An npm package never ships a Rust crate, because a crate outside this workspace cannot inherit its lints. Another repository depends on the crate by the git tag of the version it uses.

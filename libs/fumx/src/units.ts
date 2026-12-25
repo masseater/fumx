@@ -2,9 +2,6 @@ import { groupsOf, withoutSuffix } from "@r_masseater/quinvaro";
 import { Option, String as Str, pipe } from "effect";
 import { Note } from "tonal";
 
-/** @hime5 fumx.units.kilo */
-const KILO = 1000;
-
 /** @hime5 fumx.units.start */
 const START = 0;
 
@@ -31,8 +28,8 @@ const pointMoved =
     pipe(
       groupsOf(DECIMAL)(text),
       Option.map(({ sign = "", whole = ZERO, fraction = "" }) => {
-        const digits = `${whole}${fraction}`;
         const point = Str.length(whole) - places;
+        const digits = Str.padEnd(point, ZERO)(`${whole}${fraction}`);
         if (point <= START) {
           return Number(`${sign}0.${Str.repeat(-point)(ZERO)}${digits}`);
         }
@@ -43,6 +40,9 @@ const pointMoved =
 
 /** @hime5 fumx.units.milli-places */
 const MILLI_PLACES = 3;
+
+/** @hime5 fumx.units.kilo-places */
+const KILO_PLACES = -3;
 
 /** @hime5 fumx.units.percent-places */
 const PERCENT_PLACES = 2;
@@ -69,7 +69,7 @@ export const shareOf = (text: string): number =>
 
 export const hertzOf = (text: string): number => {
   if (Str.endsWith("kHz")(text)) {
-    return amountBefore("kHz")(text) * KILO;
+    return pointMoved(KILO_PLACES)(withoutSuffix("kHz")(text));
   }
   return amountBefore("Hz")(text);
 };

@@ -3,6 +3,7 @@ import { AstUtils, UriUtils } from "langium";
 import type { URI } from "langium";
 
 import type { Plugin, PluginUse, PluginValue } from "#/song/index.ts";
+import { shareOf } from "#/units.ts";
 import { isPlugin, isPluginUse } from "#generated/langium/ast.ts";
 import type {
   Declaration,
@@ -18,9 +19,6 @@ import type { Compiled, From, Problem } from "./problem.ts";
 import { fits, scalar, typeName, typeOfValue } from "./types.ts";
 import { literalValue } from "./values.ts";
 import type { Value } from "./values.ts";
-
-/** @hime5 fumx.plugins.hundred */
-const HUNDRED = 100;
 
 export const pathFrom: From<URI, From<URI, From<string, string>>> = (home) => (module) => (path) =>
   UriUtils.relative(UriUtils.dirname(home), UriUtils.resolvePath(UriUtils.dirname(module), path));
@@ -39,7 +37,7 @@ const plain =
   (amount: { readonly value: number }): Option.Option<PluginValue> =>
     Option.some({ kind, value: amount.value });
 
-const pluginValueOf: From<Value, Option.Option<PluginValue>> = (value) =>
+const measuredValueOf: From<Value, Option.Option<PluginValue>> = (value) =>
   Match.value(value).pipe(
     Match.discriminators("kind")({
       number: plain("number"),
@@ -47,8 +45,6 @@ const pluginValueOf: From<Value, Option.Option<PluginValue>> = (value) =>
       hertz: plain("hertz"),
       time: plain("milliseconds"),
       semitones: plain("semitones"),
-      percent: (amount) =>
-        Option.some<PluginValue>({ kind: "share", value: amount.value / HUNDRED }),
       duration: (duration) => Option.some<PluginValue>({ kind: "ticks", value: duration.ticks }),
       pitch: (pitch) =>
         Option.some<PluginValue>({ kind: "pitch", midi: pitch.midi, cents: pitch.cents }),
@@ -58,18 +54,21 @@ const pluginValueOf: From<Value, Option.Option<PluginValue>> = (value) =>
     Match.orElse(() => Option.none<PluginValue>()),
   );
 
+const pluginValueOf: From<Literal, Option.Option<PluginValue>> = (literal) =>
+  pipe(
+    Option.fromNullishOr(literal.percent),
+    Option.map((text): PluginValue => ({ kind: "share", value: shareOf(text) })),
+    Option.orElse(() => Option.flatMap(literalValue(literal), measuredValueOf)),
+  );
+
 const typedValueOf: From<readonly [PluginParam, Literal], Compiled<Option.Option<PluginValue>>> = ([
   param,
   literal,
 ]) => {
   const wanted = scalar(param.type.name);
-  const read = literalValue(literal);
-  const value = pipe(
-    read,
-    Option.flatMap((found) => pluginValueOf(found)),
-  );
+  const value = pluginValueOf(literal);
   const actual = pipe(
-    read,
+    literalValue(literal),
     Option.map((found) => typeOfValue(found)),
   );
   if (Option.isSome(value) && Option.isSome(actual) && fits(wanted)(actual.value)) {
@@ -130,28 +129,32 @@ const pluginOf: From<PluginNode, Compiled<Plugin>> = (node) => {
 
 type Argument = PluginUse["arguments"][number];
 
+const fallbackOf: From<PluginUseNode, From<PluginParam, Compiled<Option.Option<Argument>>>> =
+  (use) => (param) =>
+    pipe(
+      Option.fromNullishOr(param.default),
+      Option.match({
+        onNone: () => ({
+          value: Option.none<Argument>(),
+          problems: [problemAt(use)("plugin")(`${param.name} を渡します`)],
+        }),
+        onSome: (literal) => ({
+          value: pipe(
+            typedValueOf([param, literal]).value,
+            Option.map((value) => ({ name: param.name, value })),
+          ),
+          problems: [],
+        }),
+      }),
+    );
+
 const argumentOf: From<PluginUseNode, From<PluginParam, Compiled<Option.Option<Argument>>>> =
   (use) => (param) =>
     pipe(
       use.arguments,
       Arr.findFirst((argument) => argument.name === param.name),
       Option.match({
-        onNone: () => {
-          const fallback = pipe(
-            Option.fromNullishOr(param.default),
-            Option.flatMap((literal) => typedValueOf([param, literal]).value),
-          );
-          if (Option.isSome(fallback)) {
-            return {
-              value: Option.some({ name: param.name, value: fallback.value }),
-              problems: [],
-            };
-          }
-          return {
-            value: Option.none(),
-            problems: [problemAt(use)("plugin")(`${param.name} を渡します`)],
-          };
-        },
+        onNone: () => fallbackOf(use)(param),
         onSome: (argument) => {
           const typed = typedValueOf([param, argument.value]);
           return {
@@ -192,8 +195,7 @@ export const argumentsOf: From<readonly PluginArgument[], PluginUse["arguments"]
     given,
     Arr.flatMap((argument) =>
       pipe(
-        literalValue(argument.value),
-        Option.flatMap((value) => pluginValueOf(value)),
+        pluginValueOf(argument.value),
         Option.map((value) => ({ name: argument.name, value })),
         Option.toArray,
       ),

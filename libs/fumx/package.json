@@ -30,7 +30,6 @@
   },
   "files": [
     "LICENSE",
-    "crate",
     "dist",
     "skills/lint-songs",
     "skills/read-songs",
@@ -44,6 +43,7 @@
   ],
   "imports": {
     "#/*": "./src/*",
+    "#fixtures/*": "./tests/fixtures/*",
     "#generated/*": "./generated/*",
     "#package.json": "./package.json"
   },
@@ -94,8 +94,10 @@
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/vpa": "catalog:",
     "@r_masseater/vpa-lintframe": "catalog:",
+    "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:stack",
+    "fast-check": "catalog:",
     "langium-cli": "catalog:",
     "publint": "catalog:",
     "string-width": "catalog:",

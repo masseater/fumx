@@ -3,6 +3,7 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { From } from "#/from.ts";
 import type { Song } from "#/song/index.ts";
 
+import { writtenValueOf } from "./cells.ts";
 import type { LaidBar } from "./layout.ts";
 import { controllerKeyOf } from "./plan.ts";
 import type { Plan } from "./plan.ts";
@@ -22,9 +23,6 @@ const FULL = 127;
 
 /** @hime5 fumx.compare.default-release */
 const DEFAULT_RELEASE = 64;
-
-/** @hime5 fumx.compare.decimals */
-const DECIMALS = 9;
 
 /** @hime5 fumx.compare.shown */
 const SHOWN = 20;
@@ -146,8 +144,6 @@ const actualNotesOf: From<Omit<CompareInput, "bars">, readonly string[]> = ({ pl
   return [...notes, ...hits];
 };
 
-const rounded: From<number, string> = (value) => String(Number(value.toFixed(DECIMALS)));
-
 const expectedControlsOf: From<Plan, readonly string[]> = (plan) =>
   pipe(
     plan.parts,
@@ -155,7 +151,12 @@ const expectedControlsOf: From<Plan, readonly string[]> = (plan) =>
       pipe(
         planned.controls,
         Arr.map((control) =>
-          keyOf([planned.name, controllerKeyOf(control), control.tick, rounded(control.value)]),
+          keyOf([
+            planned.name,
+            controllerKeyOf(control),
+            control.tick,
+            writtenValueOf(control.value),
+          ]),
         ),
       ),
     ),
@@ -169,7 +170,7 @@ const actualControlsOf: From<Song, readonly string[]> = (song) =>
         control.track,
         controllerKeyOf({ controller: control.controller }),
         control.start,
-        rounded(control.value),
+        writtenValueOf(control.value),
       ]),
     ),
   );

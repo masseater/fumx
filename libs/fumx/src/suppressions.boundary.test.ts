@@ -335,11 +335,11 @@ const RANGE: readonly Case[] = [
 ];
 
 layer(services)("suppression comments", (it) => {
-  for (const testCase of [...SAME_LINE, ...NEXT_LINE, ...FILE, ...RANGE]) {
-    it.effect(`follows ${testCase.name}`, () =>
-      Effect.map(linesOf(testCase.text), (found) => {
-        expect(found).toStrictEqual(testCase.found);
+  it.effect.each([...SAME_LINE, ...NEXT_LINE, ...FILE, ...RANGE])(
+    "follows $name",
+    ({ text, found: expected }) =>
+      Effect.map(linesOf(text), (found) => {
+        expect(found).toStrictEqual(expected);
       }),
-    );
-  }
+  );
 });

@@ -10,4 +10,4 @@ This project has one song, `song.fumx`, of a set called `dusk`. Set up the song 
 
 ## Check
 
-The starting song is `start/song.fumx`. [The task check](../../../src/skill-tasks/follow-song-style/follow-song-style.test.ts) lints it with a solution's `fumx` key and compares the findings with [the fixture](../../../src/skill-tasks/follow-song-style/follow-song-style.test.fixture.ts). A key made with `styleRules` passes; a key that writes every habit as a suggestion fails. To grade a solution, run `FUMX_TASK_OUTPUT=<directory> vp test run src/skill-tasks/follow-song-style/follow-song-style.test.ts` in the package directory.
+The starting song is `start/song.fumx`. [The task check](../../../src/skill-tasks/follow-song-style/follow-song-style.boundary.test.ts) lints it with a solution's `fumx` key and compares the findings with [the fixture](../../../src/skill-tasks/follow-song-style/follow-song-style.test.fixture.ts). A key made with `styleRules` passes; a key that writes every habit as a suggestion fails. To grade a solution, run `FUMX_TASK_OUTPUT=<directory> vp test run src/skill-tasks/follow-song-style/follow-song-style.boundary.test.ts` in the package directory.

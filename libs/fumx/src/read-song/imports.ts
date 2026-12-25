@@ -4,8 +4,8 @@ import { AstUtils, isReference } from "langium";
 import type { AstNode, URI } from "langium";
 
 import type { Effect } from "#/song/index.ts";
-import { isDeclaration, isFn, isLet, isSong } from "#generated/langium/ast.ts";
-import type { Declaration, Fn, Let, Song as SongNode } from "#generated/langium/ast.ts";
+import { isDeclaration, isExportable, isFn, isLet, isSong } from "#generated/langium/ast.ts";
+import type { Declaration, Exportable, Fn, Let, Song as SongNode } from "#generated/langium/ast.ts";
 
 import { declarationsOf, isNamed, namespaceOf } from "./declarations.ts";
 import type { Declarations, Named } from "./declarations.ts";
@@ -21,22 +21,22 @@ export type Shared = Pick<
 
 const uriOf: From<AstNode, URI> = (node) => AstUtils.getDocument(node).uri;
 
-const referencedOf: From<Declaration, readonly Declaration[]> = (declaration) =>
-  AstUtils.streamAst(declaration)
+const referencedOf: From<Exportable, readonly Exportable[]> = (exported) =>
+  AstUtils.streamAst(exported)
     .flatMap((node) => AstUtils.streamReferences(node))
     .map((info) => info.reference)
     .filter((reference) => isReference(reference))
     .map((reference) => reference.ref)
-    .filter((target) => isDeclaration(target))
+    .filter((target) => isExportable(target))
     .toArray();
 
 const closureOf =
-  (home: string): From<readonly Declaration[], readonly Declaration[]> =>
+  (home: string): From<readonly Exportable[], readonly Exportable[]> =>
   (found) => {
     const referenced = pipe(
       found,
-      Arr.flatMap((declaration) => referencedOf(declaration)),
-      Arr.filter((declaration) => uriOf(declaration).toString() !== home),
+      Arr.flatMap((target) => referencedOf(target)),
+      Arr.filter((target) => uriOf(target).toString() !== home),
     );
     const grown = Arr.fromIterable(new Set(Arr.appendAll(found, referenced)));
     if (grown.length === found.length) {
@@ -45,24 +45,24 @@ const closureOf =
     return closureOf(home)(grown);
   };
 
-const namesakesOf: From<Declaration, readonly Declaration[]> = (target) => {
+const namesakesOf: From<Exportable, readonly Exportable[]> = (target) => {
   const root = AstUtils.getDocument(target).parseResult.value;
-  if (!isSong(root) || !isNamed(target)) {
+  if (!isSong(root) || !isDeclaration(target) || !isNamed(target)) {
     return [target];
   }
   return pipe(
     root.declarations,
-    Arr.filter((declaration) => isNamed(declaration) && declaration.name === target.name),
+    Arr.filter((declaration) => isExportable(declaration)),
+    Arr.filter((declaration) => declaration.name === target.name),
   );
 };
 
 const importedDeclarationsOf: From<SongNode, readonly Declaration[]> = (song) =>
-  closureOf(uriOf(song).toString())(
-    pipe(
-      importedTargetsOf(song),
-      Arr.filter((target) => isDeclaration(target)),
-      Arr.flatMap((target) => namesakesOf(target)),
-    ),
+  pipe(
+    importedTargetsOf(song),
+    Arr.flatMap((target) => namesakesOf(target)),
+    closureOf(uriOf(song).toString()),
+    Arr.filter((target) => isDeclaration(target)),
   );
 
 const effectWith: From<From<string, string>, From<Effect, Effect>> = (fix) => (effect) => {

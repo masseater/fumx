@@ -1,213 +1,1654 @@
-import { layer as services } from "@effect/platform-node/NodeServices";
-import { expect, layer } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx";
-import type { installAll, defineTool } from "@r_masseater/vpa";
-import { Array as Arr, Effect, pipe } from "effect";
+import { chordsOf, keyIn, readSong, soundingsOf, ticksPerWhole } from "@r_masseater/fumx/song";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import {
+  Array as Arr,
+  Effect,
+  Number as Num,
+  Option,
+  Order,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  Struct,
+  pipe,
+} from "effect";
+import { array, constantFrom, oneof, record, uniqueArray } from "fast-check";
+import type { Arbitrary } from "fast-check";
+import { Chord, Note as TonalNote } from "tonal";
 
-import type { FumxSettings } from "#/song-types.ts";
+import { rareTransitionOf } from "#/check-style/index.ts";
+import type { FumxSettings, Report, Rule, RuleOptions, Song } from "#/song-types.ts";
 
-import { classical, harmony, pop, recommended } from "./index.ts";
+import { COMMON_CHORDS } from "./chords.test.fixture.ts";
+import { classical, harmony, pop, progressions, styleRules } from "./index.ts";
 
-type ToolError = Effect.Error<typeof installAll>;
-
-type ToolServices = Effect.Services<
-  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
->;
-
-/** @hime5 fumx-rules.test.presets-index.path */
+/** @hime5 fumx-rules.index-test.path */
 const PATH = "/song.fumx";
 
-const song = (bars: string): string => `song "test"
+/** @hime5 fumx-rules.index-test.roles */
+const ROLES: Readonly<Record<string, string>> = {
+  lead: "melody",
+  counter: "countermelody",
+  pad: "harmony",
+  organ: "harmony",
+  low: "bass",
+  kit: "drums",
+};
 
-instrument keys sample "keys.flac" root C4
+/** @hime5 fumx-rules.index-test.header */
+const HEADER: readonly string[] = [
+  'song "test"',
+  'instrument keys sample "keys.flac" root C4',
+  ...pipe(
+    Rec.toEntries(ROLES),
+    Arr.map(([track, role]) => `track ${track} instrument keys role ${role}`),
+  ),
+  "track free instrument keys",
+];
 
-track lead instrument keys role melody
-track pad instrument keys role harmony
-track bass instrument keys role bass
+/** @hime5 fumx-rules.index-test.runs */
+const RUNS = 100;
 
-${bars}
-`;
+/** @hime5 fumx-rules.index-test.none */
+const NONE = 0;
 
-const rulesOf = (
-  text: string,
-  config: FumxSettings,
-): Effect.Effect<readonly string[], ToolError, ToolServices> =>
-  pipe(
-    lintText({ path: PATH, text, settings: config }),
-    Effect.map(Arr.map((diagnostic) => diagnostic.rule)),
-  );
+/** @hime5 fumx-rules.index-test.one */
+const ONE = 1;
 
-const linesOf = (
-  text: string,
-  config: FumxSettings,
-): Effect.Effect<readonly string[], ToolError, ToolServices> =>
-  pipe(lintText({ path: PATH, text, settings: config }), Effect.map(Arr.map(format)));
+/** @hime5 fumx-rules.index-test.halves */
+const HALVES = 2;
 
-/** @hime5 fumx-rules.test.presets-index.clean-song */
-const CLEAN = song(`bar meter 4/4 tempo 120bpm {
-  lead: E4 1/4, D4 1/4, C4 1/2
-  pad:  [C3 E3 G3] 1/1
-  bass: C2 1/1
+/** @hime5 fumx-rules.index-test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fumx-rules.index-test.whole */
+const WHOLE = 32;
+
+/** @hime5 fumx-rules.index-test.lengths */
+const LENGTHS = {
+  thirtySecond: 1,
+  sixteenth: 2,
+  dottedSixteenth: 3,
+  eighth: 4,
+  quarter: 8,
+  dottedQuarter: 12,
+  half: 16,
+  whole: 32,
+};
+
+/** @hime5 fumx-rules.index-test.meters */
+const METERS: Readonly<Record<string, number>> = { "4/4": 32, "3/4": 24, "6/8": 24 };
+
+/** @hime5 fumx-rules.index-test.strong-beats */
+const STRONG_BEATS: Readonly<Record<string, number>> = { "4/4": 16, "3/4": 24, "6/8": 12 };
+
+/** @hime5 fumx-rules.index-test.tempos */
+const TEMPOS = { slow: 60, middle: 90, fast: 120 };
+
+/** @hime5 fumx-rules.index-test.tempo-product */
+const TEMPO_PRODUCT = 360;
+
+/** @hime5 fumx-rules.index-test.weight-per-second */
+const WEIGHT_PER_SECOND = 48;
+
+/** @hime5 fumx-rules.index-test.digits */
+const DIGITS = 1;
+
+/** @hime5 fumx-rules.index-test.steps */
+const STEPS = "C D EF G A B";
+
+/** @hime5 fumx-rules.index-test.signs */
+const SIGNS: readonly string[] = ["", "#", "b"];
+
+/** @hime5 fumx-rules.index-test.pitch-classes */
+const PITCH_CLASSES = Str.split("C C# D Eb E F F# G Ab A Bb B", " ");
+
+/** @hime5 fumx-rules.index-test.octave */
+const OCTAVE = 12;
+
+/** @hime5 fumx-rules.index-test.registers */
+const REGISTERS: Readonly<Record<string, string>> = {
+  low: "12",
+  middle: "23",
+  high: "34",
+  wide: "12345",
+};
+
+/** @hime5 fumx-rules.index-test.most */
+const MOST = { notes: 4, items: 5, parts: 4, bars: 3, tempos: 2, phrases: 3 };
+
+/** @hime5 fumx-rules.index-test.limits-given */
+const LIMITS_GIVEN = { none: 0, one: 1, third: 3, fourth: 4, fifth: 7, octave: 12 };
+
+/** @hime5 fumx-rules.index-test.seconds */
+const SECONDS = { short: 1.5, phrase: 4, long: 8 };
+
+/** @hime5 fumx-rules.index-test.rests */
+const RESTS = { breath: 0.15, half: 0.5 };
+
+const RANGES: Readonly<Record<string, Range>> = {
+  melody: ["C3", "C6"],
+  countermelody: ["C3", "C6"],
+  bass: ["E1", "C4"],
+};
+
+const GIVEN_RANGES: readonly Range[] = [
+  ["A2", "E4"],
+  ["C2", "C2"],
+  ["Bb1", "F#5"],
+];
+
+/** @hime5 fumx-rules.index-test.cluster-floor */
+const CLUSTER_FLOOR = "B3";
+
+/** @hime5 fumx-rules.index-test.low-mids */
+const LOW_MIDS = { floor: "A2", ceiling: "B3" };
+
+/** @hime5 fumx-rules.index-test.low-mid-floors */
+const LOW_MID_FLOORS: Readonly<Record<string, string>> = { low: "E2" };
+
+/** @hime5 fumx-rules.index-test.clashes */
+const CLASHES: Readonly<Record<string, string>> = { "1": "minor 2nd", "13": "minor 9th" };
+
+/** @hime5 fumx-rules.index-test.dominant */
+const DOMINANT = { third: 4, seventh: 10 };
+
+/** @hime5 fumx-rules.index-test.lowest-notes */
+const LOWEST_NOTES: Readonly<Record<string, string>> = {
+  "1": "E3",
+  "2": "Eb3",
+  "3": "C3",
+  "4": "Bb2",
+  "5": "Bb2",
+  "6": "Bb2",
+  "7": "Bb1",
+  "8": "G2",
+  "9": "F2",
+  "10": "F2",
+  "11": "F2",
+  "13": "E2",
+  "14": "Eb2",
+};
+
+/** @hime5 fumx-rules.index-test.chord-voices */
+const CHORD_VOICES = 3;
+
+/** @hime5 fumx-rules.index-test.nearby */
+const NEARBY = 48;
+
+/** @hime5 fumx-rules.index-test.scales */
+const SCALES: Readonly<Record<string, string>> = {
+  major: "x.x.xx.x.x.x",
+  minor: "x.xx.x.xxxxx",
+};
+
+/** @hime5 fumx-rules.index-test.held */
+const HELD = "x";
+
+/** @hime5 fumx-rules.index-test.whole-step */
+const WHOLE_STEP = 2;
+
+/** @hime5 fumx-rules.index-test.perfects */
+const PERFECTS: Readonly<Record<string, string>> = { "0": "octaves", "7": "fifths" };
+
+/** @hime5 fumx-rules.index-test.dissonances */
+const DISSONANCES = ".xx..xx...xx";
+
+/** @hime5 fumx-rules.index-test.major-tonic */
+const MAJOR_TONIC: Readonly<Record<string, number>> = { major: 0, minor: 3 };
+
+/** @hime5 fumx-rules.index-test.degrees */
+const DEGREES = Str.split("I bII II bIII III IV #IV V bVI VI bVII VII", " ");
+
+/** @hime5 fumx-rules.index-test.sevenths */
+const SEVENTHS: Readonly<Record<string, string>> = {
+  "dominant seventh": "7",
+  "major seventh": "M7",
+  "minor seventh": "m7",
+  "half-diminished": "m7b5",
+  "diminished seventh": "dim7",
+};
+
+/** @hime5 fumx-rules.index-test.triads */
+const TRIADS: Readonly<Record<string, string>> = {
+  Major: "",
+  Minor: "m",
+  Diminished: "dim",
+  Augmented: "aug",
+};
+
+/** @hime5 fumx-rules.index-test.progressions */
+const PROGRESSIONS: Readonly<Record<string, string>> = {
+  "丸サ進行 (Just the Two of Us)": "IVM7 III7 VIm7",
+  王道進行: "IV V IIIm VIm",
+  小室進行: "VIm IV V I",
+  カノン進行: "I V VIm IIIm IV I IV V",
+  "ii–V–I": "IIm V I",
+  "Andalusian cadence": "VIm V IV III",
+};
+
+/** @hime5 fumx-rules.index-test.chords */
+const CHORDS = [
+  { token: "I", step: 0, shape: COMMON_CHORDS["major"] },
+  { token: "IM7", step: 0, shape: COMMON_CHORDS["majorSeventh"] },
+  { token: "IIm", step: 2, shape: COMMON_CHORDS["minor"] },
+  { token: "IIm7", step: 2, shape: COMMON_CHORDS["minorSeventh"] },
+  { token: "IIIm", step: 4, shape: COMMON_CHORDS["minor"] },
+  { token: "III", step: 4, shape: COMMON_CHORDS["major"] },
+  { token: "III7", step: 4, shape: COMMON_CHORDS["dominantSeventh"] },
+  { token: "IV", step: 5, shape: COMMON_CHORDS["major"] },
+  { token: "IVM7", step: 5, shape: COMMON_CHORDS["majorSeventh"] },
+  { token: "IVsus4", step: 5, shape: COMMON_CHORDS["suspendedFourth"] },
+  { token: "V", step: 7, shape: COMMON_CHORDS["major"] },
+  { token: "V7", step: 7, shape: COMMON_CHORDS["dominantSeventh"] },
+  { token: "VIm", step: 9, shape: COMMON_CHORDS["minor"] },
+  { token: "VIm7", step: 9, shape: COMMON_CHORDS["minorSeventh"] },
+  { token: "VIIm7b5", step: 11, shape: COMMON_CHORDS["halfDiminished"] },
+  { token: "VIIdim", step: 11, shape: COMMON_CHORDS["diminished"] },
+];
+
+/** @hime5 fumx-rules.index-test.table-name */
+const TABLE_NAME = "test style";
+
+/** @hime5 fumx-rules.index-test.table-order */
+const TABLE_ORDER = 2;
+
+/** @hime5 fumx-rules.index-test.changes */
+const CHANGES = [
+  { context: "I", next: "IV", count: 7 },
+  { context: "I", next: "V", count: 1 },
+  { context: "I", next: "VIm", count: 8 },
+  { context: "I", next: "IIm", count: 2 },
+  { context: "IV", next: "V", count: 10 },
+  { context: "IV", next: "I", count: 3 },
+  { context: "V", next: "I", count: 9 },
+  { context: "V", next: "VIm", count: 1 },
+  { context: "V I", next: "V", count: 6 },
+  { context: "IV V", next: "IIIm", count: 4 },
+  { context: "VIm", next: "IV", count: 5 },
+];
+
+/** @hime5 fumx-rules.index-test.table-limits */
+const TABLE_LIMITS = { share: 0.2, seen: 5 };
+
+/** @hime5 fumx-rules.index-test.suggestions */
+const SUGGESTIONS = 3;
+
+/** @hime5 fumx-rules.index-test.percent */
+const PERCENT = 100;
+
+/** @hime5 fumx-rules.index-test.style-name */
+const STYLE_NAME = "my songs";
+
+/** @hime5 fumx-rules.index-test.habit-texts */
+const HABIT_TEXTS = {
+  keep: `${STYLE_NAME} keeps CHANGE here`,
+  fix: `CHANGE is a habit ${STYLE_NAME} is fixing`,
+  suggest: `CHANGE would fit ${STYLE_NAME} here`,
+};
+
+/** @hime5 fumx-rules.index-test.habits */
+const HABITS = [
+  { context: "I", next: "IV", kind: "keep", aim: "softer turns", reason: "warm" },
+  { context: "IV V", next: "IIIm", kind: "keep", aim: "longer turns" },
+  { context: "IV", next: "V", kind: "fix", aim: "fewer cadences" },
+  { context: "V", next: "VIm", kind: "suggest", aim: "deceptive turns" },
+] as const;
+
+/** @hime5 fumx-rules.index-test.range */
+type Range = readonly [string, string];
+
+/** @hime5 fumx-rules.index-test.item */
+interface Item {
+  readonly pitches: readonly string[];
+  readonly length: number;
 }
-bar {
-  lead: B4 1/4, A4 1/4, G4 1/2
-  pad:  [D3 G3 B3] 1/1
-  bass: G1 1/1
-}`);
 
-layer(services)("finds nothing in a plain progression", (it) => {
-  it.effect("finds nothing in a plain progression", () =>
-    Effect.gen(function* clean() {
-      const found = yield* linesOf(CLEAN, { extends: [recommended(), classical()] });
+/** @hime5 fumx-rules.index-test.part */
+interface Part {
+  readonly track: string;
+  readonly items: readonly Item[];
+}
 
-      expect(found).toStrictEqual([]);
+/** @hime5 fumx-rules.index-test.bar */
+interface Bar {
+  readonly meter: string;
+  readonly tempos: readonly number[];
+  readonly section: string;
+  readonly parts: readonly Part[];
+}
+
+/** @hime5 fumx-rules.index-test.limits */
+interface Limits {
+  readonly within: number;
+  readonly crowd: number;
+  readonly voices: number;
+  readonly leap: number;
+  readonly seconds: number;
+  readonly rest: number;
+  readonly ranges: Readonly<Record<string, Range>>;
+}
+
+/** @hime5 fumx-rules.index-test.plan */
+interface Plan {
+  readonly bars: readonly Bar[];
+  readonly limits: Limits;
+}
+
+/** @hime5 fumx-rules.index-test.place */
+interface Place {
+  readonly bar: number;
+  readonly barStart: number;
+  readonly meter: string;
+  readonly line: number;
+  readonly column: number;
+  readonly start: number;
+}
+
+/** @hime5 fumx-rules.index-test.note */
+interface Note extends Place {
+  readonly track: string;
+  readonly name: string;
+  readonly midi: number;
+  readonly end: number;
+}
+
+/** @hime5 fumx-rules.index-test.finding */
+interface Finding {
+  readonly key: string;
+  readonly at: Note;
+  readonly message: string;
+}
+
+/** @hime5 fumx-rules.index-test.findings */
+type Findings = Readonly<Record<string, readonly string[]>>;
+
+/** @hime5 fumx-rules.index-test.phrases */
+interface Phrases {
+  readonly tonic: string;
+  readonly phrases: readonly string[];
+  readonly perBar: number;
+}
+
+/** @hime5 fumx-rules.index-test.step */
+interface Step {
+  readonly token: string;
+  readonly bar: number;
+  readonly at: Note;
+}
+
+/** @hime5 fumx-rules.index-test.change */
+interface Change extends Step {
+  readonly index: number;
+  readonly context: string;
+}
+
+/** @hime5 fumx-rules.index-test.facts-schema */
+const FactsSchema = Schema.Struct({
+  keys: Schema.Array(
+    Schema.Struct({
+      fromBar: Schema.Int,
+      toBar: Schema.Int,
+      tonic: Schema.String,
+      pitchClass: Schema.Int,
+      mode: Schema.String,
     }),
-  );
+  ),
+  chords: Schema.Array(
+    Schema.Struct({
+      bar: Schema.Int,
+      start: Schema.Finite,
+      root: Schema.Int,
+      type: Schema.String,
+      quality: Schema.String,
+    }),
+  ),
 });
 
-layer(services)("pop flags a note outside the key and the chord", (it) => {
-  it.effect("pop flags a note outside the key and the chord", () =>
-    Effect.gen(function* outOfKey() {
-      const text = song(`bar meter 4/4 tempo 120bpm {
-  lead: E4 1/4, D#4 1/4, C4 1/2
-  pad:  [C3 E3 G3] 1/1
-  bass: C2 1/1
-}`);
-      const found = yield* linesOf(text, pop());
+type Facts = typeof FactsSchema.Type;
 
-      expect(found).toStrictEqual([
-        "/song.fumx:10:17 pop/out-of-key D#4 in lead is outside C major and the chord under it [Move it a semitone, or ignore the line if the borrowed note is intended]",
-      ]);
-    }),
+type Key = Facts["keys"][number];
+
+const midiOf = (name: string): number => {
+  const step = Str.indexOf(Str.slice(NONE, ONE)(name))(STEPS);
+  const octave = Number(Str.slice(-ONE)(name)) + ONE;
+  const shift = Number(Str.includes("#")(name)) - Number(Str.includes("b")(name));
+  return octave * OCTAVE + Option.getOrElse(step, () => NONE) + shift;
+};
+
+const classFrom =
+  (root: number) =>
+  (midi: number): number =>
+    (midi - root + OCTAVE * OCTAVE) % OCTAVE;
+
+const lengthOf = (meter: string): number => METERS[meter] ?? WHOLE;
+
+const runsOf = <Value>(
+  values: readonly Value[],
+  breaks: (previous: Value, next: Value) => boolean,
+): readonly (readonly Value[])[] => {
+  const starts = pipe(
+    Arr.fromIterable(values.keys()),
+    Arr.filter((index) =>
+      pipe(
+        Option.all([Arr.get(values, index - ONE), Arr.get(values, index)]),
+        Option.match({ onNone: () => true, onSome: ([previous, next]) => breaks(previous, next) }),
+      ),
+    ),
   );
-});
-
-layer(services)("pop flags a part outside its range and a leap over an octave", (it) => {
-  it.effect("pop flags a part outside its range and a leap over an octave", () =>
-    Effect.gen(function* range() {
-      const text = song(`bar meter 4/4 tempo 120bpm {
-  lead: C4 1/2, D6 1/2
-  bass: C2 1/1
-}`);
-      const found = yield* rulesOf(text, pop());
-
-      expect(found).toStrictEqual(["pop/melody-leap", "pop/part-range"]);
-    }),
+  return pipe(
+    starts,
+    Arr.map((from, index) => values.slice(from, starts[index + ONE])),
   );
-});
+};
 
-layer(services)("pop takes ranges per track", (it) => {
-  it.effect("pop takes ranges per track", () =>
-    Effect.gen(function* ranges() {
-      const text = song(`bar meter 4/4 tempo 120bpm {
-  lead: A4 1/1
-}`);
-      const found = yield* rulesOf(text, pop({ ranges: { lead: ["C3", "G4"] } }));
-
-      expect(found).toStrictEqual(["pop/part-range"]);
-    }),
+const clippedTo = (whole: number, items: readonly Item[]): readonly Item[] => {
+  const [used, kept] = Arr.mapAccum(items, NONE, (start, item) => {
+    const length = Math.min(item.length, whole - start);
+    return [start + length, { ...item, length }];
+  });
+  return pipe(
+    Arr.append(kept, { pitches: [], length: whole - used }),
+    Arr.filter((item) => item.length > NONE),
   );
-});
+};
 
-layer(services)("pop flags a sung line with no rest", (it) => {
-  it.effect("pop flags a sung line with no rest", () =>
-    Effect.gen(function* breath() {
-      const text = song(`bar meter 4/4 tempo 60bpm {
-  lead: C4 1/1
-}
-bar {
-  lead: D4 1/1
-}
-bar {
-  lead: E4 1/1
-}`);
-      const found = yield* rulesOf(text, pop());
+const headOf = (pitches: readonly string[]): string => {
+  if (Arr.isReadonlyArrayEmpty(pitches)) {
+    return "rest";
+  }
+  return `[${Arr.join(pitches, " ")}]`;
+};
 
-      expect(found).toStrictEqual(["pop/breath"]);
-    }),
+const textOf = ({ pitches, length }: Item): string =>
+  `${headOf(pitches)} ${String(length)}/${String(WHOLE)}`;
+
+const notesOf = (track: string, item: Item, place: Place): readonly Note[] => {
+  const [, notes] = Arr.mapAccum(item.pitches, place.column + ONE, (column, name) => [
+    column + name.length + ONE,
+    { ...place, track, name, midi: midiOf(name), column, end: place.start + item.length },
+  ]);
+  return notes;
+};
+
+const writtenPart = ({ track, items }: Part, place: Place): readonly [string, readonly Note[]] => {
+  const kept = clippedTo(lengthOf(place.meter), items);
+  const prefix = `  ${track}: `;
+  const first = { ...place, column: prefix.length + ONE };
+  const [, notes] = Arr.mapAccum(kept, first, (at, item) => [
+    { ...at, column: at.column + textOf(item).length + ", ".length, start: at.start + item.length },
+    notesOf(track, item, at),
+  ]);
+  const texts = pipe(kept, Arr.map(textOf));
+  return [`${prefix}${Arr.join(texts, ", ")}`, Arr.flatten(notes)];
+};
+
+const openingOf = ({ meter, tempos, section }: Bar): readonly string[] => {
+  const named = pipe(
+    Option.liftPredicate(section, Str.isNonEmpty),
+    Option.match({ onNone: () => "", onSome: (name) => ` section ${name}` }),
   );
-});
-
-layer(services)("pop lets each rest start a new phrase", (it) => {
-  it.effect("pop lets each rest start a new phrase", () =>
-    Effect.gen(function* rests() {
-      const text = song(`bar meter 4/4 tempo 60bpm {
-  lead: C4 3/4, rest 1/4
-}
-bar {
-  lead: D4 3/4, rest 1/4
-}
-bar {
-  lead: E4 3/4, rest 1/4
-}
-bar {
-  lead: F4 3/4, rest 1/4
-}`);
-      const found = yield* rulesOf(text, pop());
-
-      expect(found).toStrictEqual([]);
-    }),
+  const [first] = tempos;
+  if (tempos.length === ONE) {
+    return [`bar meter ${meter} tempo ${String(first)}bpm${named} {`];
+  }
+  const length = String(lengthOf(meter) / tempos.length);
+  const steps = pipe(
+    tempos,
+    Arr.map((bpm) => `${String(bpm)}bpm ${length}/${String(WHOLE)}`),
   );
-});
+  return [`bar meter ${meter}${named} {`, `  tempo: ${Arr.join(steps, ", ")}`];
+};
 
-layer(services)(
-  "harmony flags clashes, low intervals, crowded low mids and chords above the melody",
-  (it) => {
-    it.effect(
-      "harmony flags clashes, low intervals, crowded low mids and chords above the melody",
-      () =>
-        Effect.gen(function* harmonies() {
-          const text = song(`bar meter 4/4 tempo 120bpm {
-  lead: C5 1/1
-  pad:  [B4 D5] 1/1
-}
-bar {
-  pad:  [C3 D3 G3 A3] 1/1
-  bass: C2 1/1
-}`);
-          const found = yield* rulesOf(text, harmony());
-
-          expect(Arr.dedupe(found)).toStrictEqual([
-            "harmony/semitone-clash",
-            "harmony/chord-above-melody",
-            "harmony/crowded-low-mids",
-            "harmony/low-interval-limit",
-          ]);
-        }),
+const scoreOf = (bars: readonly Bar[]): readonly [string, readonly Note[]] => {
+  const first = { line: HEADER.length + ONE, start: NONE };
+  const [, written] = Arr.mapAccum(bars, first, ({ line, start }, bar, index) => {
+    const opening = openingOf(bar);
+    const place = { bar: index + ONE, barStart: start, meter: bar.meter, column: ONE, start };
+    const parts = pipe(
+      bar.parts,
+      Arr.map((part, offset) =>
+        writtenPart(part, { ...place, line: line + opening.length + offset }),
+      ),
     );
-  },
-);
+    const [texts, notes] = Arr.unzip(parts);
+    const lines = [...opening, ...texts, "}"];
+    return [
+      { line: line + lines.length, start: start + lengthOf(bar.meter) },
+      [lines, Arr.flatten(notes)] as const,
+    ];
+  });
+  const [lines, notes] = Arr.unzip(written);
+  return [Arr.join([...HEADER, ...Arr.flatten(lines), ""], "\n"), Arr.flatten(notes)];
+};
 
-layer(services)("harmony flags chord voices that leap", (it) => {
-  it.effect("harmony flags chord voices that leap", () =>
-    Effect.gen(function* leaps() {
-      const text = song(`bar meter 4/4 tempo 120bpm {
-  pad: [C4 E4 G4] 1/2, [A4 C#5 E5] 1/2
-}`);
-      const found = yield* rulesOf(text, harmony());
+const secondsIn = (bars: readonly Bar[]): ((from: number, to: number) => number) => {
+  const weights = pipe(
+    bars,
+    Arr.flatMap(({ meter, tempos }) =>
+      pipe(
+        tempos,
+        Arr.flatMap((bpm) => Arr.replicate(TEMPO_PRODUCT / bpm, lengthOf(meter) / tempos.length)),
+      ),
+    ),
+  );
+  return (from, to) => Num.sumAll(weights.slice(from, Math.max(from, to))) / WEIGHT_PER_SECOND;
+};
 
-      expect(found).toStrictEqual(["harmony/voice-jump"]);
+const playedBy =
+  (...tracks: readonly string[]) =>
+  (note: Note): boolean =>
+    Arr.contains(tracks, note.track);
+
+/** @hime5 fumx-rules.index-test.melodic */
+const MELODIC: readonly string[] = ["lead", "counter"];
+
+/** @hime5 fumx-rules.index-test.chordal */
+const CHORDAL: readonly string[] = ["pad", "organ"];
+
+const isPitched = (note: Note): boolean => !playedBy("kit")(note);
+
+const soundsAt =
+  (at: number) =>
+  (note: Note): boolean =>
+    note.start <= at && at < note.end;
+
+const byStart = Order.mapInput(Order.Number, (note: Note) => note.start);
+
+const byPitch = Order.mapInput(Order.Number, (note: Note) => note.midi);
+
+const highestOf = (notes: readonly Note[]): Option.Option<Note> =>
+  Arr.head(Arr.sort(notes, Order.flip(byPitch)));
+
+const lowestOf = (notes: readonly Note[]): Option.Option<Note> =>
+  Arr.head(Arr.sort(notes, byPitch));
+
+const onsetsOf = (notes: readonly Note[]): readonly (readonly Note[])[] =>
+  runsOf(Arr.sort(notes, byStart), (previous, next) => previous.start !== next.start);
+
+const topLineOf = (notes: readonly Note[]): readonly Note[] =>
+  pipe(onsetsOf(notes), Arr.map(highestOf), Arr.getSomes);
+
+const followed = <Value>(values: readonly Value[]): readonly (readonly [Value, Value])[] =>
+  Arr.zip(values, Arr.drop(values, ONE));
+
+const pairsOf = (notes: readonly Note[]): readonly (readonly [Note, Note])[] => {
+  const ordered = Arr.sort(notes, byStart);
+  return pipe(
+    ordered,
+    Arr.flatMap((later, index) =>
+      pipe(
+        Arr.take(ordered, index),
+        Arr.filter(({ end }) => Math.min(end, later.end) - later.start >= LENGTHS.sixteenth),
+        Arr.map((earlier): readonly [Note, Note] => [earlier, later]),
+      ),
+    ),
+  );
+};
+
+const isFlatNinth = (notes: readonly Note[], bottom: Note, top: Note): boolean => {
+  const steps = pipe(
+    notes,
+    Arr.filter(soundsAt(top.start)),
+    Arr.map(({ midi }) => classFrom(bottom.midi)(midi)),
+  );
+  return (
+    playedBy("low")(bottom) &&
+    top.midi - bottom.midi > OCTAVE &&
+    Arr.contains(steps, DOMINANT.third) &&
+    Arr.contains(steps, DOMINANT.seventh)
+  );
+};
+
+const isCluster = (bottom: Note, top: Note): boolean =>
+  bottom.track === top.track &&
+  top.midi - bottom.midi === ONE &&
+  bottom.midi >= midiOf(CLUSTER_FLOOR);
+
+const clashesIn = (all: readonly Note[]): readonly Finding[] => {
+  const notes = pipe(all, Arr.filter(isPitched));
+  return pipe(
+    pairsOf(notes),
+    Arr.flatMap(([earlier, later]) => {
+      const bottom = Order.min(byPitch)(earlier, later);
+      const top = Order.max(byPitch)(earlier, later);
+      return pipe(
+        Rec.get(CLASHES, String(top.midi - bottom.midi)),
+        Option.filter(() => !isCluster(bottom, top) && !isFlatNinth(notes, bottom, top)),
+        Option.map((name) => ({
+          key: `${String(later.line)}:${String(bottom.midi)}:${String(top.midi)}`,
+          at: later,
+          message: `${top.name} (${top.track}) and ${bottom.name} (${bottom.track}) clash a ${name} apart`,
+        })),
+        Option.toArray,
+      );
     }),
   );
+};
+
+const lowIntervalsIn = (all: readonly Note[]): readonly Finding[] =>
+  pipe(
+    all,
+    Arr.filter(isPitched),
+    pairsOf,
+    Arr.flatMap(([earlier, later]) => {
+      const low = Math.min(earlier.midi, later.midi);
+      const gap = String(Math.abs(earlier.midi - later.midi));
+      return pipe(
+        Rec.get(LOWEST_NOTES, gap),
+        Option.filter((limit) => low < midiOf(limit)),
+        Option.map((limit) => ({
+          key: `${String(later.line)}:${String(low)}:${gap}`,
+          at: later,
+          message: `${gap} semitones between ${earlier.name} (${earlier.track}) and ${later.name} (${later.track}) is below its limit ${limit}`,
+        })),
+        Option.toArray,
+      );
+    }),
+  );
+
+const isLowMid = (note: Note): boolean => {
+  const floor = Option.getOrElse(Rec.get(LOW_MID_FLOORS, note.track), () => LOW_MIDS.floor);
+  return isPitched(note) && note.midi >= midiOf(floor) && note.midi <= midiOf(LOW_MIDS.ceiling);
+};
+
+const crowdAt =
+  (notes: readonly Note[], bar: string, max: number) =>
+  (at: number): Option.Option<Finding> => {
+    const crowd = pipe(
+      notes,
+      Arr.filter((note) => isLowMid(note) && soundsAt(at)(note)),
+      Arr.dedupeWith((one, other) => one.track === other.track && one.midi === other.midi),
+    );
+    const names = pipe(
+      crowd,
+      Arr.map(({ name }) => name),
+      Arr.join(", "),
+    );
+    return pipe(
+      Arr.head(crowd),
+      Option.filter(() => crowd.length > max),
+      Option.map((first) => ({
+        key: bar,
+        at: first,
+        message: `${String(crowd.length)} notes crowd the low mids in bar ${bar}: ${names}`,
+      })),
+    );
+  };
+
+const crowdsIn = ({ bars, limits }: Plan, notes: readonly Note[]): readonly Finding[] => {
+  const [, found] = Arr.mapAccum(bars, NONE, (start, { meter }, index) => {
+    const length = lengthOf(meter);
+    const steps = Arr.makeBy(length / LENGTHS.sixteenth, (step) => step * LENGTHS.sixteenth);
+    const crowded = crowdAt(notes, String(index + ONE), limits.crowd);
+    return [
+      start + length,
+      pipe(
+        steps,
+        Arr.map((step) => crowded(start + step)),
+        Arr.getSomes,
+      ),
+    ];
+  });
+  return Arr.flatten(found);
+};
+
+const placementOf = (room: number, within: number): Option.Option<string> => {
+  if (room < NONE) {
+    return Option.some("above");
+  }
+  return Option.liftPredicate("just below", () => room > NONE && room <= within);
+};
+
+const coveringIn =
+  (within: number) =>
+  (pair: readonly [Note, Note]): Option.Option<Finding> =>
+    Option.gen(function* covering() {
+      const melody = yield* Arr.findFirst(pair, playedBy("lead"));
+      const chord = yield* Arr.findFirst(pair, playedBy(...CHORDAL));
+      const where = yield* placementOf(melody.midi - chord.midi, within);
+      return {
+        key: `${String(chord.line)}:${String(chord.column)}`,
+        at: chord,
+        message: `${chord.name} in ${chord.track} sits ${where} the melody note ${melody.name}`,
+      };
+    });
+
+/** @hime5 fumx-rules.index-test.voicing */
+type Voicing = readonly number[];
+
+const doublingsOf = (pitches: Voicing, extra: number): readonly Voicing[] => {
+  if (extra === NONE) {
+    return [[]];
+  }
+  return pipe(
+    pitches,
+    Arr.flatMap((pitch, index) =>
+      pipe(
+        doublingsOf(Arr.drop(pitches, index), extra - ONE),
+        Arr.map((others): Voicing => [pitch, ...others]),
+      ),
+    ),
+  );
+};
+
+const voicingsOf = (notes: readonly Note[], voices: number): readonly Voicing[] => {
+  const pitches = Arr.sort(
+    pipe(
+      notes,
+      Arr.map(({ midi }) => midi),
+    ),
+    Order.Number,
+  );
+  return pipe(
+    doublingsOf(pitches, Math.max(NONE, voices - pitches.length)),
+    Arr.map((doubled) => Arr.sort([...pitches, ...doubled], Order.Number)),
+  );
+};
+
+const movesOf = (from: readonly Note[], to: readonly Note[]): Voicing =>
+  pipe(
+    Arr.cartesianWith(
+      voicingsOf(from, to.length),
+      voicingsOf(to, from.length),
+      (one, other): Voicing => Arr.zipWith(one, other, (start, end) => Math.abs(end - start)),
+    ),
+    Arr.sortWith(Num.sumAll, Order.Number),
+    Arr.head,
+    Option.getOrElse((): Voicing => []),
+  );
+
+const jumpBetween =
+  (max: number) =>
+  ([previous, next]: readonly [readonly Note[], readonly Note[]]): Option.Option<Finding> =>
+    Option.gen(function* jump() {
+      const from = yield* Arr.head(previous);
+      const at = yield* Arr.head(next);
+      const leaps = pipe(
+        movesOf(previous, next),
+        Arr.filter((move) => move > max),
+      ).length;
+      yield* Option.liftPredicate(leaps, () => leaps > NONE && at.start - from.start <= NEARBY);
+      return {
+        key: `${String(at.line)}:${String(at.start)}`,
+        at,
+        message: `${String(leaps)} voices of ${at.track} leap more than ${String(max)} semitones into the next chord`,
+      };
+    });
+
+const byTrack = (notes: readonly Note[], tracks: readonly string[]): readonly (readonly Note[])[] =>
+  pipe(
+    tracks,
+    Arr.map((track) => pipe(notes, Arr.filter(playedBy(track)))),
+  );
+
+const jumpsIn = ({ limits }: Plan, notes: readonly Note[]): readonly Finding[] =>
+  pipe(
+    byTrack(notes, CHORDAL),
+    Arr.flatMap((part) =>
+      pipe(
+        onsetsOf(part),
+        Arr.map(Arr.dedupeWith((one, other) => one.midi === other.midi)),
+        Arr.filter((chord) => chord.length >= CHORD_VOICES),
+        followed,
+        Arr.map(jumpBetween(limits.voices)),
+      ),
+    ),
+    Arr.getSomes,
+  );
+
+const breathlessIn = ({ bars, limits }: Plan, notes: readonly Note[]): readonly Finding[] => {
+  const seconds = secondsIn(bars);
+  return pipe(
+    byTrack(notes, MELODIC),
+    Arr.flatMap((part) =>
+      runsOf(topLineOf(part), ({ end }, { start }) => seconds(end, start) >= limits.rest),
+    ),
+    Arr.flatMap((phrase) => {
+      const end = Arr.reduce(phrase, NONE, (latest, note) => Num.max(latest, note.end));
+      return pipe(
+        Arr.head(phrase),
+        Option.map((at) => ({ at, sung: seconds(at.start, end) })),
+        Option.filter(({ sung }) => sung > limits.seconds),
+        Option.map(({ at, sung }) => ({
+          key: `${String(at.line)}:${String(at.start)}`,
+          at,
+          message: `${at.track} sings for ${sung.toFixed(DIGITS)} seconds without a rest`,
+        })),
+        Option.toArray,
+      );
+    }),
+  );
+};
+
+const leapsIn = ({ limits }: Plan, notes: readonly Note[]): readonly Finding[] =>
+  pipe(
+    byTrack(notes, MELODIC),
+    Arr.flatMap((part) => followed(topLineOf(part))),
+    Arr.filter(
+      ([from, to]) => Math.abs(to.midi - from.midi) > limits.leap && to.start - from.end < WHOLE,
+    ),
+    Arr.map(([from, at]) => ({
+      key: `${String(at.line)}:${String(at.start)}`,
+      at,
+      message: `${at.track} leaps ${String(Math.abs(at.midi - from.midi))} semitones from ${from.name} to ${at.name}`,
+    })),
+  );
+
+const isWithin = (value: number, minimum: number, maximum: number): boolean =>
+  Num.between(value, { minimum, maximum });
+
+const outOfRangeIn = ({ limits }: Plan, notes: readonly Note[]): readonly Finding[] => {
+  const ranges = { ...RANGES, ...limits.ranges };
+  return pipe(
+    notes,
+    Arr.flatMap((note) =>
+      pipe(
+        [note.track, ROLES[note.track] ?? ""],
+        Arr.findFirst((name) => Rec.get(ranges, name)),
+        Option.filter(([low, high]) => !isWithin(note.midi, midiOf(low), midiOf(high))),
+        Option.map(([low, high]) => ({
+          key: `${String(note.line)}:${String(note.column)}`,
+          at: note,
+          message: `${note.name} in ${note.track} is outside ${low}-${high}`,
+        })),
+        Option.toArray,
+      ),
+    ),
+  );
+};
+
+const holdsStep = (shape: string, step: number): boolean =>
+  Str.slice(step, step + ONE)(shape) === HELD;
+
+const isCommonChord = (midis: readonly number[]): boolean => {
+  const classes = pipe(midis, Arr.map(classFrom(NONE)), Arr.dedupe);
+  return (
+    classes.length === ONE ||
+    pipe(
+      Arr.cartesian(classes, Rec.values(COMMON_CHORDS)),
+      Arr.some(
+        ([root, shape]) =>
+          Str.split(shape, HELD).length - ONE === classes.length &&
+          pipe(
+            classes,
+            Arr.every((other) => holdsStep(shape, classFrom(root)(other))),
+          ),
+      ),
+    )
+  );
+};
+
+const keyAt = (keys: readonly Key[], bar: number): Option.Option<Key> =>
+  pipe(
+    keys,
+    Arr.findFirst(({ fromBar, toBar }) => isWithin(bar, fromBar, toBar)),
+  );
+
+const belongs =
+  (keys: readonly Key[], notes: readonly Note[]) =>
+  (note: Note): boolean => {
+    const isChordal = playedBy(...CHORDAL, "low");
+    const under = pipe(
+      notes,
+      Arr.filter((other) => isChordal(other) && soundsAt(note.start)(other)),
+    );
+    const isShared = pipe(
+      under,
+      Arr.some(({ track, midi }) => track !== note.track && classFrom(note.midi)(midi) === NONE),
+    );
+    const isInScale = Option.match(keyAt(keys, note.bar), {
+      onNone: () => true,
+      onSome: ({ mode, pitchClass }) =>
+        holdsStep(SCALES[mode] ?? "", classFrom(pitchClass)(note.midi)),
+    });
+    const voiced = pipe(
+      under,
+      Arr.map(({ midi }) => midi),
+    );
+    return isInScale || isShared || (isChordal(note) && isCommonChord(voiced));
+  };
+
+const isStep = (from: Note, to: Note): boolean =>
+  from.midi !== to.midi && Math.abs(to.midi - from.midi) <= WHOLE_STEP;
+
+const outsideIn = ({ keys }: Facts, notes: readonly Note[]): readonly Finding[] => {
+  const fits = belongs(keys, notes);
+  const isOrnament = (note: Note): boolean => {
+    const part = pipe(
+      Arr.sort(notes, byStart),
+      Arr.filter((other) => other.track === note.track),
+    );
+    const before = pipe(
+      part,
+      Arr.findLast(({ end }) => end === note.start),
+    );
+    const after = pipe(
+      part,
+      Arr.findFirst(({ start }) => start === note.end),
+    );
+    return (
+      note.end - note.start <= LENGTHS.eighth &&
+      Option.exists(before, (other) => isStep(other, note) && fits(other)) &&
+      Option.exists(after, (other) => isStep(other, note) && fits(other))
+    );
+  };
+  return pipe(
+    notes,
+    Arr.filter((note) => isPitched(note) && !fits(note) && !isOrnament(note)),
+    Arr.flatMap((note) =>
+      pipe(
+        keyAt(keys, note.bar),
+        Option.map(({ tonic, mode }) => ({
+          key: `${String(note.line)}:${String(note.column)}`,
+          at: note,
+          message: `${note.name} in ${note.track} is outside ${tonic} ${mode} and the chord under it`,
+        })),
+        Option.toArray,
+      ),
+    ),
+  );
+};
+
+const lowestAt = (notes: readonly Note[], at: number): Option.Option<Note> =>
+  pipe(
+    notes,
+    Arr.filter((note) => playedBy("low")(note) && soundsAt(at)(note)),
+    lowestOf,
+  );
+
+const topAt = (notes: readonly Note[], at: number): Option.Option<Note> =>
+  pipe(
+    notes,
+    Arr.filter((note) => playedBy(...MELODIC)(note) && soundsAt(at)(note)),
+    highestOf,
+  );
+
+const parallelsIn = (notes: readonly Note[]): readonly Finding[] => {
+  const outer = pipe(
+    notes,
+    Arr.filter(playedBy(...MELODIC, "low")),
+    onsetsOf,
+    Arr.map(Arr.head),
+    Arr.getSomes,
+    Arr.map(({ start }) =>
+      Option.gen(function* pair() {
+        const top = yield* topAt(notes, start);
+        const bass = yield* lowestAt(notes, start);
+        return { top, bass, at: start, gap: classFrom(bass.midi)(top.midi) };
+      }),
+    ),
+    Arr.getSomes,
+  );
+  return pipe(
+    followed(outer),
+    Arr.filter(
+      ([from, to]) =>
+        from.gap === to.gap &&
+        (to.top.midi - from.top.midi) * (to.bass.midi - from.bass.midi) > NONE,
+    ),
+    Arr.flatMap(([from, to]) =>
+      pipe(
+        Rec.get(PERFECTS, String(to.gap)),
+        Option.map((name) => ({
+          key: `${String(to.top.line)}:${String(to.at)}`,
+          at: to.top,
+          message: `Parallel ${name}: ${from.top.name}/${from.bass.name} to ${to.top.name}/${to.bass.name} between ${to.top.track} and ${to.bass.track}`,
+        })),
+        Option.toArray,
+      ),
+    ),
+  );
+};
+
+const unresolvedIn = (notes: readonly Note[]): readonly Finding[] =>
+  pipe(
+    byTrack(notes, MELODIC),
+    Arr.flatMap((part) => {
+      const line = topLineOf(part);
+      return pipe(
+        line,
+        Arr.filter(
+          (note) =>
+            (note.start - note.barStart) % (STRONG_BEATS[note.meter] ?? WHOLE) === NONE &&
+            Option.exists(lowestAt(notes, note.start), (bass) =>
+              holdsStep(DISSONANCES, classFrom(bass.midi)(note.midi)),
+            ),
+        ),
+        Arr.filter((note) =>
+          pipe(
+            Arr.findFirst(line, ({ start }) => start > note.start),
+            Option.match({
+              onNone: () => true,
+              onSome: (next) => next.midi >= note.midi || !isStep(note, next),
+            }),
+          ),
+        ),
+      );
+    }),
+    Arr.map((at) => ({
+      key: `${String(at.line)}:${String(at.start)}`,
+      at,
+      message: `${at.name} in ${at.track} is dissonant against the bass and does not step down`,
+    })),
+  );
+
+const linesOf = (findings: readonly Finding[]): readonly string[] =>
+  Arr.sort(
+    pipe(
+      findings,
+      Arr.dedupeWith((one, other) => one.key === other.key),
+      Arr.map(({ at, message }) => `${String(at.line)}:${String(at.column)} ${message}`),
+    ),
+    Order.String,
+  );
+
+const factsIn = (trace: readonly Observation[]): Facts =>
+  pipe(
+    trace,
+    Arr.map(({ value }) => value),
+    Arr.findFirst(Schema.is(FactsSchema)),
+    Option.getOrElse((): Facts => ({ keys: [], chords: [] })),
+  );
+
+const noteFindingsOf = (plan: Plan, facts: Facts): Findings => {
+  const [, notes] = scoreOf(plan.bars);
+  const covering = coveringIn(plan.limits.within);
+  return pipe(
+    {
+      "harmony/semitone-clash": clashesIn(notes),
+      "harmony/low-interval-limit": lowIntervalsIn(notes),
+      "harmony/crowded-low-mids": crowdsIn(plan, notes),
+      "harmony/chord-above-melody": pipe(pairsOf(notes), Arr.map(covering), Arr.getSomes),
+      "harmony/voice-jump": jumpsIn(plan, notes),
+      "pop/breath": breathlessIn(plan, notes),
+      "pop/melody-leap": leapsIn(plan, notes),
+      "pop/part-range": outOfRangeIn(plan, notes),
+      "pop/out-of-key": outsideIn(facts, notes),
+      "classical/parallel-perfects": parallelsIn(notes),
+      "classical/unresolved-dissonance": unresolvedIn(notes),
+    },
+    Rec.map(linesOf),
+  );
+};
+
+const stepsIn = ({ keys, chords }: Facts, notes: readonly Note[]): readonly Step[] => {
+  const pitched = pipe(Arr.sort(notes, byStart), Arr.filter(isPitched));
+  const placeFrom = (tick: number): Option.Option<Note> =>
+    pipe(
+      pitched,
+      Arr.findFirst((note) => note.start >= tick),
+    );
+  const steps = pipe(
+    chords,
+    Arr.map(({ bar, start, root, type, quality }) =>
+      pipe(
+        Option.all({
+          key: keyAt(keys, bar),
+          kind: Option.fromNullishOr(SEVENTHS[type] ?? TRIADS[quality]),
+          at: placeFrom(start),
+        }),
+        Option.map(({ key, kind, at }) => {
+          const step = classFrom(key.pitchClass + (MAJOR_TONIC[key.mode] ?? NONE))(root);
+          return { token: `${DEGREES[step] ?? ""}${kind}`, bar, at };
+        }),
+      ),
+    ),
+    Arr.getSomes,
+  );
+  return pipe(
+    runsOf(steps, (previous, next) => previous.token !== next.token),
+    Arr.flatMap(Arr.take(ONE)),
+  );
+};
+
+const tokensOf = (steps: readonly Step[]): string =>
+  pipe(
+    steps,
+    Arr.map(({ token }) => token),
+    Arr.join(" "),
+  );
+
+const triadsOf = (tokens: string): string =>
+  pipe(tokens, Str.replaceAll("m7b5", "dim"), Str.replaceAll("M7", ""), Str.replaceAll("7", ""));
+
+const namedIn = (steps: readonly Step[]): readonly Finding[] =>
+  pipe(
+    Rec.toEntries(PROGRESSIONS),
+    Arr.flatMap(([name, degrees]) => {
+      const { length } = Str.split(degrees, " ");
+      return pipe(
+        steps,
+        Arr.filter(
+          (_step, index) =>
+            triadsOf(tokensOf(steps.slice(index, index + length))) === triadsOf(degrees),
+        ),
+        Arr.map(({ bar, at }) => ({
+          key: `${name}:${String(at.line)}`,
+          at,
+          message: `${name} (${Str.replaceAll(" ", "–")(degrees)}) starts in bar ${String(bar)} []`,
+        })),
+      );
+    }),
+  );
+
+const changesOf = (steps: readonly Step[], length: number): readonly Change[] =>
+  pipe(
+    steps,
+    Arr.map((step, index) => ({
+      ...step,
+      index,
+      context: tokensOf(steps.slice(Math.max(NONE, index - length), index)),
+    })),
+    Arr.drop(length),
+  );
+
+const timesOf = (context: string, isNext: (next: string) => boolean): number =>
+  pipe(
+    CHANGES,
+    Arr.filter((change) => change.context === context && isNext(change.next)),
+    Arr.map(({ count }) => count),
+    Num.sumAll,
+  );
+
+const totalOf = (context: string): number => timesOf(context, () => true);
+
+const shareOf = (context: string, token: string): number =>
+  timesOf(context, (next) => next === token) / totalOf(context);
+
+const percentOf = (context: string, token: string): string =>
+  `${String(Math.round(shareOf(context, token) * PERCENT))}%`;
+
+const usualAfter = (context: string): string =>
+  pipe(
+    CHANGES,
+    Arr.filter((change) => change.context === context),
+    Arr.sortWith(({ count }) => count, Order.flip(Order.Number)),
+    Arr.take(SUGGESTIONS),
+    Arr.map(({ next }) => `${next} (${percentOf(context, next)})`),
+    Arr.join(", "),
+  );
+
+const rareIn = (steps: readonly Step[]): readonly Finding[] =>
+  pipe(
+    [TABLE_ORDER, ONE],
+    Arr.flatMap((length) => changesOf(steps, length)),
+    Arr.filter(({ context }) => totalOf(context) >= TABLE_LIMITS.seen),
+    Arr.dedupeWith((one, other) => one.index === other.index),
+    Arr.filter(({ context, token }) => shareOf(context, token) < TABLE_LIMITS.share),
+    Arr.map(({ context, token, index, at }) => ({
+      key: String(index),
+      at,
+      message: `${context} → ${token} is rare in ${TABLE_NAME} (${percentOf(context, token)}) [${TABLE_NAME} usually goes to ${usualAfter(context)}]`,
+    })),
+  );
+
+const habitsIn = (steps: readonly Step[], kind: keyof typeof HABIT_TEXTS): readonly Finding[] =>
+  pipe(
+    HABITS,
+    Arr.filter((habit) => habit.kind === kind),
+    Arr.flatMap(({ context, next, aim, ...rest }) => {
+      const reasons = pipe([aim, ...Rec.values(Struct.omit(rest, ["kind"]))], Arr.join(": "));
+      const change = `${context} → ${next}`;
+      const text = Str.replace("CHANGE", change)(HABIT_TEXTS[kind]);
+      return pipe(
+        changesOf(steps, Str.split(context, " ").length),
+        Arr.filter(
+          (made) => made.context === context && (made.token === next) === (kind === "fix"),
+        ),
+        Arr.map(({ index, at }) => ({
+          key: `${change} ${String(index)}`,
+          at,
+          message: `${text} [${reasons}]`,
+        })),
+      );
+    }),
+  );
+
+const chordFindingsOf = (bars: readonly Bar[], facts: Facts): Findings => {
+  const [, notes] = scoreOf(bars);
+  const steps = stepsIn(facts, notes);
+  return pipe(
+    {
+      "progressions/named": namedIn(steps),
+      "style/rare-transition": rareIn(steps),
+      "mine/keep": habitsIn(steps, "keep"),
+      "mine/fix": habitsIn(steps, "fix"),
+      "mine/suggest": habitsIn(steps, "suggest"),
+    },
+    Rec.map(linesOf),
+  );
+};
+
+const optionsOf = (limits: Limits): Readonly<Record<string, RuleOptions>> => ({
+  "harmony/crowded-low-mids": { max: limits.crowd },
+  "harmony/chord-above-melody": { within: limits.within },
+  "harmony/voice-jump": { max: limits.voices },
+  "pop/breath": { seconds: limits.seconds, rest: limits.rest },
+  "pop/melody-leap": { max: limits.leap },
+  "pop/part-range": { ranges: limits.ranges },
 });
 
-layer(services)("classical flags parallel fifths and a dissonance that does not resolve", (it) => {
-  it.effect("classical flags parallel fifths and a dissonance that does not resolve", () =>
-    Effect.gen(function* parallels() {
-      const text = song(`bar meter 4/4 tempo 120bpm {
-  lead: G4 1/2, A4 1/2
-  bass: C3 1/2, D3 1/2
-}
-bar {
-  lead: F4 1/2, G4 1/2
-  bass: C3 1/1
-}`);
-      const found = yield* rulesOf(text, classical());
-
-      expect(found).toStrictEqual([
-        "classical/parallel-perfects",
-        "classical/unresolved-dissonance",
-      ]);
-    }),
+const spansOf = (bars: readonly Bar[]): readonly Pick<Key, "fromBar" | "toBar">[] => {
+  const [, named] = Arr.mapAccum(bars, "", (current, { section }, index) => {
+    const name = pipe(
+      Option.liftPredicate(section, Str.isNonEmpty),
+      Option.getOrElse(() => current),
+    );
+    return [name, { name, bar: index + ONE }];
+  });
+  return pipe(
+    runsOf(named, (previous, next) => previous.name !== next.name),
+    Arr.flatMap((run) =>
+      pipe(
+        Option.all([Arr.head(run), Arr.last(run)]),
+        Option.map(([from, to]) => ({ fromBar: from.bar, toBar: to.bar })),
+        Option.toArray,
+      ),
+    ),
   );
+};
+
+const factsOf = (song: Song, bars: readonly Bar[]): Facts => ({
+  keys: pipe(spansOf(bars), Arr.map(keyIn(song)), Arr.getSomes),
+  chords: pipe(
+    chordsOf(song),
+    Arr.flatMap(({ symbol, from, start }) => {
+      const { tonic, type, quality } = Chord.get(symbol);
+      const place = { bar: from.bar, start: (start * WHOLE) / ticksPerWhole() };
+      return pipe(
+        Option.fromNullishOr(tonic),
+        Option.map((name) => ({ ...place, root: TonalNote.chroma(name), type, quality })),
+        Option.toArray,
+      );
+    }),
+  ),
+});
+
+const songOf = Effect.fn(function* songOf(bars: readonly Bar[]) {
+  const [text] = scoreOf(bars);
+  const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+  if (source.status === "invalid") {
+    return yield* Effect.die(source.issues);
+  }
+  return source.song;
+});
+
+/** @hime5 fumx-rules.index-test.rules */
+type Rules = Readonly<Record<string, Rule>>;
+
+const rulesIn = (settings: FumxSettings): Rules =>
+  pipe(
+    Rec.toEntries(settings.plugins ?? {}),
+    Arr.flatMap(([plugin, entry]) => {
+      if (!Predicate.hasProperty(entry, "rules")) {
+        return [];
+      }
+      return pipe(
+        Rec.toEntries(entry.rules),
+        Arr.map(([name, rule]) => [`${plugin}/${name}`, rule] as const),
+      );
+    }),
+    Rec.fromEntries,
+  );
+
+const findingsIn =
+  (song: Song, rules: Rules) =>
+  (options: Readonly<Record<string, RuleOptions>>, tell: (report: Report) => string): Findings =>
+    pipe(
+      rules,
+      Rec.map((rule, id) => {
+        const found: string[] = [];
+        rule.check({
+          filename: PATH,
+          song,
+          soundings: soundingsOf(song),
+          options: options[id] ?? {},
+          report: (report) => {
+            found.push(`${String(report.line)}:${String(report.column)} ${tell(report)}`);
+          },
+        });
+        return Arr.sort(found, Order.String);
+      }),
+    );
+
+const foundIn = (observations: readonly Observation[], expected: Findings): Verdict => {
+  const found = pipe(
+    observations,
+    Arr.filter(({ checkpoint }) => checkpoint === "findings"),
+    Arr.map(({ value }) => value),
+  );
+  return differs("findings", "every rule reports these places", found, [expected]) ?? pass;
+};
+
+const firingIn = (expected: Findings): readonly string[] =>
+  pipe(expected, Rec.filter(Arr.isReadonlyArrayNonEmpty), Rec.keys);
+
+const pitchesIn = (octaves: string): readonly string[] =>
+  pipe(
+    Str.split(STEPS, ""),
+    Arr.filter((letter) => letter !== " "),
+    Arr.cartesianWith(SIGNS, (letter, sign) => `${letter}${sign}`),
+    Arr.cartesianWith(Str.split(octaves, ""), (name, octave) => `${name}${octave}`),
+  );
+
+const barsIn = (octaves: string): Arbitrary<readonly Bar[]> => {
+  const pitch = constantFrom(...pitchesIn(octaves));
+  const item = record({
+    pitches: uniqueArray(pitch, { maxLength: MOST.notes, selector: midiOf }),
+    length: constantFrom(...Rec.values(LENGTHS)),
+  });
+  const part = record({
+    track: constantFrom(...Rec.keys(ROLES), "free"),
+    items: array(item, { minLength: ONE, maxLength: MOST.items }),
+  });
+  const tempo = constantFrom(...Rec.values(TEMPOS));
+  const bar = record({
+    meter: constantFrom(...Rec.keys(METERS)),
+    tempos: array(tempo, { minLength: ONE, maxLength: MOST.tempos }),
+    section: constantFrom("", "verse", "chorus"),
+    parts: array(part, { maxLength: MOST.parts }),
+  });
+  return array(bar, { minLength: ONE, maxLength: MOST.bars });
+};
+
+/** @hime5 fumx-rules.index-test.register-bars */
+const REGISTER_BARS = pipe(Rec.values(REGISTERS), Arr.map(barsIn));
+
+/** @hime5 fumx-rules.index-test.range-arbitrary */
+const range = constantFrom(...GIVEN_RANGES);
+
+/** @hime5 fumx-rules.index-test.limits-arbitrary */
+const limitsArbitrary = record({
+  within: constantFrom(LIMITS_GIVEN.none, LIMITS_GIVEN.third),
+  crowd: constantFrom(LIMITS_GIVEN.one, LIMITS_GIVEN.third),
+  voices: constantFrom(LIMITS_GIVEN.one, LIMITS_GIVEN.fourth, LIMITS_GIVEN.fifth),
+  leap: constantFrom(LIMITS_GIVEN.fifth, LIMITS_GIVEN.octave),
+  seconds: constantFrom(...Rec.values(SECONDS)),
+  rest: constantFrom(...Rec.values(RESTS)),
+  ranges: record(
+    { lead: range, melody: range, bass: range, pad: range, harmony: range },
+    { requiredKeys: [] },
+  ),
+});
+
+const DEFAULTS: Limits = {
+  within: LIMITS_GIVEN.none,
+  crowd: LIMITS_GIVEN.third,
+  voices: LIMITS_GIVEN.fourth,
+  leap: LIMITS_GIVEN.octave,
+  seconds: SECONDS.long,
+  rest: RESTS.breath,
+  ranges: {},
+};
+
+const chord = (pitches: string, length: number): Item => ({
+  pitches: Str.split(pitches, " "),
+  length,
+});
+
+const REST: Item = { pitches: [], length: LENGTHS.quarter };
+
+const plainBar = (parts: Readonly<Record<string, readonly Item[]>>): Bar => ({
+  meter: "4/4",
+  tempos: [TEMPOS.fast],
+  section: "",
+  parts: pipe(
+    Rec.toEntries(parts),
+    Arr.map(([track, items]) => ({ track, items })),
+  ),
+});
+
+oracleProperty({
+  id: "fumx-rules.notes.findings",
+  owns: [
+    "src/check-harmony/semitone-clash.ts#semitoneClash",
+    "src/check-harmony/low-interval-limit.ts#lowIntervalLimit",
+    "src/check-harmony/crowded-low-mids.ts#crowdedLowMids",
+    "src/check-harmony/chord-above-melody.ts#chordAboveMelody",
+    "src/check-harmony/voice-jump.ts#voiceJump",
+    "src/check-pop/breath.ts#breath",
+    "src/check-pop/melody-leap.ts#melodyLeap",
+    "src/check-pop/part-range.ts#partRange",
+    "src/check-pop/out-of-key.ts#outOfKey",
+    "src/check-classical/parallel-perfects.ts#parallelPerfects",
+    "src/check-classical/unresolved-dissonance.ts#unresolvedDissonance",
+  ],
+  law: {
+    statement:
+      "Each rule about notes reports exactly the notes that its description names, once each and at the place where they are written",
+    authority: "libs/fumx-rules/README.md and the description of each rule",
+    limits: "the keys are the ones that fumx finds; the choice of the thresholds is not judged",
+  },
+  histories: {
+    arbitrary: record({ bars: oneof(...REGISTER_BARS), limits: limitsArbitrary }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: [
+      "harmony/semitone-clash",
+      "harmony/low-interval-limit",
+      "harmony/crowded-low-mids",
+      "harmony/chord-above-melody",
+      "harmony/voice-jump",
+      "pop/breath",
+      "pop/melody-leap",
+      "pop/part-range",
+      "pop/out-of-key",
+      "classical/parallel-perfects",
+      "classical/unresolved-dissonance",
+    ],
+    fixed: [
+      {
+        name: "a flat ninth of a dominant over its bass, then the same ninth without it",
+        history: {
+          limits: DEFAULTS,
+          bars: [
+            plainBar({
+              low: [chord("G2", LENGTHS.whole)],
+              pad: [REST, chord("B3 F4 Ab3", LENGTHS.half)],
+            }),
+            plainBar({
+              low: [chord("C2", LENGTHS.whole)],
+              pad: [REST, chord("C#3 E3 A3", LENGTHS.half)],
+            }),
+          ],
+        },
+      },
+      {
+        name: "a close cluster voiced from B3 up, then one below it",
+        history: {
+          limits: DEFAULTS,
+          bars: [
+            plainBar({
+              pad: [chord("B3 C4 E4", LENGTHS.half), chord("A3 Bb3 D4", LENGTHS.half)],
+            }),
+          ],
+        },
+      },
+      {
+        name: "parallel fifths and a dissonance that leaps away",
+        history: {
+          limits: DEFAULTS,
+          bars: [
+            plainBar({
+              lead: [chord("G4", LENGTHS.half), chord("A4", LENGTHS.half)],
+              low: [chord("C3", LENGTHS.half), chord("D3", LENGTHS.half)],
+            }),
+            plainBar({
+              lead: [chord("F4", LENGTHS.half), chord("G4", LENGTHS.half)],
+              low: [chord("C3", LENGTHS.whole)],
+            }),
+          ],
+        },
+      },
+    ],
+  },
+  model: (plan: Plan, trace): Findings => noteFindingsOf(plan, factsIn(trace)),
+  reached: (_plan, _trace, expected: Findings) => firingIn(expected),
+  driver: ({ bars, limits }: Plan, observe) =>
+    Effect.runPromise(
+      Effect.gen(function* observed() {
+        const song = yield* songOf(bars);
+        const rules = { ...rulesIn(harmony()), ...rulesIn(pop()), ...rulesIn(classical()) };
+        observe("facts", factsOf(song, bars));
+        const found = findingsIn(song, rules)(optionsOf(limits), ({ message }) => message);
+        observe("findings", found);
+      }),
+    ),
+  check: (_plan, observations, expected: Findings) => foundIn(observations, expected),
+});
+
+const pitchAt = (midi: number): string =>
+  `${PITCH_CLASSES[midi % OCTAVE] ?? ""}${String(Math.floor(midi / OCTAVE) - ONE)}`;
+
+const barsOf = ({ tonic, phrases, perBar }: Phrases): readonly Bar[] => {
+  const length = WHOLE / perBar;
+  const playedOn = (root: number, shape: string): Item => ({
+    pitches: pipe(
+      Arr.range(NONE, OCTAVE - ONE),
+      Arr.filter((step) => holdsStep(shape, step)),
+      Arr.map((step) => pitchAt(root + step)),
+    ),
+    length,
+  });
+  return pipe(
+    phrases,
+    Arr.flatMap((phrase) => Str.split(phrase, " ")),
+    Arr.flatMap((token) =>
+      pipe(
+        CHORDS,
+        Arr.filter((known) => known.token === token),
+      ),
+    ),
+    Arr.map(({ step, shape }) => ({
+      low: playedOn(midiOf(`${tonic}2`) + step, HELD),
+      pad: playedOn(midiOf(`${tonic}3`) + step, shape ?? ""),
+    })),
+    Arr.chunksOf(perBar),
+    Arr.map((held) =>
+      plainBar({
+        low: pipe(
+          held,
+          Arr.map(({ low }) => low),
+        ),
+        pad: pipe(
+          held,
+          Arr.map(({ pad }) => pad),
+        ),
+      }),
+    ),
+  );
+};
+
+/** @hime5 fumx-rules.index-test.table */
+const TABLE = {
+  name: TABLE_NAME,
+  source: "made for this test",
+  order: TABLE_ORDER,
+  transitions: pipe(
+    CHANGES,
+    Arr.groupBy(({ context }) => context),
+    Rec.map((changes) =>
+      pipe(
+        changes,
+        Arr.map(({ next, count }) => [next, count] as const),
+        Rec.fromEntries,
+      ),
+    ),
+  ),
+};
+
+/** @hime5 fumx-rules.index-test.mine */
+const MINE = {
+  name: STYLE_NAME,
+  habits: pipe(
+    HABITS,
+    Arr.map(({ context, next, ...rest }) => ({
+      habit: { type: "chord" as const, context, next },
+      ...rest,
+    })),
+  ),
+};
+
+/** @hime5 fumx-rules.index-test.fixed-phrases */
+const PHRASES = [
+  ...Rec.values(PROGRESSIONS),
+  ...pipe(
+    CHORDS,
+    Arr.map(({ token }) => token),
+  ),
+];
+
+/** @hime5 fumx-rules.index-test.phrase */
+const phrase = constantFrom(...PHRASES);
+
+oracleProperty({
+  id: "fumx-rules.chords.findings",
+  owns: [
+    "src/degrees.ts#progressionOf",
+    "src/style-table.ts#longestContext",
+    "src/check-progressions/named.ts#namedProgression",
+    "src/check-style/rare-transition.ts#rareTransitionOf",
+    "src/check-habits/habit-rule.ts#habitRuleOf",
+    "src/check-habits/occasions.ts#occasionsOf",
+  ],
+  law: {
+    statement:
+      "Each rule about chord changes reads the chords as degrees of the key and reports exactly the changes that its table, its habits or its names cover",
+    authority: "libs/fumx-rules/README.md and the description of each rule",
+    limits: "the chords and the keys are the ones that fumx finds",
+  },
+  histories: {
+    arbitrary: record({
+      tonic: constantFrom(...PITCH_CLASSES),
+      phrases: array(phrase, { minLength: ONE, maxLength: MOST.phrases }),
+      perBar: constantFrom(ONE, HALVES),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: [
+      "progressions/named",
+      "style/rare-transition",
+      "mine/keep",
+      "mine/fix",
+      "mine/suggest",
+    ],
+    fixed: [
+      {
+        name: "a named progression in a key with flats, then its tonic",
+        history: { tonic: "Eb", phrases: ["IV V IIIm VIm", "I"], perBar: ONE },
+      },
+      {
+        name: "sevenths in the place of the triads of a named progression",
+        history: { tonic: "A", phrases: ["IIm7", "V7", "I"], perBar: ONE },
+      },
+      {
+        name: "two chords a bar that leave every habit",
+        history: { tonic: "C", phrases: ["I V VIm IIIm IV I IV V", "I", "V"], perBar: HALVES },
+      },
+    ],
+  },
+  resolve: barsOf,
+  model: (bars: readonly Bar[], trace): Findings => chordFindingsOf(bars, factsIn(trace)),
+  reached: (_bars, _trace, expected: Findings) => firingIn(expected),
+  driver: (bars: readonly Bar[], observe) =>
+    Effect.runPromise(
+      Effect.gen(function* observed() {
+        const song = yield* songOf(bars);
+        const rules = {
+          ...rulesIn(progressions()),
+          ...rulesIn(styleRules({ plugin: "mine", rules: MINE })),
+          "style/rare-transition": rareTransitionOf(TABLE),
+        };
+        observe("facts", factsOf(song, bars));
+        const found = findingsIn(song, rules)(
+          { "style/rare-transition": TABLE_LIMITS },
+          ({ message, detail }) => `${message} [${detail ?? ""}]`,
+        );
+        observe("findings", found);
+      }),
+    ),
+  check: (_bars, observations, expected: Findings) => foundIn(observations, expected),
 });

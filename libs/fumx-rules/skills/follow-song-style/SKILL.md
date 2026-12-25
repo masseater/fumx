@@ -95,5 +95,5 @@ Chords are read from the `harmony` and `bass` tracks. A song whose pitched track
 
 - [the habit rules](../../src/check-habits/habit-rule.ts)
 - [the schema of the habits](../../src/style-rules.ts)
-- [the style tests](../../src/presets-style.test.ts)
+- [the style tests](../../src/presets-style.boundary.test.ts)
 - [the task check](../../tests/skills/follow-song-style/task.md)

@@ -139,5 +139,5 @@ Run `vp exec fumx` in the directory of the `vite.config.ts`. The task is done wh
 - [the linter](../../src/linter.ts)
 - [the check of one song](../../src/lint.ts)
 - [suppression comments](../../src/suppressions.ts)
-- [lint tests](../../src/lint.test.ts)
-- [suppression tests](../../src/suppressions.test.ts)
+- [lint tests](../../src/lint.boundary.test.ts)
+- [suppression tests](../../src/suppressions.boundary.test.ts)

@@ -5,7 +5,11 @@ import type { Edit, Hit, Note, Slice } from "#/song/index.ts";
 
 /** @hime5 fumx.items.line-kind */
 export type LineKind =
-  | { readonly kind: "kit"; readonly voices: readonly string[]; readonly kit: string }
+  | {
+      readonly kind: "kit";
+      readonly voices: Option.Option<readonly string[]>;
+      readonly kit: string;
+    }
   | { readonly kind: "instrument" }
   | { readonly kind: "audio" }
   | { readonly kind: "master" };

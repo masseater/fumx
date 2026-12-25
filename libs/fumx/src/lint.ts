@@ -1,7 +1,7 @@
 import { toolFailed } from "@r_masseater/vpa";
 import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import { checkNative, encodeInput, isNativeRule } from "@r_masseater/vpa-lintframe/addon";
+import { checkNative, isNativeRule } from "@r_masseater/vpa-lintframe/addon";
 import {
   Array as Arr,
   Effect,
@@ -37,7 +37,7 @@ type ActiveRule<Given> = Omit<
 > &
   Readonly<{ rule: Given }>;
 
-type NativeRule = Parameters<ReturnType<typeof checkNative>>[0]["rule"];
+type NativeRule = Parameters<ReturnType<typeof checkNative>>[0][number]["rule"];
 
 type Lint = Parameters<typeof defineLinter<Rule, typeof OwnSchema.fields>>[0]["lint"];
 
@@ -165,18 +165,12 @@ const runNative = (
     onNonEmpty: (all) =>
       Effect.gen(function* native() {
         const read = yield* NativeSongSchema(song).pipe(Effect.mapError(toolFailed("fumx")));
-        const encoded = yield* encodeInput({
+        const found = yield* checkNative({
           root: input.root,
           files: [{ path: input.file, text: input.text }],
           read,
-        });
-        const found = yield* Effect.forEach(
-          all,
-          (active) =>
-            checkNative(encoded)({ id: active.id, rule: active.rule, options: active.options }),
-          { concurrency: 1 },
-        );
-        return pipe(Arr.flatten(found), Arr.map(findingOfNative));
+        })(all);
+        return pipe(found, Arr.map(findingOfNative));
       }),
   });
 

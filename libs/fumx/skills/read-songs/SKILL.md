@@ -173,6 +173,6 @@ The code is done when it reads a song that imports another file, returns the exp
 - [import tests](../../src/read-song/imports.test.ts)
 - [analysis](../../src/analyze-song/analysis.ts)
 - [soundings](../../src/analyze-song/sounding.ts)
-- [the Vite plugin](../../src/vite.ts), [the register hook](../../src/register.ts) and [its test](../../src/register.test.ts)
-- [song format tests](../../src/song-format.test.ts)
+- [the Vite plugin](../../src/vite.ts), [the register hook](../../src/register.ts) and [its test](../../src/register.boundary.test.ts)
+- [song format tests](../../src/song-format.boundary.test.ts)
 - [README](../../README.md)

@@ -1,180 +1,493 @@
-import { expect, it } from "@effect/vitest";
-import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { array, boolean, constantFrom, record, uniqueArray } from "fast-check";
+import type { Arbitrary } from "fast-check";
 
-import type { Song } from "#/song/index.ts";
+import type { Hit, Song, Track } from "#/song/index.ts";
 
 import { readSong } from "./read-song.ts";
-import type { SongFiles } from "./read-song.ts";
 
-/** @hime5 fumx.test.mixing.entry */
-const ENTRY = "/songs/main.fumx";
+/** @hime5 fumx.read-song.mixing-test.path */
+const PATH = "/song.fumx";
 
-const filesOf = (files: Readonly<Record<string, string>>): SongFiles<string> => ({
-  path: ENTRY,
-  read: (path) => Effect.fromOption(Rec.get(files, path)).pipe(Effect.mapError(() => path)),
+/** @hime5 fumx.read-song.mixing-test.runs */
+const RUNS = 100;
+
+/** @hime5 fumx.read-song.mixing-test.none */
+const NONE = 0;
+
+/** @hime5 fumx.read-song.mixing-test.one */
+const ONE = 1;
+
+/** @hime5 fumx.read-song.mixing-test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 fumx.read-song.mixing-test.most */
+const MOST = { digits: 7, numbers: 6, kinds: 5 };
+
+/** @hime5 fumx.read-song.mixing-test.unset */
+const UNSET = "none";
+
+/** @hime5 fumx.read-song.mixing-test.unit */
+interface Unit {
+  readonly suffix: string;
+  readonly whole: string;
+  readonly signed: boolean;
+}
+
+/** @hime5 fumx.read-song.mixing-test.field */
+interface Field {
+  readonly before: string;
+  readonly unit: Unit;
+  readonly keys: Readonly<Record<string, number>>;
+  readonly optional: boolean;
+}
+
+/** @hime5 fumx.read-song.mixing-test.entry */
+interface Entry {
+  readonly rest: Readonly<Record<string, unknown>>;
+  readonly fields: readonly Field[];
+}
+
+/** @hime5 fumx.read-song.mixing-test.decimal */
+interface Decimal {
+  readonly sign: string;
+  readonly whole: string;
+  readonly fraction: readonly string[];
+}
+
+/** @hime5 fumx.read-song.mixing-test.chosen */
+interface Chosen {
+  readonly kind: string;
+  readonly isWhole: boolean;
+  readonly numbers: readonly Decimal[];
+}
+
+/** @hime5 fumx.read-song.mixing-test.written */
+interface Written {
+  readonly text: string;
+  readonly means: Readonly<Record<string, unknown>>;
+}
+
+const unit = (suffix: string): Unit => ({ suffix, whole: "", signed: false });
+
+const signed = (suffix: string): Unit => ({ ...unit(suffix), signed: true });
+
+/** @hime5 fumx.read-song.mixing-test.number */
+const NUMBER = unit("");
+
+/** @hime5 fumx.read-song.mixing-test.share */
+const SHARE = unit("%");
+
+/** @hime5 fumx.read-song.mixing-test.milliseconds */
+const MILLISECONDS = unit("ms");
+
+/** @hime5 fumx.read-song.mixing-test.hertz */
+const HERTZ = unit("Hz");
+
+/** @hime5 fumx.read-song.mixing-test.kilohertz */
+const KILOHERTZ = unit("kHz");
+
+/** @hime5 fumx.read-song.mixing-test.decibels */
+const DECIBELS = signed("dB");
+
+/** @hime5 fumx.read-song.mixing-test.semitones */
+const SEMITONES = signed("st");
+
+const VELOCITY: Unit = { ...NUMBER, whole: "0." };
+
+/** @hime5 fumx.read-song.mixing-test.plain */
+const PLAIN = 0;
+
+/** @hime5 fumx.read-song.mixing-test.hundredths */
+const HUNDREDTHS = 2;
+
+/** @hime5 fumx.read-song.mixing-test.thousandths */
+const THOUSANDTHS = 3;
+
+/** @hime5 fumx.read-song.mixing-test.thousands */
+const THOUSANDS = -3;
+
+const needed = (before: string, of: Unit, keys: Field["keys"]): Field => ({
+  before,
+  unit: of,
+  keys,
+  optional: false,
 });
 
-const validSong = (text: string): Effect.Effect<Song> =>
-  readSong(filesOf({ [ENTRY]: text })).pipe(
-    Effect.map((source) => {
-      if (source.status === "invalid") {
-        throw new Error(
-          pipe(
-            source.issues,
-            Arr.map((issue) => issue.message),
-            Arr.join("\n"),
-          ),
-        );
+const optional = (before: string, of: Unit, keys: Field["keys"]): Field => ({
+  ...needed(before, of, keys),
+  optional: true,
+});
+
+const entry = (...fields: readonly Field[]): Entry => ({ rest: {}, fields });
+
+const lasting = (word: string): Entry =>
+  entry(needed(word, MILLISECONDS, { milliseconds: PLAIN, seconds: THOUSANDTHS }));
+
+/** @hime5 fumx.read-song.mixing-test.highpass */
+const HIGHPASS = entry(
+  needed("highpass", HERTZ, { hertz: PLAIN }),
+  optional("q", NUMBER, { resonance: PLAIN }),
+);
+
+/** @hime5 fumx.read-song.mixing-test.lowpass */
+const LOWPASS = entry(
+  needed("lowpass", KILOHERTZ, { hertz: THOUSANDS }),
+  optional("->", HERTZ, { targetHertz: PLAIN }),
+  optional("q", NUMBER, { resonance: PLAIN }),
+);
+
+/** @hime5 fumx.read-song.mixing-test.gain */
+const GAIN = entry(needed("gain", DECIBELS, { decibels: PLAIN }));
+
+/** @hime5 fumx.read-song.mixing-test.drive */
+const DRIVE = entry(needed("drive", NUMBER, { amount: PLAIN }));
+
+const PARAMS: Readonly<Record<string, Entry>> = {
+  semi: entry(needed("semi", SEMITONES, { semitones: PLAIN })),
+  amp: entry(needed("amp", NUMBER, { ratio: PLAIN })),
+  rate: entry(needed("rate", NUMBER, { ratio: PLAIN })),
+  length: lasting("length"),
+  attack: lasting("attack"),
+  release: lasting("release"),
+  decay: lasting("decay"),
+  offset: lasting("offset"),
+  highpass: HIGHPASS,
+  lowpass: LOWPASS,
+  gain: GAIN,
+  pan: entry(needed("pan", signed("%"), { amount: HUNDREDTHS })),
+  drive: DRIVE,
+  send: { ...entry(needed("send room", SHARE, { amount: HUNDREDTHS })), rest: { bus: "room" } },
+  reverse: entry(
+    needed("reverse", { ...NUMBER, suffix: UNSET }, {}),
+    optional("from", MILLISECONDS, { fromSeconds: THOUSANDTHS }),
+  ),
+};
+
+const EFFECTS: Readonly<Record<string, Entry>> = {
+  highpass: HIGHPASS,
+  lowpass: LOWPASS,
+  gain: GAIN,
+  drive: DRIVE,
+  reverb: {
+    rest: { left: "room.flac", right: UNSET },
+    fields: [
+      needed('reverb ir "room.flac"', { ...NUMBER, suffix: UNSET }, {}),
+      optional("predelay", MILLISECONDS, { predelayMilliseconds: PLAIN }),
+      optional("mix", SHARE, { mix: HUNDREDTHS }),
+    ],
+  },
+  comp: entry(
+    needed("comp", DECIBELS, { thresholdDecibels: PLAIN }),
+    needed("", unit(":1"), { ratio: PLAIN }),
+    optional("attack", MILLISECONDS, { attackMilliseconds: PLAIN }),
+    optional("release", MILLISECONDS, { releaseMilliseconds: PLAIN }),
+    optional("makeup", DECIBELS, { makeupDecibels: PLAIN }),
+  ),
+  chorus: entry(
+    needed("chorus", MILLISECONDS, { depthMilliseconds: PLAIN }),
+    needed("", HERTZ, { rateHertz: PLAIN }),
+    needed("", SHARE, { mix: HUNDREDTHS }),
+    optional("base", MILLISECONDS, { baseMilliseconds: PLAIN }),
+  ),
+  width: entry(
+    needed("width", SHARE, { amount: HUNDREDTHS }),
+    optional("mono-below", HERTZ, { monoBelowHertz: PLAIN }),
+  ),
+  limit: entry(
+    needed("limit", DECIBELS, { ceilingDecibels: PLAIN }),
+    optional("lookahead", MILLISECONDS, { lookaheadMilliseconds: PLAIN }),
+    optional("release", MILLISECONDS, { releaseMilliseconds: PLAIN }),
+  ),
+  phaser: entry(
+    needed("phaser", HERTZ, { rateHertz: PLAIN }),
+    needed("from", HERTZ, { lowHertz: PLAIN }),
+    needed("to", KILOHERTZ, { highHertz: THOUSANDS }),
+    optional("feedback", SHARE, { feedback: HUNDREDTHS }),
+    optional("mix", SHARE, { mix: HUNDREDTHS }),
+  ),
+  tremolo: entry(
+    needed("tremolo", HERTZ, { rateHertz: PLAIN }),
+    needed("", SHARE, { depth: HUNDREDTHS }),
+  ),
+};
+
+/** @hime5 fumx.read-song.mixing-test.hit */
+const HIT = entry(
+  needed("vel", VELOCITY, { velocity: PLAIN }),
+  needed("nudge", signed("ms"), { nudgeMilliseconds: PLAIN, nudgeSeconds: THOUSANDTHS }),
+);
+
+/** @hime5 fumx.read-song.mixing-test.bend */
+const BEND = entry(
+  needed("bend 0ms:0st", unit("ms:-2st"), { milliseconds: PLAIN, seconds: THOUSANDTHS }),
+);
+
+/** @hime5 fumx.read-song.mixing-test.mixer */
+const MIXER = entry(
+  needed("volume", DECIBELS, { volumeDecibels: PLAIN }),
+  needed("pan", signed("%"), { pan: HUNDREDTHS }),
+);
+
+/** @hime5 fumx.read-song.mixing-test.tail */
+const TAIL = entry(needed("master tail", MILLISECONDS, { tailSeconds: THOUSANDTHS }));
+
+const meaning = ({ sign, whole, fraction }: Decimal, places: number): number =>
+  Number(`${sign}${whole}${Arr.join(fraction, "")}e${String(-fraction.length - places)}`);
+
+const pointed = ({ whole, fraction }: Decimal): string =>
+  Arr.join([whole, ...pipe([Arr.join(fraction, "")], Arr.filter(Str.isNonEmpty))], ".");
+
+const decimalIn = ({ whole, signed: isSigned }: Unit, decimal: Decimal): Decimal => {
+  if (whole !== "") {
+    return {
+      sign: "",
+      whole: "0",
+      fraction: [...Str.split(decimal.whole, ""), ...decimal.fraction],
+    };
+  }
+  if (isSigned) {
+    return decimal;
+  }
+  return { ...decimal, sign: "" };
+};
+
+const fieldWritten = ({ before, unit: of, keys }: Field, chosen: Decimal): Written => {
+  const decimal = decimalIn(of, chosen);
+  if (of.suffix === UNSET) {
+    return { text: before, means: {} };
+  }
+  return {
+    text: Str.trim(`${before} ${decimal.sign}${pointed(decimal)}${of.suffix}`),
+    means: pipe(
+      keys,
+      Rec.map((places) => meaning(decimal, places)),
+    ),
+  };
+};
+
+const written = ({ rest, fields }: Entry, { isWhole, numbers }: Omit<Chosen, "kind">): Written => {
+  const unset = pipe(
+    fields,
+    Arr.flatMap(({ keys }) => Rec.keys(keys)),
+    Arr.map((key) => [key, UNSET] as const),
+    Rec.fromEntries,
+  );
+  const used = pipe(
+    Arr.zip(fields, numbers),
+    Arr.filter(([field]) => isWhole || !field.optional),
+    Arr.map(([field, decimal]) => fieldWritten(field, decimal)),
+  );
+  return {
+    text: pipe(
+      used,
+      Arr.map(({ text }) => text),
+      Arr.join(" "),
+    ),
+    means: pipe(
+      [
+        { ...rest, ...unset },
+        ...pipe(
+          used,
+          Arr.map(({ means }) => means),
+        ),
+      ],
+      Arr.flatMap(Rec.toEntries),
+      Rec.fromEntries,
+    ),
+  };
+};
+
+const chosenFrom =
+  (table: Readonly<Record<string, Entry>>) =>
+  (chosen: Chosen): Written => {
+    const { text, means } = pipe(
+      Rec.get(table, chosen.kind),
+      Option.getOrElse(() => entry()),
+      (one) => written(one, chosen),
+    );
+    return { text, means: { kind: chosen.kind, ...means } };
+  };
+
+/** @hime5 fumx.read-song.mixing-test.mixed */
+interface Mixed {
+  readonly params: readonly Chosen[];
+  readonly effects: readonly Chosen[];
+  readonly numbers: readonly Decimal[];
+}
+
+const textsOf = (parts: readonly Written[], between: string): string =>
+  pipe(
+    parts,
+    Arr.map(({ text }) => text),
+    Arr.join(between),
+  );
+
+const meansOf = (parts: readonly Written[]): readonly Written["means"][] =>
+  pipe(
+    parts,
+    Arr.map(({ means }) => means),
+  );
+
+const partsOf = ({
+  params,
+  effects,
+  numbers,
+}: Mixed): Readonly<Record<string, readonly Written[]>> => {
+  const wholly = { isWhole: true, numbers };
+  return {
+    hit: [written(HIT, wholly)],
+    bend: [written(BEND, wholly)],
+    mixer: [written(MIXER, wholly)],
+    tail: [written(TAIL, wholly)],
+    params: pipe(params, Arr.map(chosenFrom(PARAMS))),
+    effects: pipe(effects, Arr.map(chosenFrom(EFFECTS))),
+  };
+};
+
+const textOf = (mixed: Mixed): string => {
+  const { hit = [], bend = [], mixer = [], tail = [], params = [], effects = [] } = partsOf(mixed);
+  return `song "test"
+kit studio { kick "kick.flac" }
+bus room
+track drums kit studio ${textsOf(mixer, " ")} fx [${textsOf(effects, ", ")}]
+${textsOf(tail, " ")}
+bar meter 4/4 tempo 120bpm {
+  drums: kick 1/1 ${textsOf([...hit, ...bend, ...params], " ")}
+}
+`;
+};
+
+const plainOf = (value: object): Readonly<Record<string, unknown>> =>
+  pipe(
+    { ...value },
+    Rec.map((content: unknown) => {
+      if (Option.isOption(content)) {
+        return Option.getOrElse(content, () => UNSET);
       }
-      return source.song;
+      return content;
     }),
   );
 
-/** @hime5 fumx.test.mixing.nudge-seconds */
-const NUDGE_SECONDS = 1.7e-9;
+const hitFacts = ({ velocity, nudgeMilliseconds, nudgeSeconds, bend, params }: Hit): object => ({
+  hit: { velocity, nudgeMilliseconds, nudgeSeconds },
+  bend,
+  params: pipe(params, Arr.map(plainOf)),
+});
 
-/** @hime5 fumx.test.mixing.velocity */
-const VELOCITY = 0.855;
+const trackFacts = ({ mixer, fx }: Track): object => ({
+  mixer,
+  effects: pipe(fx, Arr.map(plainOf)),
+});
 
-/** @hime5 fumx.test.mixing.length-milliseconds */
-const LENGTH_MILLISECONDS = 160.125;
+const factsOf = ({ hits, tracks, tailSeconds }: Song): object => ({
+  hits: pipe(hits, Arr.map(hitFacts)),
+  tracks: pipe(tracks, Arr.map(trackFacts)),
+  tail: Option.getOrElse(tailSeconds, () => NONE),
+});
 
-/** @hime5 fumx.test.mixing.length-seconds */
-const LENGTH_SECONDS = 0.160125;
+/** @hime5 fumx.read-song.mixing-test.digit */
+const digit = constantFrom(...Str.split("0123456789", ""));
 
-/** @hime5 fumx.test.mixing.tail-seconds */
-const TAIL_SECONDS = 1.6;
+/** @hime5 fumx.read-song.mixing-test.decimals */
+const decimals = record({
+  sign: constantFrom("", "-", "+"),
+  whole: constantFrom("1", "9", "35", "12", "99"),
+  fraction: array(digit, { maxLength: MOST.digits }),
+});
 
-/** @hime5 fumx.test.mixing.reversed-from-seconds */
-const REVERSED_FROM_SECONDS = 0.3604;
+/** @hime5 fumx.read-song.mixing-test.numbers */
+const numbers = array(decimals, { minLength: MOST.numbers, maxLength: MOST.numbers });
 
-/** @hime5 fumx.test.mixing.louder */
-const LOUDER = 1.25;
+const chosenOf = (table: Readonly<Record<string, Entry>>): Arbitrary<readonly Chosen[]> => {
+  const kind = constantFrom(...Rec.keys(table));
+  return uniqueArray(record({ kind, isWhole: boolean(), numbers }), {
+    minLength: ONE,
+    maxLength: MOST.kinds,
+    selector: (chosen) => chosen.kind,
+  });
+};
 
-/** @hime5 fumx.test.mixing.mixed-song */
-const mixed = `song "mixed"
-
-plugin voice from "voice.ts" {}
-plugin desk from "desk.ts" { order: string }
-
-kit studio {
-  kick "kick.flac"
-  sung plugin voice
-}
-
-track drums kit studio mono
-track drums-late kit studio into drums
-
-master tail 1600ms mix desk order "drums drums-late"
-bar meter 4/4 tempo 160bpm {
-  drums: kick 1/4 vel 0.855 nudge 0.0000017ms length 160.125ms pan -35% rate 1.25 bend 0ms:0st 45ms:-2st, sung 3/4 with { key 70 mode "akai" duck true }
-  drums-late: kick 1/1 vel 1 amp 1.25 offset 0.4ms reverse from 360.4ms
-}
-`;
-
-it.effect("keeps times and shares written in decimals exact, as the double the decimal names", () =>
-  Effect.gen(function* exact() {
-    const song = yield* validSong(mixed);
-    const kick = pipe(Arr.head(song.hits), Option.getOrThrow);
-
-    expect(kick.nudgeSeconds).toBe(NUDGE_SECONDS);
-    expect(kick.velocity).toBe(VELOCITY);
-    expect(
-      pipe(
-        kick.params,
-        Arr.map((param) => param.kind),
-      ),
-    ).toStrictEqual(["length", "pan", "rate"]);
-    expect(kick.params).toContainEqual({
-      kind: "length",
-      milliseconds: LENGTH_MILLISECONDS,
-      seconds: LENGTH_SECONDS,
-    });
-    expect(kick.params).toContainEqual({ kind: "pan", amount: -0.35 });
-    expect(kick.params).toContainEqual({ kind: "rate", ratio: 1.25 });
-    expect(kick.bend).toStrictEqual([
-      { milliseconds: 0, seconds: 0, semitones: 0 },
-      { milliseconds: 45, seconds: 0.045, semitones: -2 },
-    ]);
-  }),
-);
-
-it.effect("reads plugin voices and per-hit plugin values", () =>
-  Effect.gen(function* plugins() {
-    const song = yield* validSong(mixed);
-    const sung = pipe(
-      song.hits,
-      Arr.findFirst((hit) => hit.voice === "sung"),
-      Option.getOrThrow,
+oracleProperty({
+  id: "fumx.read-song.decimals",
+  owns: ["src/units.ts#shareOf", "src/units.ts#secondsOf", "src/units.ts#hertzOf"],
+  law: {
+    statement:
+      "Every amount of a song reads as the number closest to the decimal that is written, in the unit the song keeps it in, and an amount left out stays unset",
+    authority: "libs/fumx/src/song/sound.ts",
+    limits: "up to two digits before the point and seven after it",
+  },
+  histories: {
+    arbitrary: record({ params: chosenOf(PARAMS), effects: chosenOf(EFFECTS), numbers }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: ["a frequency in kilohertz", "an amount left out", "a time with a fraction"],
+  },
+  model: (mixed): object => {
+    const {
+      hit = [],
+      bend = [],
+      mixer = [],
+      tail = [],
+      params = [],
+      effects = [],
+    } = partsOf(mixed);
+    const [start] = [{ milliseconds: 0, seconds: 0, semitones: 0 }];
+    const bends = pipe(
+      meansOf(bend),
+      Arr.map((means) => ({ ...means, semitones: -2 })),
     );
-
-    expect(sung.args).toStrictEqual([
-      { name: "key", value: { kind: "number", value: 70 } },
-      { name: "mode", value: { kind: "text", value: "akai" } },
-      { name: "duck", value: { kind: "flag", value: true } },
-    ]);
-
-    const voices = pipe(
-      song.kits,
-      Arr.flatMap((kit) => kit.voices),
-      Arr.map(
-        (voice) =>
-          [
-            voice.name,
-            voice.path,
-            pipe(
-              voice.plugin,
-              Option.map((use) => use.module),
-            ),
-          ] as const,
-      ),
+    const mixers = pipe(
+      meansOf(mixer),
+      Arr.map((means) => ({ ...means, muted: false })),
     );
-
-    expect(voices).toStrictEqual([
-      ["kick", "kick.flac", Option.none()],
-      ["sung", "", Option.some("voice.ts")],
-    ]);
-  }),
-);
-
-it.effect("reads layered tracks, the tail and the master mix", () =>
-  Effect.gen(function* mixing() {
-    const song = yield* validSong(mixed);
-
-    expect(
-      pipe(
-        song.tracks,
-        Arr.map((track) => [track.name, track.mono, track.into] as const),
+    return {
+      hits: pipe(
+        meansOf(hit),
+        Arr.map((means) => ({ hit: means, bend: [start, ...bends], params: meansOf(params) })),
       ),
-    ).toStrictEqual([
-      ["drums", true, Option.none()],
-      ["drums-late", false, Option.some("drums")],
-    ]);
-    expect(song.tailSeconds).toStrictEqual(Option.some(TAIL_SECONDS));
-    expect(
-      pipe(
-        song.hits,
-        Arr.findLast((hit) => hit.track === "drums-late"),
-        Option.map((hit) => hit.params),
+      tracks: pipe(
+        mixers,
+        Arr.map((means) => ({ mixer: means, effects: meansOf(effects) })),
       ),
-    ).toStrictEqual(
-      Option.some([
-        { kind: "amp", ratio: LOUDER },
-        { kind: "offset", milliseconds: 0.4, seconds: 0.0004 },
-        { kind: "reverse", fromSeconds: Option.some(REVERSED_FROM_SECONDS) },
-      ]),
+      tail: pipe(
+        meansOf(tail),
+        Arr.map(({ tailSeconds }) => tailSeconds),
+        Arr.head,
+        Option.getOrElse(() => NONE),
+      ),
+    };
+  },
+  reached: (mixed) => {
+    const text = textOf(mixed);
+    return pipe(
+      {
+        "a frequency in kilohertz": Str.includes("kHz")(text),
+        "an amount left out": pipe(
+          [...mixed.params, ...mixed.effects],
+          Arr.some(({ isWhole }) => !isWhole),
+        ),
+        "a time with a fraction": /\.\d+ms/u.test(text),
+      },
+      Rec.filter(Boolean),
+      Rec.keys,
     );
-    expect(
-      pipe(
-        song.mix,
-        Option.map((use) => [use.plugin, use.module, use.arguments] as const),
-      ),
-    ).toStrictEqual(
-      Option.some([
-        "desk",
-        "desk.ts",
-        [{ name: "order", value: { kind: "text", value: "drums drums-late" } }],
-      ]),
-    );
-  }),
-);
+  },
+  driver: (mixed, observe) =>
+    Effect.runPromise(
+      Effect.gen(function* observed() {
+        const text = textOf(mixed);
+        const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+        if (source.status === "invalid") {
+          observe("song", { text, issues: source.issues });
+          return;
+        }
+        observe("song", factsOf(source.song));
+      }),
+    ),
+  check: (_mixed, observations, expected) =>
+    differs("song", "every amount reads as the decimal that is written", observations, [
+      { checkpoint: "song", value: expected },
+    ]) ?? pass,
+});

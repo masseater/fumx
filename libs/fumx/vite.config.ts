@@ -6,6 +6,7 @@ import { fumx } from "./src/vite.ts";
 
 export default defineConfig({
   msch: {
+    oracles: true,
     fallow: { ignoreDependencies: ["langium-cli"] },
   },
   plugins: [fumx()],

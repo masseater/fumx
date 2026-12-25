@@ -14,7 +14,7 @@ A rule is a plain object with `meta.description` and a synchronous `check(contex
 - [the check of one song](../../src/lint.ts)
 - [the notes a rule sees](../../src/analyze-song/sounding.ts)
 - [the compiled note](../../src/song/events.ts)
-- [lint tests](../../src/lint.test.ts)
+- [lint tests](../../src/lint.boundary.test.ts)
 
 ## Setup
 
@@ -94,14 +94,14 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Write the rule in Rust
 
-A rule can be Rust instead. The `fumx-core` crate in the package's `crate/` directory re-exports `Rule`, `Context`, `Finding` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module.
+A rule can be Rust instead. The `fumx-core` crate of [masseater/fumx](https://github.com/masseater/fumx) re-exports `Rule`, `Context`, `Finding` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module. Take the tag of the installed version of `@r_masseater/fumx`; the npm package does not hold the crate.
 
 ```toml
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-fumx-core = { path = "../node_modules/@r_masseater/fumx/crate" }
+fumx-core = { git = "https://github.com/masseater/fumx", tag = "fumx-v<version>" }
 serde_json = "1"
 
 [lints.rust]

@@ -1,5 +1,8 @@
 use fumx_core::{Context, Finding, Read, Role, Rule, plugin};
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 const BASS_CEILING: i64 = 48;
 
 pub struct BassCeiling;

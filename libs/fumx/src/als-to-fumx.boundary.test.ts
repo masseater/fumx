@@ -586,9 +586,9 @@ layer(files)("Ableton Live Sets", (it) => {
 
   it.effect("counts what the .fumx does not keep as it was", () => unevenSet);
 
-  for (const { file, notes } of OLDER) {
-    it.effect(`reproduces the MIDI clips of ${file}`, () => olderSet(file, notes));
-  }
+  it.effect.each(OLDER)("reproduces the MIDI clips of $file", ({ file, notes }) =>
+    olderSet(file, notes),
+  );
 
   it.effect("rejects a file that is not a Live Set", () =>
     Effect.gen(function* junk() {
