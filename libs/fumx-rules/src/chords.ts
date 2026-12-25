@@ -1,5 +1,5 @@
 import { Array as Arr, pipe } from "effect";
-import { Chord } from "tonal";
+import { Chord, Note } from "tonal";
 
 /** @hime5 fumx-rules.chords.common-qualities */
 const COMMON = [
@@ -37,8 +37,11 @@ const isCommonName = (name: string): boolean =>
     Arr.some((alias) => Arr.contains(COMMON, alias)),
   );
 
+const isSamePitch = (one: string, other: string): boolean =>
+  Note.chroma(one) === Note.chroma(other);
+
 export const isCommonChord = (pitchClasses: readonly string[]): boolean => {
-  const names = Arr.dedupe(pitchClasses);
+  const names = Arr.dedupeWith(pitchClasses, isSamePitch);
   if (names.length < DYAD) {
     return true;
   }

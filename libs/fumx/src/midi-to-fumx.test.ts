@@ -44,7 +44,16 @@ const TWO = 2;
 const FIXED_SEEDS: readonly number[] = [ONE];
 
 /** @hime5 fumx.midi-to-fumx-test.most */
-const MOST = { tracks: 3, channels: 2, notes: 5, changes: 5, points: 2, texts: 3, rare: 8 };
+const MOST = {
+  tracks: 3,
+  channels: 2,
+  notes: 5,
+  changes: 5,
+  points: 2,
+  texts: 3,
+  rare: 8,
+  bends: 4,
+};
 
 /** @hime5 fumx.midi-to-fumx-test.whole */
 const WHOLE = 129_024_000;
@@ -76,8 +85,11 @@ const HUNDRED = 100;
 /** @hime5 fumx.midi-to-fumx-test.bend-half */
 const BEND_HALF = 8192;
 
-/** @hime5 fumx.midi-to-fumx-test.decimals */
-const DECIMALS = 9;
+/** @hime5 fumx.midi-to-fumx-test.bend-steps */
+const BEND_STEPS = BEND_HALF * HUNDRED;
+
+/** @hime5 fumx.midi-to-fumx-test.steps-of-twelve-decimals */
+const STEPS_OF_TWELVE_DECIMALS = 8;
 
 /** @hime5 fumx.midi-to-fumx-test.header */
 const HEADER = 14;
@@ -551,7 +563,7 @@ const rowText = (row: Row): string => pipe(row, Arr.map(String), Arr.join(" "));
 const rowsOf = (rows: readonly Row[]): readonly string[] =>
   pipe(rows, Arr.map(rowText), Arr.sortBy(Order.String));
 
-const rounded = (value: number): number => Num.sum(Number(value.toFixed(DECIMALS)), NONE);
+const steppedOf = (value: number): number => Math.round(value * BEND_STEPS) / BEND_STEPS;
 
 const placeOf =
   ({ ppq }: File) =>
@@ -803,7 +815,7 @@ const partRead = (file: File, part: Part, named: Named): Readonly<Record<string,
   );
   const controls = pipe(
     lastOfEach([...fromStart, ...part.controls]),
-    Arr.map(({ key, at, value }) => [key, toPlace(at), rounded(value)]),
+    Arr.map(({ key, at, value }) => [key, toPlace(at), steppedOf(value)]),
   );
   return {
     ...named,
@@ -1188,7 +1200,11 @@ const trackOf = ({ text, song }: Read, track: SongTrack): Readonly<Record<string
   const controls = pipe(
     song.controls,
     Arr.filter(isOn),
-    Arr.map(({ controller, start, value }) => [controllerText(controller), start, rounded(value)]),
+    Arr.map(({ controller, start, value }) => [
+      controllerText(controller),
+      start,
+      steppedOf(value),
+    ]),
   );
   return {
     name,
@@ -1313,6 +1329,22 @@ const someNote = (file: File, isMeant: (note: Note) => boolean): boolean =>
     Arr.some(isMeant),
   );
 
+/** @hime5 fumx.midi-to-fumx-test.observe */
+type Observe = (checkpoint: string, value: unknown) => void;
+
+const observeSong = Effect.fn(function* observeSong(file: File, observe: Observe) {
+  const source = { bytes: bytesOf(file), title: TITLE, path: PATH };
+  const { text, comparison, adjustments } = yield* convertMidiFile(source);
+  const song = yield* songFrom(text);
+  observe("song", {
+    ...songRead({ text, song }),
+    matches: comparison.matches,
+    movedMarks: adjustments.movedMarks,
+    isOnGrid: adjustments.offGrid === NONE,
+    unwritten: adjustments.unwritten,
+  });
+});
+
 oracleProperty({
   id: "fumx.midi-to-fumx.file",
   owns: ["src/midi-to-fumx.ts#convertMidiFile"],
@@ -1321,7 +1353,7 @@ oracleProperty({
       "The song written from a MIDI file has the notes, controls, tempos, meters, marks, lyrics and names of the file at the same times, and the result counts whatever the song does not have",
     authority: "libs/fumx/src/convert-midi/convert.ts#Fumx",
     limits:
-      "the letters of all lyrics at one time are compared together, whichever tracks sing them",
+      "the letters of all lyrics at one time are compared together, whichever tracks sing them, and a bend is told to 1/8192 of a cent, the smallest step that a bend can take",
   },
   histories: {
     arbitrary: files,
@@ -1379,24 +1411,77 @@ oracleProperty({
       "a control that another replaces": Rec.has(converted.unwritten, "controller"),
     });
   },
-  driver: (file, observe) =>
-    Effect.runPromise(
-      Effect.gen(function* observed() {
-        const source = { bytes: bytesOf(file), title: TITLE, path: PATH };
-        const { text, comparison, adjustments } = yield* convertMidiFile(source);
-        const song = yield* songFrom(text);
-        const read = songRead({ text, song });
-        observe("song", {
-          ...read,
-          matches: comparison.matches,
-          movedMarks: adjustments.movedMarks,
-          isOnGrid: adjustments.offGrid === NONE,
-          unwritten: adjustments.unwritten,
-        });
-      }),
-    ),
+  driver: (file, observe) => Effect.runPromise(observeSong(file, observe)),
   check: (_file, observations, expected) =>
     differs("song", "the song has what the file has", observations, [
+      { checkpoint: "song", value: expected },
+    ]) ?? pass,
+});
+
+type Bent = Pick<Change, "value" | "fine" | "bend">;
+
+/** @hime5 fumx.midi-to-fumx-test.bends */
+const bends = array(record({ value: byte, fine: byte, bend: integer({ min: -8192, max: 8191 }) }), {
+  minLength: ONE,
+  maxLength: MOST.bends,
+});
+
+const isLong = ({ value, fine, bend }: Bent): boolean =>
+  (bend * (value * HUNDRED + fine)) % STEPS_OF_TWELVE_DECIMALS !== NONE;
+
+const bentFile = (bent: readonly Bent[]): File => {
+  const changes = pipe(
+    bent,
+    Arr.flatMap((amount, at) => {
+      const still = { ...amount, at, number: ONE, program: NONE, pitch: NONE };
+      return [
+        { ...still, kind: "bend range" },
+        { ...still, kind: "bend" },
+      ];
+    }),
+  );
+  const channels = [{ channel: NONE, notes: [], changes }];
+  return {
+    ppq: HUNDRED,
+    tracks: [{ label: Option.none(), channels, lyrics: [], tail: NONE }],
+    meters: [],
+    tempos: [],
+    marks: [],
+    others: [],
+  };
+};
+
+oracleProperty({
+  id: "fumx.midi-to-fumx.bend",
+  owns: ["src/timeline/cells.ts#semitoneText", "src/units.ts#semitonesOf"],
+  law: {
+    statement:
+      "Every bend of a file, in every bend range that a file can set, is read from the song as the same bend",
+    authority: "libs/fumx/src/convert-midi/convert.ts#Fumx",
+    limits: "bends of one channel, one at a time",
+  },
+  histories: {
+    arbitrary: bends,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+    measured: ["a bend of more than twelve decimals"],
+    fixed: [
+      {
+        name: "a bend halfway between two numbers of nine decimals",
+        history: [{ value: 16, fine: 56, bend: 6956 }],
+      },
+      {
+        name: "the smallest bend that a file can hold",
+        history: [{ value: 0, fine: 1, bend: 1 }],
+      },
+    ],
+  },
+  model: (bent) => convertedFrom(bentFile(bent)),
+  reached: (bent) =>
+    statesOf({ "a bend of more than twelve decimals": pipe(bent, Arr.some(isLong)) }),
+  driver: (bent, observe) => Effect.runPromise(observeSong(bentFile(bent), observe)),
+  check: (_bent, observations, expected) =>
+    differs("song", "the song has the bends of the file", observations, [
       { checkpoint: "song", value: expected },
     ]) ?? pass,
 });

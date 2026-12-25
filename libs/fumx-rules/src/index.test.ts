@@ -1401,6 +1401,16 @@ const plainBar = (parts: Readonly<Record<string, readonly Item[]>>): Bar => ({
   ),
 });
 
+const restOf = (length: number): Item => ({ pitches: [], length });
+
+const sungAfterSlowBar = (rest: number, items: readonly Item[]): Plan => ({
+  limits: { ...DEFAULTS, seconds: SECONDS.short, rest },
+  bars: [
+    { ...plainBar({}), tempos: [TEMPOS.slow] },
+    { ...plainBar({ lead: items }), tempos: [TEMPOS.middle] },
+  ],
+});
+
 oracleProperty({
   id: "fumx-rules.notes.findings",
   owns: [
@@ -1482,6 +1492,35 @@ oracleProperty({
             }),
           ],
         },
+      },
+      {
+        name: "a line that is sung exactly as long as the limit after a slower bar",
+        history: sungAfterSlowBar(RESTS.breath, [
+          restOf(LENGTHS.eighth),
+          restOf(LENGTHS.dottedSixteenth),
+          chord("C4", LENGTHS.quarter),
+          chord("D4", LENGTHS.quarter),
+          chord("E4", LENGTHS.sixteenth),
+        ]),
+      },
+      {
+        name: "a rest exactly as long as the shortest rest after a slower bar",
+        history: sungAfterSlowBar(RESTS.half, [
+          restOf(LENGTHS.quarter),
+          chord("C4", LENGTHS.dottedQuarter),
+          restOf(LENGTHS.dottedSixteenth),
+          restOf(LENGTHS.dottedSixteenth),
+          chord("E4", LENGTHS.eighth),
+        ]),
+      },
+      {
+        name: "a line that is sung for two and a quarter seconds after a slower bar",
+        history: sungAfterSlowBar(RESTS.breath, [
+          restOf(LENGTHS.sixteenth),
+          chord("C4", LENGTHS.dottedQuarter),
+          chord("D4", LENGTHS.dottedQuarter),
+          chord("E4", LENGTHS.dottedSixteenth),
+        ]),
       },
     ],
   },
