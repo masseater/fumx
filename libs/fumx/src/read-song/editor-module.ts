@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Exit, Option, pipe } from "effect";
+import { Array as Arr, Effect, Exit, Option, Predicate, pipe } from "effect";
 import { Cancellation, DefaultDocumentBuilder, DocumentState, isOperationCancelled } from "langium";
 import type {
   LangiumCoreServices,
@@ -12,6 +12,8 @@ import type {
 import { registerChecks } from "./checks.ts";
 import { followImports } from "./follow-imports.ts";
 import type { From } from "./problem.ts";
+
+export { FumxModule } from "./fumx-module.ts";
 
 type Workspace = LangiumSharedCoreServices["workspace"];
 
@@ -40,6 +42,8 @@ const isGone: From<Workspace, From<URI, Effect.Effect<boolean>>> =
       Effect.map(Exit.isFailure),
     );
 
+const isFileFailure = Predicate.hasProperty("syscall");
+
 const goneIn: From<Workspace, Effect.Effect<URI[]>> = (workspace) => {
   const unread = pipe(
     workspace.LangiumDocuments.all.toArray(),
@@ -66,12 +70,12 @@ class EditorBuilder extends DefaultDocumentBuilder {
     const present = [...changed, ...openIn(this.workspace)(deleted)];
     return pipe(
       Effect.promise(() => super.update(present, Arr.copy(deleted), cancelToken)),
-      Effect.catchDefect((defect) => this.updateWithoutGone(defect, cancelToken)),
+      Effect.catchDefect((defect) => this.updateAfter(defect, cancelToken)),
       Effect.runPromise,
     );
   }
 
-  private updateWithoutGone(
+  private updateAfter(
     defect: unknown,
     cancelToken?: Cancellation.CancellationToken,
   ): Effect.Effect<void> {
@@ -80,12 +84,12 @@ class EditorBuilder extends DefaultDocumentBuilder {
     }
     return pipe(
       goneIn(this.workspace),
-      Effect.flatMap(
-        Arr.match({
-          onEmpty: () => Effect.die(defect),
-          onNonEmpty: (gone) => Effect.promise(() => this.update([], gone, cancelToken)),
-        }),
-      ),
+      Effect.flatMap((gone) => {
+        if (Arr.isArrayEmpty(gone) && !isFileFailure(defect)) {
+          return Effect.die(defect);
+        }
+        return Effect.promise(() => this.update([], gone, cancelToken));
+      }),
     );
   }
 

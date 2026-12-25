@@ -2,14 +2,18 @@ import { toolFailed } from "@r_masseater/vpa";
 import { Effect, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 
-import { startServer } from "#/read-song/index.ts";
-
 const taggedError = Schema.TaggedError;
 
 class MissingTransport extends taggedError<MissingTransport, { readonly brand: unique symbol }>()(
   "MissingTransport",
   { message: Schema.String },
 ) {}
+
+/** @hime5 fumx.language-server.serve */
+const serve = Effect.promise(() => import("./start-server.ts")).pipe(
+  Effect.flatMap(({ startServer }) => startServer),
+  Effect.andThen(Effect.never),
+);
 
 /**
  * @hime5 fumx.language-server.command
@@ -33,7 +37,7 @@ export const languageServerCommand = Command.make(
         MissingTransport.make({ message: "start it with --stdio, the way an editor does" }),
       ).pipe(Effect.mapError(toolFailed("fumx")));
     }
-    return startServer.pipe(Effect.andThen(Effect.never));
+    return serve;
   },
 ).pipe(
   Command.withDescription("Serves the .fumx language to an editor over standard input and output"),
