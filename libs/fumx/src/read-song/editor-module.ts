@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Exit, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 import { Cancellation, DefaultDocumentBuilder, DocumentState, isOperationCancelled } from "langium";
 import type {
   LangiumCoreServices,
@@ -10,37 +10,20 @@ import type {
 } from "langium";
 
 import { registerChecks } from "./checks.ts";
-import { followImports } from "./follow-imports.ts";
+import { followImports, isOpen, textOf } from "./follow-imports.ts";
 import type { From } from "./problem.ts";
 
 export { FumxModule } from "./fumx-module.ts";
 
 type Workspace = LangiumSharedCoreServices["workspace"];
 
-const isOpen: From<Workspace, From<LangiumDocument, boolean>> =
-  ({ TextDocuments }) =>
-  ({ uri }) =>
-    pipe(
-      Option.fromUndefinedOr(TextDocuments),
-      Option.flatMap((documents) => Option.fromUndefinedOr(documents.get(uri))),
-      Option.isSome,
-    );
-
 const openIn: From<Workspace, From<readonly URI[], URI[]>> = (workspace) => (folders) =>
   pipe(
     folders,
     Arr.flatMap((folder) => workspace.LangiumDocuments.getDocuments(folder)),
-    Arr.filter(isOpen(workspace)),
     Arr.map(({ uri }) => uri),
+    Arr.filter(isOpen(workspace)),
   );
-
-const isGone: From<Workspace, From<URI, Effect.Effect<boolean>>> =
-  ({ FileSystemProvider }) =>
-  (uri) =>
-    Effect.promise(() => FileSystemProvider.readFile(uri)).pipe(
-      Effect.exit,
-      Effect.map(Exit.isFailure),
-    );
 
 const isFileFailure = Predicate.hasProperty("syscall");
 
@@ -48,10 +31,12 @@ const goneIn: From<Workspace, Effect.Effect<URI[]>> = (workspace) => {
   const unread = pipe(
     workspace.LangiumDocuments.all.toArray(),
     Arr.filter(({ state }) => state === DocumentState.Changed),
-    Arr.filter((document) => !isOpen(workspace)(document)),
     Arr.map(({ uri }) => uri),
+    Arr.filter((uri) => !isOpen(workspace)(uri)),
   );
-  return Effect.filter(unread, isGone(workspace), { concurrency: "unbounded" });
+  const isGone: From<URI, Effect.Effect<boolean>> = (uri) =>
+    pipe(textOf(workspace)(uri), Effect.map(Option.isNone));
+  return Effect.filter(unread, isGone, { concurrency: "unbounded" });
 };
 
 class EditorBuilder extends DefaultDocumentBuilder {
