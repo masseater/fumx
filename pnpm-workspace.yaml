@@ -10,7 +10,7 @@ fetchRetryMaxtimeout: 120000
 catalogMode: prefer
 
 catalog:
-  "@r_masseater/lumbrixa": 0.1.1
+  "@r_masseater/lumbrixa": 0.1.3
   "@tanstack/oracles": 0.0.11
   fast-check: 4.11.1
   publint: 0.3.25
@@ -23,8 +23,8 @@ catalog:
   langium: 4.5.0
   langium-cli: 4.5.0
   midi-file: 1.2.4
-  tonal: 6.20.0
-  ts-content-mapper: 0.1.1
+  tonal: 6.20.1
+  ts-content-mapper: 0.2.0
   verovio: 6.5.0
   vscode-languageserver: 11.0.2
   "@effect/platform-node-shared": 4.2.2
