@@ -94,7 +94,7 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Write the rule in Rust
 
-A rule can be Rust instead. The `fumx-core` crate of [masseater/fumx](https://github.com/masseater/fumx) re-exports `Rule`, `Context`, `Finding` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module. Take the tag of the installed version of `@r_masseater/fumx`; the npm package does not hold the crate.
+A rule can be Rust instead. The `fumx-core` crate of [masseater/fumx](https://github.com/masseater/fumx) re-exports `Rule`, `Context`, `Finding`, `Refused` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module. Take the tag of the installed version of `@r_masseater/fumx`; the npm package does not hold the crate.
 
 ```toml
 [lib]
@@ -109,7 +109,7 @@ unsafe_code = "deny"
 ```
 
 ```rust
-use fumx_core::{Context, Finding, Read, Role, Rule, plugin};
+use fumx_core::{Context, Finding, Read, Refused, Role, Rule, plugin};
 
 pub struct BassCeiling;
 
@@ -119,7 +119,7 @@ impl Rule for BassCeiling {
     const DESCRIPTION: &'static str = "The bass stays at or below C3";
     const READS_OTHER_FILES: bool = true;
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) {
+    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
         let found: Vec<Finding> = context
             .read()
             .notes
@@ -136,6 +136,7 @@ impl Rule for BassCeiling {
         for finding in found {
             context.report(finding);
         }
+        Ok(())
     }
 }
 
@@ -148,7 +149,7 @@ import { nativePlugin } from "@r_masseater/fumx";
 export const rust = nativePlugin(import.meta.url);
 ```
 
-The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`. `READS_OTHER_FILES` has to be `true`, and `plugin!` does not compile without it, because a song can import other songs: findings kept from an earlier run would be wrong once an imported file changes.
+The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`. `READS_OTHER_FILES` has to be `true`, and `plugin!` does not compile without it, because a song can import other songs: findings kept from an earlier run would be wrong once an imported file changes. Return `Err(Refused::new(reason))` for options the rule cannot use: the run then fails and names the rule.
 
 ### Test the rule against song text
 

@@ -1,4 +1,4 @@
-use fumx_core::{Context, Finding, Read, Role, Rule, plugin};
+use fumx_core::{Context, Finding, Read, Refused, Role, Rule, plugin};
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -13,7 +13,7 @@ impl Rule for BassCeiling {
     const DESCRIPTION: &'static str = "The bass stays at or below a pitch";
     const READS_OTHER_FILES: bool = true;
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) {
+    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
         let max = context
             .options()
             .get("max")
@@ -43,6 +43,7 @@ impl Rule for BassCeiling {
         for finding in found {
             context.report(finding);
         }
+        Ok(())
     }
 }
 

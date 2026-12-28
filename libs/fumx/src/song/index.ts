@@ -1,4 +1,5 @@
 export type { Edit, Hit, Lyric, Note, Slice } from "./events.ts";
+export { nativeSongOf } from "./native-song.ts";
 export { MEASURE, MEASURES } from "./plugin.ts";
 export type { Plugin, PluginUse, PluginValue } from "./plugin.ts";
 export type { Effect, PlayParam } from "./sound.ts";

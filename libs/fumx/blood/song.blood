@@ -1,0 +1,91 @@
+namespace fumx_core
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Song {
+    pub title: str
+    pub tracks: Vec<Track>
+    pub bars: Vec<Bar>
+    pub notes: Vec<Note>
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Track {
+    pub name: str
+    pub role: Option<Role>
+    pub into: Option<str>
+    pub mono: bool
+    pub mixer: Mixer
+}
+
+@derive(Copy, Eq, Show, std.Json)
+@std.Json(rename_all: "lowercase")
+pub enum Role {
+    Melody,
+    Countermelody,
+    Bass,
+    Harmony,
+    Drums,
+    Texture,
+}
+
+@derive(Copy, std.Json)
+@std.Json(rename_all: "camelCase", deny_unknown_fields)
+pub struct Mixer {
+    pub volume_decibels: f64
+    pub pan: f64
+    pub muted: bool
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Meter {
+    pub numerator: i64
+    pub denominator: i64
+    pub groups: Vec<i64>
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+pub struct Bar {
+    pub index: i64
+    pub start: u64
+    pub length: u64
+    pub meter: Meter
+    pub section: Option<str>
+    pub mark: Option<str>
+}
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase", deny_unknown_fields)
+pub struct Note {
+    pub track: str
+    pub line: i64
+    pub source_line: u32
+    pub source_column: u32
+    pub bar: i64
+    pub offset: u64
+    pub start: u64
+    pub length: u64
+    pub midi: i64
+    pub cents: f64
+    pub spelling: str
+    pub velocity: f64
+    pub gate: f64
+}
+
+pub struct Part {
+    priv tracks: Vec<str>
+}
+
+pub fn Song.part(song: Song, role: Role) -> Part {
+    Part { tracks: [track.name.clone() for track in song.tracks if track.role == .Some(role) && !track.mixer.muted] }
+}
+
+pub fn Part.plays(part: Part, note: Note) -> bool {
+    for track in part.tracks {
+        if track == note.track { return true }
+    }
+    false
+}
