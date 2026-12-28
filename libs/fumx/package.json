@@ -75,7 +75,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@r_masseater/lumbrixa": "catalog:",
+    "@r_masseater/content-modules": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "ableton-als": "catalog:",
     "fast-xml-parser": "catalog:",
