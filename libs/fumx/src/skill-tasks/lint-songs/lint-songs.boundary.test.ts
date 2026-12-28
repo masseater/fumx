@@ -24,7 +24,7 @@ import { EXPECTED, NOTES, OUT_OF_KEY, PLUGINS } from "./lint-songs.test.fixture.
 type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fumx.test.skill-tasks.lint-songs.here */
-const HERE = new URL("../../../tests/skills/lint-songs/", import.meta.url).pathname;
+const HERE = new URL("../../../skills/lint-songs/evals/borrowed-note/", import.meta.url).pathname;
 
 /** @hime5 fumx.test.skill-tasks.lint-songs.output */
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));

@@ -25,7 +25,7 @@ import { EXPECTED, HABITS } from "./follow-song-style.test.fixture.ts";
 type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fumx-rules.test.skill-tasks.follow-song-style.here */
-const HERE = new URL("../../../tests/skills/follow-song-style/", import.meta.url).pathname;
+const HERE = new URL("../../../skills/follow-song-style/evals/dusk-set/", import.meta.url).pathname;
 
 /** @hime5 fumx-rules.test.skill-tasks.follow-song-style.output */
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));

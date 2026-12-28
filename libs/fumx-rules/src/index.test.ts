@@ -18,11 +18,11 @@ import { array, constantFrom, integer, oneof, record, uniqueArray } from "fast-c
 import type { Arbitrary } from "fast-check";
 import { Chord, Note as TonalNote } from "tonal";
 
-import { rareTransitionOf } from "#/check-style/index.ts";
 import type { FumxSettings, Report, Rule, RuleOptions, Song } from "#/song-types.ts";
 
 import { COMMON_CHORDS } from "./chords.test.fixture.ts";
-import { classical, harmony, pop, progressions, styleRules } from "./index.ts";
+import { bachTable } from "./habits.ts";
+import { bach, classical, harmony, pop, progressions, styleRules } from "./index.ts";
 
 /** @hime5 fumx-rules.index-test.path */
 const PATH = "/song.fumx";
@@ -249,26 +249,16 @@ const CHORDS = [
   { token: "VIIdim", step: 11, shape: COMMON_CHORDS["diminished"] },
 ];
 
-/** @hime5 fumx-rules.index-test.table-name */
-const TABLE_NAME = "test style";
+/** @hime5 fumx-rules.index-test.table-schema */
+const TableSchema = Schema.Struct({
+  name: Schema.String,
+  order: Schema.Int,
+  transitions: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Int)),
+});
 
-/** @hime5 fumx-rules.index-test.table-order */
-const TABLE_ORDER = 2;
+type Table = typeof TableSchema.Type;
 
-/** @hime5 fumx-rules.index-test.changes */
-const CHANGES = [
-  { context: "I", next: "IV", count: 7 },
-  { context: "I", next: "V", count: 1 },
-  { context: "I", next: "VIm", count: 8 },
-  { context: "I", next: "IIm", count: 2 },
-  { context: "IV", next: "V", count: 10 },
-  { context: "IV", next: "I", count: 3 },
-  { context: "V", next: "I", count: 9 },
-  { context: "V", next: "VIm", count: 1 },
-  { context: "V I", next: "V", count: 6 },
-  { context: "IV V", next: "IIIm", count: 4 },
-  { context: "VIm", next: "IV", count: 5 },
-];
+type Counts = Table["transitions"][string];
 
 /** @hime5 fumx-rules.index-test.table-limits */
 const TABLE_LIMITS = { share: 0.2, seen: 5 };
@@ -1065,6 +1055,14 @@ const factsIn = (trace: readonly Observation[]): Facts =>
     Option.getOrElse((): Facts => ({ keys: [], chords: [] })),
   );
 
+const tableIn = (trace: readonly Observation[]): Table =>
+  pipe(
+    trace,
+    Arr.map(({ value }) => value),
+    Arr.findFirst(Schema.is(TableSchema)),
+    Option.getOrElse((): Table => ({ name: "", order: ONE, transitions: {} })),
+  );
+
 const noteFindingsOf = (plan: Plan, facts: Facts): Findings => {
   const [, notes] = scoreOf(plan.bars);
   const covering = coveringIn(plan.limits.within);
@@ -1157,43 +1155,42 @@ const changesOf = (steps: readonly Step[], length: number): readonly Change[] =>
     Arr.drop(length),
   );
 
-const timesOf = (context: string, isNext: (next: string) => boolean): number =>
+const totalOf = (counts: Counts): number => Num.sumAll(Rec.values(counts));
+
+const shareOf = (counts: Counts, token: string): number =>
+  Option.getOrElse(Rec.get(counts, token), () => NONE) / totalOf(counts);
+
+const percentOf = (counts: Counts, token: string): string =>
+  `${String(Math.round(shareOf(counts, token) * PERCENT))}%`;
+
+const usualIn = (counts: Counts): string =>
   pipe(
-    CHANGES,
-    Arr.filter((change) => change.context === context && isNext(change.next)),
-    Arr.map(({ count }) => count),
-    Num.sumAll,
-  );
-
-const totalOf = (context: string): number => timesOf(context, () => true);
-
-const shareOf = (context: string, token: string): number =>
-  timesOf(context, (next) => next === token) / totalOf(context);
-
-const percentOf = (context: string, token: string): string =>
-  `${String(Math.round(shareOf(context, token) * PERCENT))}%`;
-
-const usualAfter = (context: string): string =>
-  pipe(
-    CHANGES,
-    Arr.filter((change) => change.context === context),
-    Arr.sortWith(({ count }) => count, Order.flip(Order.Number)),
+    Rec.toEntries(counts),
+    Arr.sortWith(([, count]) => count, Order.flip(Order.Number)),
     Arr.take(SUGGESTIONS),
-    Arr.map(({ next }) => `${next} (${percentOf(context, next)})`),
+    Arr.map(([next]) => `${next} (${percentOf(counts, next)})`),
     Arr.join(", "),
   );
 
-const rareIn = (steps: readonly Step[]): readonly Finding[] =>
+const rareIn = (steps: readonly Step[], table: Table): readonly Finding[] =>
   pipe(
-    [TABLE_ORDER, ONE],
+    Arr.range(ONE, table.order),
+    Arr.reverse,
     Arr.flatMap((length) => changesOf(steps, length)),
-    Arr.filter(({ context }) => totalOf(context) >= TABLE_LIMITS.seen),
+    Arr.flatMap((change) =>
+      pipe(
+        Rec.get(table.transitions, change.context),
+        Option.map((counts) => ({ ...change, counts })),
+        Option.toArray,
+      ),
+    ),
+    Arr.filter(({ counts }) => totalOf(counts) >= TABLE_LIMITS.seen),
     Arr.dedupeWith((one, other) => one.index === other.index),
-    Arr.filter(({ context, token }) => shareOf(context, token) < TABLE_LIMITS.share),
-    Arr.map(({ context, token, index, at }) => ({
+    Arr.filter(({ counts, token }) => shareOf(counts, token) < TABLE_LIMITS.share),
+    Arr.map(({ context, token, index, at, counts }) => ({
       key: String(index),
       at,
-      message: `${context} → ${token} is rare in ${TABLE_NAME} (${percentOf(context, token)}) [${TABLE_NAME} usually goes to ${usualAfter(context)}]`,
+      message: `${context} → ${token} is rare in ${table.name} (${percentOf(counts, token)}) [${table.name} usually goes to ${usualIn(counts)}]`,
     })),
   );
 
@@ -1219,13 +1216,13 @@ const habitsIn = (steps: readonly Step[], kind: keyof typeof HABIT_TEXTS): reado
     }),
   );
 
-const chordFindingsOf = (bars: readonly Bar[], facts: Facts): Findings => {
+const chordFindingsOf = (bars: readonly Bar[], facts: Facts, table: Table): Findings => {
   const [, notes] = scoreOf(bars);
   const steps = stepsIn(facts, notes);
   return pipe(
     {
       "progressions/named": namedIn(steps),
-      "style/rare-transition": rareIn(steps),
+      "bach/rare-transition": rareIn(steps, table),
       "mine/keep": habitsIn(steps, "keep"),
       "mine/fix": habitsIn(steps, "fix"),
       "mine/suggest": habitsIn(steps, "suggest"),
@@ -1633,24 +1630,6 @@ const barsOf = ({ tonic, phrases, perBar }: Phrases): readonly Bar[] => {
   );
 };
 
-/** @hime5 fumx-rules.index-test.table */
-const TABLE = {
-  name: TABLE_NAME,
-  source: "made for this test",
-  order: TABLE_ORDER,
-  transitions: pipe(
-    CHANGES,
-    Arr.groupBy(({ context }) => context),
-    Rec.map((changes) =>
-      pipe(
-        changes,
-        Arr.map(({ next, count }) => [next, count] as const),
-        Rec.fromEntries,
-      ),
-    ),
-  ),
-};
-
 /** @hime5 fumx-rules.index-test.mine */
 const MINE = {
   name: STYLE_NAME,
@@ -1701,7 +1680,7 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
     measured: [
       "progressions/named",
-      "style/rare-transition",
+      "bach/rare-transition",
       "mine/keep",
       "mine/fix",
       "mine/suggest",
@@ -1722,7 +1701,8 @@ oracleProperty({
     ],
   },
   resolve: barsOf,
-  model: (bars: readonly Bar[], trace): Findings => chordFindingsOf(bars, factsIn(trace)),
+  model: (bars: readonly Bar[], trace): Findings =>
+    chordFindingsOf(bars, factsIn(trace), tableIn(trace)),
   reached: (_bars, _trace, expected: Findings) => firingIn(expected),
   driver: (bars: readonly Bar[], observe) =>
     Effect.runPromise(
@@ -1731,11 +1711,12 @@ oracleProperty({
         const rules = {
           ...rulesIn(progressions()),
           ...rulesIn(styleRules({ plugin: "mine", rules: MINE })),
-          "style/rare-transition": rareTransitionOf(TABLE),
+          ...rulesIn(bach()),
         };
         observe("facts", factsOf(song, bars));
+        observe("table", bachTable());
         const found = findingsIn(song, rules)(
-          { "style/rare-transition": TABLE_LIMITS },
+          { "bach/rare-transition": TABLE_LIMITS },
           ({ message, detail }) => `${message} [${detail ?? ""}]`,
         );
         observe("findings", found);
