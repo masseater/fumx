@@ -24,7 +24,8 @@ import { EXPECTED, NOTE_LINE, RAISED } from "./write-lint-rules.test.fixture.ts"
 type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.here */
-const HERE = new URL("../../../tests/skills/write-lint-rules/", import.meta.url).pathname;
+const HERE = new URL("../../../skills/write-lint-rules/evals/bass-ceiling/", import.meta.url)
+  .pathname;
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.output */
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));

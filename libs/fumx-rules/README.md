@@ -72,4 +72,6 @@ export const chordHabits = Effect.fn(function* chordHabits(texts: readonly strin
 
 ## Skills
 
+The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/fumx-rules": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links them into the skill directories of your agents.
+
 - [follow-song-style](skills/follow-song-style/SKILL.md)

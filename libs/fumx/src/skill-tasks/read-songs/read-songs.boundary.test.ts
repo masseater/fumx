@@ -21,7 +21,7 @@ import type { Note } from "#/song/index.ts";
 import { BROKEN_PROBLEM, BROKEN_SONG, RANGE } from "./read-songs.test.fixture.ts";
 
 /** @hime5 fumx.test.skill-tasks.read-songs.here */
-const HERE = new URL("../../../tests/skills/read-songs/", import.meta.url).pathname;
+const HERE = new URL("../../../skills/read-songs/evals/melody-range/", import.meta.url).pathname;
 
 /** @hime5 fumx.test.skill-tasks.read-songs.output */
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));

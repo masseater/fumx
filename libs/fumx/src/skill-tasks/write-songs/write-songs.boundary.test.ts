@@ -18,7 +18,7 @@ import {
 } from "./write-songs.test.fixture.ts";
 
 /** @hime5 fumx.test.skill-tasks.write-songs.here */
-const HERE = new URL("../../../tests/skills/write-songs/", import.meta.url).pathname;
+const HERE = new URL("../../../skills/write-songs/evals/two-bar-sketch/", import.meta.url).pathname;
 
 /** @hime5 fumx.test.skill-tasks.write-songs.output */
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));
