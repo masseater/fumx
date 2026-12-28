@@ -93,7 +93,7 @@ track drums kit studio
 track lead  instrument piano role melody
 ```
 
-The `import` line comes first, and its path is relative to the importing file. A file that only declares things needs no `song` line; a file with bars does.
+The `import` line comes first, and its path is relative to the importing file. A file that only declares things needs no `song` line; a file with bars does. An import also brings the tracks, instruments, kits and buses that the listed names need, so two imports must not bring different ones under the same name, even when no `import` line lists that name.
 
 ### Generate bars with code
 

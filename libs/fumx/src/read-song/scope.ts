@@ -34,9 +34,11 @@ export const importedUriOf: From<Import, URI> = (node) =>
     ),
   );
 
-export const importedTargetsOf: From<Song, readonly Exportable[]> = (song) =>
+export const importedTargetsOf: From<Pick<Song, "imports">, readonly Exportable[]> = ({
+  imports,
+}) =>
   pipe(
-    song.imports,
+    imports,
     Arr.flatMap((node) => node.symbols),
     Arr.flatMap((symbol) => Option.toArray(Option.fromNullishOr(symbol.target.ref))),
   );

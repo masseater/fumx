@@ -1,11 +1,18 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Predicate } from "effect";
-import { AstUtils, isReference } from "langium";
+import { AstUtils, UriUtils, isReference } from "langium";
 import type { AstNode, URI } from "langium";
 
 import type { Effect } from "#/song/index.ts";
 import { isDeclaration, isExportable, isFn, isLet, isSong } from "#generated/langium/ast.ts";
-import type { Declaration, Exportable, Fn, Let, Song as SongNode } from "#generated/langium/ast.ts";
+import type {
+  Declaration,
+  Exportable,
+  Fn,
+  Import,
+  Let,
+  Song as SongNode,
+} from "#generated/langium/ast.ts";
 
 import { declarationsOf, isNamed, namespaceOf } from "./declarations.ts";
 import type { Declarations, Named } from "./declarations.ts";
@@ -57,13 +64,18 @@ const namesakesOf: From<Exportable, readonly Exportable[]> = (target) => {
   );
 };
 
+const neededBy =
+  (home: string): From<readonly Exportable[], readonly Declaration[]> =>
+  (targets) =>
+    pipe(
+      targets,
+      Arr.flatMap((target) => namesakesOf(target)),
+      closureOf(home),
+      Arr.filter((target) => isDeclaration(target)),
+    );
+
 const importedDeclarationsOf: From<SongNode, readonly Declaration[]> = (song) =>
-  pipe(
-    importedTargetsOf(song),
-    Arr.flatMap((target) => namesakesOf(target)),
-    closureOf(uriOf(song).toString()),
-    Arr.filter((target) => isDeclaration(target)),
-  );
+  neededBy(uriOf(song).toString())(importedTargetsOf(song));
 
 const effectWith: From<From<string, string>, From<Effect, Effect>> = (fix) => (effect) => {
   if (effect.kind === "plugin") {
@@ -209,56 +221,99 @@ const nameKeyOf: From<Titled, string> = (node) => {
   return `${namespaceOf(node)}:${node.name}`;
 };
 
-const importedNamesOf: From<SongNode, readonly Titled[]> = (song) =>
-  pipe(
-    importedTargetsOf(song),
-    Arr.appendAll(importedDeclarationsOf(song)),
-    (nodes) => Arr.fromIterable(new Set(nodes)),
-    Arr.filter((node) => isTitled(node)),
-  );
+/** @hime5 fumx.imports.route */
+interface Route {
+  readonly source: Import;
+  readonly names: readonly Titled[];
+}
 
-const localClashesOf: From<SongNode, readonly Problem[]> = (song) => {
-  const imported = new Set(
-    pipe(
-      importedNamesOf(song),
-      Arr.map((node) => nameKeyOf(node)),
-    ),
-  );
+const routesOf: From<SongNode, readonly Route[]> = (song) => {
+  const neededOf = neededBy(uriOf(song).toString());
   return pipe(
-    [...song.declarations, ...song.body],
-    Arr.filter((node) => isTitled(node)),
-    Arr.filter((node) => imported.has(nameKeyOf(node))),
-    Arr.map((node) => problemAt(node)("name")(`${node.name} は import した名前と重なっています`)),
-  );
-};
-
-const importedClashesOf: From<SongNode, readonly Problem[]> = (song) => {
-  const names = importedNamesOf(song);
-  return pipe(
-    names,
-    Arr.filter((node, index) =>
-      pipe(
-        Arr.take(names, index),
-        Arr.some((other) => nameKeyOf(other) === nameKeyOf(node)),
-      ),
-    ),
-    Arr.flatMap((node) =>
-      pipe(
-        song.imports,
-        Arr.findFirst((source) => importedUriOf(source).toString() === uriOf(node).toString()),
-        Option.map((source) =>
-          problemAt(source)("path")(`${node.name} は別の import の名前と重なっています`),
+    Arr.groupBy(song.imports, (source) => importedUriOf(source).toString()),
+    Rec.values,
+    Arr.map((imports) => {
+      const targets = importedTargetsOf({ imports });
+      const needed = neededOf(targets);
+      return {
+        source: Arr.headNonEmpty(imports),
+        names: pipe(
+          Arr.fromIterable(new Set([...targets, ...needed])),
+          Arr.filter((node) => isTitled(node)),
         ),
-        Option.toArray,
-      ),
-    ),
+      };
+    }),
   );
 };
 
-export const clashProblemsOf: From<SongNode, readonly Problem[]> = (song) => [
-  ...localClashesOf(song),
-  ...importedClashesOf(song),
-];
+const localClashesOf: From<SongNode, From<readonly Route[], readonly Problem[]>> =
+  (song) => (routes) => {
+    const imported = new Set(
+      pipe(
+        routes,
+        Arr.flatMap((route) => route.names),
+        Arr.map((node) => nameKeyOf(node)),
+      ),
+    );
+    return pipe(
+      [...song.declarations, ...song.body],
+      Arr.filter((node) => isTitled(node)),
+      Arr.filter((node) => imported.has(nameKeyOf(node))),
+      Arr.map((node) => problemAt(node)("name")(`${node.name} は import した名前と重なっています`)),
+    );
+  };
+
+const fileFrom: From<URI, From<Titled, string>> = (home) => (node) =>
+  UriUtils.relative(UriUtils.dirname(home), uriOf(node));
+
+const clashesWith: From<
+  From<Titled, string>,
+  From<readonly Titled[], From<Route, readonly Problem[]>>
+> =
+  (fileOf) =>
+  (earlier) =>
+  ({ source, names }) => {
+    const others = pipe(
+      earlier,
+      Arr.filter((node) => !names.includes(node)),
+    );
+    return pipe(
+      names,
+      Arr.filter((node) => !earlier.includes(node)),
+      Arr.flatMap((node) =>
+        pipe(
+          others,
+          Arr.findFirst((other) => nameKeyOf(other) === nameKeyOf(node)),
+          Option.map((other) => {
+            const { name } = node;
+            const said = `${fileOf(node)} の ${name} は ${fileOf(other)} の ${name} と重なっています`;
+            return problemAt(source)("path")(said);
+          }),
+          Option.toArray,
+        ),
+      ),
+    );
+  };
+
+const importedClashesOf: From<SongNode, From<readonly Route[], readonly Problem[]>> =
+  (song) => (routes) => {
+    const between = clashesWith(fileFrom(uriOf(song)));
+    return pipe(
+      routes,
+      Arr.flatMap((route, index) => {
+        const earlier = pipe(
+          Arr.take(routes, index),
+          Arr.flatMap((before) => before.names),
+        );
+        return between(earlier)(route);
+      }),
+    );
+  };
+
+export const clashProblemsOf: From<SongNode, readonly Problem[]> = (song) => {
+  const routes = routesOf(song);
+  return [...localClashesOf(song)(routes), ...importedClashesOf(song)(routes)];
+};
 
 export const missingProblemsOf =
   (exists: From<URI, boolean>): From<SongNode, readonly Problem[]> =>

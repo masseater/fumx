@@ -66,6 +66,28 @@ instrument keys sample "keys.flac" root C4
 track keys instrument keys
 `;
 
+const lowFrom = (sample: string): string => `instrument tone sample "${sample}" root C2
+track low instrument tone
+`;
+
+/** @hime5 fumx.read-song.refused-test.riff */
+const RIFF = `import { low } from "./deep.fumx"
+fn riff() { bar meter 4/4 tempo 120bpm { low: C2 1/1 } }
+`;
+
+/** @hime5 fumx.read-song.refused-test.walk */
+const WALK = `import { low } from "./far.fumx"
+fn walk() { bar meter 4/4 tempo 120bpm { low: D2 1/1 } }
+`;
+
+/** @hime5 fumx.read-song.refused-test.lows */
+const LOWS = {
+  "riff.fumx": RIFF,
+  "walk.fumx": WALK,
+  "deep.fumx": lowFrom("deep.flac"),
+  "far.fumx": lowFrom("far.flac"),
+};
+
 const among = (files: Readonly<Record<string, string>>, ...says: readonly string[]): Fault => ({
   entry: `${FOLDER}${MAIN}`,
   files,
@@ -369,6 +391,62 @@ const NAMES: Readonly<Record<string, Fault>> = {
     { [MAIN]: importing("studio, keys", 'kit studio { kick "k.flac" }\n'), "kit.fumx": KIT },
     "main.fumx:4:5 studio は import した名前と重なっています",
   ),
+  "one name from two imported files": among(
+    {
+      ...LOWS,
+      [MAIN]: `import { low } from "./deep.fumx"
+import { low } from "./far.fumx"
+song "t"
+bar meter 4/4 tempo 120bpm { low: C2 1/1 }
+`,
+    },
+    "main.fumx:2:21 far.fumx の low は deep.fumx の low と重なっています",
+    "main.fumx:2:21 far.fumx の tone は deep.fumx の tone と重なっています",
+  ),
+  "an imported name that an imported function finds in another file": among(
+    {
+      ...LOWS,
+      [MAIN]: `import { riff } from "./riff.fumx"
+import { low } from "./far.fumx"
+song "t"
+riff()
+bar { low: C2 1/1 }
+`,
+    },
+    "main.fumx:2:21 far.fumx の low は deep.fumx の low と重なっています",
+    "main.fumx:2:21 far.fumx の tone は deep.fumx の tone と重なっています",
+  ),
+  "a name that two imported functions find in two files": among(
+    {
+      ...LOWS,
+      [MAIN]: `import { riff } from "./riff.fumx"
+import { walk } from "./walk.fumx"
+song "t"
+riff()
+walk()
+`,
+    },
+    "main.fumx:2:22 far.fumx の low は deep.fumx の low と重なっています",
+    "main.fumx:2:22 far.fumx の tone は deep.fumx の tone と重なっています",
+  ),
+  "a clash inside an imported file, once": among(
+    {
+      ...LOWS,
+      [MAIN]: `import { both } from "./both.fumx"
+song "t"
+both()
+`,
+      "both.fumx": `import { riff } from "./riff.fumx"
+import { walk } from "./walk.fumx"
+fn both() {
+  riff()
+  walk()
+}
+`,
+    },
+    "both.fumx:2:22 far.fumx の low は deep.fumx の low と重なっています",
+    "both.fumx:2:22 far.fumx の tone は deep.fumx の tone と重なっています",
+  ),
   "an import of a file that is not there": among(
     { [MAIN]: `import { studio } from "./kit.fumx"\n${HEAD}` },
     "main.fumx:1:10 Could not resolve reference to Exportable named 'studio'.",
@@ -478,6 +556,15 @@ const SYNTAX: Readonly<Record<string, Fault>> = {
 };
 
 const ACCEPTED: Readonly<Record<string, Fault>> = {
+  "nothing in one track that two imports reach": among({
+    ...LOWS,
+    [MAIN]: `import { riff } from "./riff.fumx"
+import { low } from "./deep.fumx"
+song "t"
+riff()
+bar { low: C2 1/1 }
+`,
+  }),
   "nothing in two loops over the same name": inSong(
     "for step in [1] { let one = step }\nfor step in [2] { let two = step }",
   ),
