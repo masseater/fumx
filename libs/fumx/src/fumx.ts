@@ -13,6 +13,7 @@ const FUMX: ReturnType<typeof defineTool<"fumx", FumxSettings, unknown>> = defin
   module: import.meta.url,
   settings: linter.settings,
   check: linter.check,
+  rules: linter.rules,
   cli: withOwnCommands,
 });
 

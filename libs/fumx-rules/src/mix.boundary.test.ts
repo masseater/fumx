@@ -1,6 +1,7 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx";
+import { fumx } from "@r_masseater/fumx";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { FumxSettings } from "#/song-types.ts";
@@ -8,8 +9,10 @@ import type { FumxSettings } from "#/song-types.ts";
 import { styleRules } from "./index.ts";
 import type { StyleRules } from "./style-rules.ts";
 
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
+
 /** @hime5 fumx-rules.test.mix.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 /** @hime5 fumx-rules.test.mix.song */
 const SONG = `song "mix"
@@ -46,17 +49,20 @@ const RULES: StyleRules = {
 /** @hime5 fumx-rules.test.mix.mix-config */
 const MIX: FumxSettings = styleRules({ plugin: "mine", rules: RULES });
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 layer(services)("mix rules check placement and the moves around a section change", (it) => {
   it.effect("mix rules check placement and the moves around a section change", () =>
     Effect.gen(function* mixed() {
       const found = yield* pipe(
-        lintText({ path: PATH, text: SONG, settings: MIX }),
-        Effect.map(Arr.map(format)),
+        lintFiles(fumx(), { files: { [PATH]: SONG }, settings: MIX }),
+        Effect.map(Arr.map(printed)),
       );
 
       expect(found).toStrictEqual([
-        "/song.fumx:10:9 mine/keep test style keeps pad pan 0% here [centered pads]",
-        "/song.fumx:14:9 mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
+        "song.fumx:14:9 mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
+        "song.fumx:10:9 mine/keep test style keeps pad pan 0% here [centered pads]",
       ]);
     }),
   );

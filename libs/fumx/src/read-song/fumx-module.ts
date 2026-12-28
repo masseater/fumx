@@ -18,8 +18,8 @@ import { FumxGeneratedModule, FumxGeneratedSharedModule } from "#generated/langi
 import { registerChecksWith } from "./checks.ts";
 import type { Compile } from "./checks.ts";
 import { compileSong } from "./compile.ts";
+import { SongReferences } from "./linker.ts";
 import type { Compiled } from "./problem.ts";
-import { scopeComputationOf, scopeProviderOf } from "./scope.ts";
 import { SyntaxMessagesModule } from "./syntax-messages.ts";
 import { SongValidator } from "./validator.ts";
 
@@ -33,7 +33,7 @@ export interface FumxServices {
 /** @hime5 fumx.fumx-module.language-module */
 export const FumxModule: Module<LangiumCoreServices, PartialLangiumCoreServices> = {
   ...SyntaxMessagesModule,
-  references: { ScopeComputation: scopeComputationOf, ScopeProvider: scopeProviderOf },
+  references: SongReferences,
   validation: { DocumentValidator: (services) => new SongValidator(services) },
 };
 

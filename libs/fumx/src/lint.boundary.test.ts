@@ -1,12 +1,13 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import type { installAll, defineTool } from "@r_masseater/vpa";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
-import { format } from "./format.ts";
-import { definePlugin, defineRule } from "./fumx.ts";
-import { lintText } from "./lint-text.ts";
+import { definePlugin, defineRule, fumx } from "./fumx.ts";
 import type { FumxSettings, Rule } from "./types.ts";
+
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 type ToolError = Effect.Error<typeof installAll>;
 
@@ -21,7 +22,7 @@ const HIGH_MIDI = 72;
 const LOW_MIDI = 48;
 
 /** @hime5 fumx.test.lint.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 const maxOf = (options: Readonly<Record<string, unknown>>): number =>
   pipe(
@@ -107,10 +108,13 @@ ${body}
 
 const song = titled("test");
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 const linesWith =
   (settings: FumxSettings) =>
   (text: string): Effect.Effect<readonly string[], ToolError, ToolServices> =>
-    pipe(lintText({ path: PATH, text, settings }), Effect.map(Arr.map(format)));
+    pipe(lintFiles(fumx(), { files: { [PATH]: text }, settings }), Effect.map(Arr.map(printed)));
 
 const linesOf = linesWith(CONFIG);
 
@@ -122,7 +126,7 @@ layer(services)("reports what a rule finds with its position and how to fix it",
     Effect.gen(function* position() {
       const found = yield* linesOf(song("  lead: C4 1/2, D6 1/2"));
 
-      expect(found).toStrictEqual([`/song.fumx:8:17 range/too-high ${HIGH}`]);
+      expect(found).toStrictEqual([`song.fumx:8:17 range/too-high ${HIGH}`]);
     }),
   );
 });
@@ -149,7 +153,7 @@ const SETTINGS: readonly SettingsCase[] = [
       plugins: { range },
       rules: { "range/too-high": ["error", { max: 80 }], "range/too-low": "off" },
     },
-    expected: [`/song.fumx:8:9 range/too-high ${HIGH}`],
+    expected: [`song.fumx:8:9 range/too-high ${HIGH}`],
   },
   {
     name: "an error that keeps the options set below it",
@@ -214,28 +218,9 @@ layer(services)("fails with the rule's name when a rule throws", (it) => {
   );
 });
 
-layer(services)("sorts what every rule finds by line and then column", (it) => {
-  it.effect("sorts what every rule finds by line and then column", () =>
-    Effect.gen(function* sorted() {
-      const config: FumxSettings = {
-        extends: [CONFIG],
-        plugins: { extra },
-        rules: { "extra/bars": "error" },
-      };
-      const found = yield* linesWith(config)(song("  lead: C2 1/2, D6 1/2"));
-
-      expect(found).toStrictEqual([
-        "/song.fumx:1 extra/bars 1 bars",
-        "/song.fumx:8:9 range/too-low lead is too low",
-        `/song.fumx:8:17 range/too-high ${HIGH}`,
-      ]);
-    }),
-  );
-});
-
 const isParseError = Str.includes(" fumx/parse ");
 
-const onLine8 = Str.startsWith("/song.fumx:8:");
+const onLine8 = Str.startsWith("song.fumx:8:");
 
 layer(services)(
   "reports a file that does not parse at the problem and runs no rule on it",

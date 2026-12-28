@@ -1,13 +1,16 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx";
+import { fumx } from "@r_masseater/fumx";
 import type { installAll, defineTool } from "@r_masseater/vpa";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { FumxSettings } from "#/song-types.ts";
 import type { StyleRules } from "#/style-rules.ts";
 
 import { bach, progressions, styleRules } from "./index.ts";
+
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 type ToolError = Effect.Error<typeof installAll>;
 
@@ -16,7 +19,7 @@ type ToolServices = Effect.Services<
 >;
 
 /** @hime5 fumx-rules.test.presets-style.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 const song = (chords: readonly string[]): string => `song "test"
 
@@ -34,12 +37,15 @@ ${pipe(
 }
 `;
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 const messagesOf = (
   text: string,
   config: FumxSettings,
 ): Effect.Effect<readonly string[], ToolError, ToolServices> =>
   pipe(
-    lintText({ path: PATH, text, settings: config }),
+    lintFiles(fumx(), { files: { [PATH]: text }, settings: config }),
     Effect.map(Arr.map((diagnostic) => diagnostic.message)),
   );
 
@@ -95,7 +101,9 @@ layer(services)("bach flags a change that the chorales never make", (it) => {
         bach(),
       );
 
-      expect(found).toStrictEqual(["V I V7 → IIm is rare in Bach chorales (0%)"]);
+      expect(found).toStrictEqual([
+        "V I V7 → IIm is rare in Bach chorales (0%) [Bach chorales usually goes to I (63%), IIIaug (19%), VIm (19%)]",
+      ]);
     }),
   );
 });
@@ -127,13 +135,13 @@ layer(services)("style rules flag a kept habit the song skips and name the aim",
     Effect.gen(function* kept() {
       const text = song(["C3 E3 G3", "F3 A3 C4", "C3 E3 G3", "G3 B3 D4", "C3 E3 G3"]);
       const found = yield* pipe(
-        lintText({ path: PATH, text, settings: HABITS }),
-        Effect.map(Arr.map(format)),
+        lintFiles(fumx(), { files: { [PATH]: text }, settings: HABITS }),
+        Effect.map(Arr.map(printed)),
       );
 
       expect(found).toStrictEqual([
-        "/song.fumx:18:9 mine/keep test style keeps I → IV here [softer turns: warm]",
-        "/song.fumx:21:9 mine/suggest V → VIm would fit test style here [deceptive turns]",
+        "song.fumx:18:9 mine/keep test style keeps I → IV here [softer turns: warm]",
+        "song.fumx:21:9 mine/suggest V → VIm would fit test style here [deceptive turns]",
       ]);
     }),
   );
@@ -144,12 +152,12 @@ layer(services)("style rules flag a habit being fixed and leave the kept ones al
     Effect.gen(function* fixed() {
       const text = song(["C3 E3 G3", "F3 A3 C4", "G3 B3 D4", "A3 C4 E4"]);
       const found = yield* pipe(
-        lintText({ path: PATH, text, settings: HABITS }),
-        Effect.map(Arr.map(format)),
+        lintFiles(fumx(), { files: { [PATH]: text }, settings: HABITS }),
+        Effect.map(Arr.map(printed)),
       );
 
       expect(found).toStrictEqual([
-        "/song.fumx:15:9 mine/fix IV → V is a habit test style is fixing [fewer cadences]",
+        "song.fumx:15:9 mine/fix IV → V is a habit test style is fixing [fewer cadences]",
       ]);
     }),
   );

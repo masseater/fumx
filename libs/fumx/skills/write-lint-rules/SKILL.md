@@ -156,8 +156,9 @@ The plugin goes into `plugins` and its rules into `rules` like a TypeScript one:
 ```ts
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx";
-import { Array as Arr, Effect } from "effect";
+import { fumx } from "@r_masseater/fumx";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Effect } from "effect";
 
 import { local } from "./bass-ceiling.ts";
 
@@ -171,20 +172,25 @@ bar meter 4/4 tempo 120bpm {
 
 it.effect("reports a bass note above C3", () =>
   Effect.gen(function* reportsHighBass() {
-    const found = yield* lintText({
-      path: "/song.fumx",
-      text: song,
+    const found = yield* lintFiles(fumx(), {
+      files: { "song.fumx": song },
       settings: { plugins: { local }, rules: { "local/bass-ceiling": "error" } },
     });
 
-    expect(Arr.map(found, format)).toStrictEqual([
-      "/song.fumx:5:16 local/bass-ceiling D3 in low is above the bass ceiling [Move it down an octave]",
+    expect(found).toMatchObject([
+      {
+        file: "song.fumx",
+        line: 5,
+        column: 16,
+        rule: "local/bass-ceiling",
+        message: "D3 in low is above the bass ceiling [Move it down an octave]",
+      },
     ]);
   }).pipe(Effect.provide(services)),
 );
 ```
 
-`lintText` returns the findings sorted by line and column; a song that does not read gives `fumx/parse` errors instead of running the rules. `overrides` match the path without its first `/`; `ignores` do not apply, because the text is given.
+`lintFiles`, which every linter of the frame shares, writes the given files into a temporary Git repository, lints them with the settings and returns the findings, so a song may import another one of `files`. A song that does not read gives `fumx/parse` errors instead of running the rules.
 
 ## Common Mistakes
 
@@ -216,4 +222,4 @@ A key in `rules` whose plugin is not in `plugins`, or whose rule is not in that 
 
 ## Completion
 
-The rule is done when a `lintText` test shows the expected `path:line:column id message` for a song that breaks the rule and nothing for one that keeps it, and `vp exec fumx` loads the key without a failure and prints the rule's findings at the notes' own lines.
+The rule is done when a `lintFiles` test shows the expected place, id and message for a song that breaks the rule and nothing for one that keeps it, and `vp exec fumx` loads the key without a failure and prints the rule's findings at the notes' own lines.

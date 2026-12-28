@@ -39,13 +39,3 @@ type Frame = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
 export type Plugin = ReturnType<Frame["definePlugin"]>;
 
 export type FumxSettings = Frame["settings"]["Type"];
-
-/** @hime5 fumx.types.diagnostic */
-export interface Diagnostic {
-  readonly path: string;
-  readonly line: number;
-  readonly column?: number;
-  readonly rule: string;
-  readonly message: string;
-  readonly detail?: string;
-}

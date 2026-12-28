@@ -1,6 +1,7 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { lintText } from "@r_masseater/fumx";
+import { fumx } from "@r_masseater/fumx";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Effect, pipe } from "effect";
 
 import { recommended } from "./index.ts";
@@ -58,16 +59,15 @@ const REFUSED: readonly Refusal[] = [
   },
 ];
 
-type Failure = Effect.Success<ReturnType<typeof lintText>>;
+type Failure = Effect.Success<ReturnType<typeof lintFiles>>;
 
 const failureOf = (
   rule: string,
   options: RuleOptions,
-): Effect.Effect<string, Failure, Effect.Services<ReturnType<typeof lintText>>> =>
+): Effect.Effect<string, Failure, Effect.Services<ReturnType<typeof lintFiles>>> =>
   pipe(
-    lintText({
-      path: "/song.fumx",
-      text: SONG,
+    lintFiles(fumx(), {
+      files: { "song.fumx": SONG },
       settings: {
         extends: [recommended()],
         rules: { [rule]: ["error", options] },

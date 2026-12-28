@@ -1,4 +1,4 @@
-import type { definePlugin, defineRule, lintText } from "@r_masseater/fumx";
+import type { definePlugin, defineRule, fumx } from "@r_masseater/fumx";
 import type {
   analyze,
   chordsOf,
@@ -35,6 +35,6 @@ export type Report = Parameters<RuleContext["report"]>[0];
 
 export type Plugin = ReturnType<typeof definePlugin>;
 
-export type FumxSettings = Parameters<typeof lintText>[0]["settings"];
+export type FumxSettings = ReturnType<typeof fumx>["settings"]["Type"];
 
 export type RuleEntry = NonNullable<FumxSettings["rules"]>[string];

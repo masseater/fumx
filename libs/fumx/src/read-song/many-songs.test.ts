@@ -44,7 +44,7 @@ const KINDS = {
   }),
   "without a name": (octave): Written => ({
     text: `${HEADER}bar meter 4/4 tempo 120bpm {\n  lead: (low-${octave}) 1/1\n}\n`,
-    says: `5:10 Could not resolve reference to Binding named 'low-${octave}'.`,
+    says: `5:10 Could not resolve reference to Binding named 'low-${octave}'. No Bindings here.`,
   }),
   unfinished: (octave): Written => ({
     text: `${HEADER}bar meter 4/4 tempo 120bpm {\n  lead: C${octave}`,

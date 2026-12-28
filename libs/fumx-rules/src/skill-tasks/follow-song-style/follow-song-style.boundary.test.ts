@@ -1,7 +1,8 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { format, fumx, lintText } from "@r_masseater/fumx";
+import { fumx } from "@r_masseater/fumx";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Config,
@@ -21,6 +22,8 @@ import type { FumxSettings } from "#/song-types.ts";
 
 import { EXPECTED, HABITS } from "./follow-song-style.test.fixture.ts";
 
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
+
 /** @hime5 fumx-rules.test.skill-tasks.follow-song-style.here */
 const HERE = new URL("../../../tests/skills/follow-song-style/", import.meta.url).pathname;
 
@@ -28,7 +31,7 @@ const HERE = new URL("../../../tests/skills/follow-song-style/", import.meta.url
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));
 
 /** @hime5 fumx-rules.test.skill-tasks.follow-song-style.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 /** @hime5 fumx-rules.test.skill-tasks.follow-song-style.position-words */
 const POSITION_WORDS = 1;
@@ -40,13 +43,16 @@ const keyOf = (config: unknown): unknown =>
     Option.getOrElse((): unknown => ({})),
   );
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 const withoutPosition = (line: string): string =>
   pipe(Str.split(line, " "), Arr.drop(POSITION_WORDS), Arr.join(" "));
 
 const grade = Effect.fn(function* grade(config: unknown, text: string) {
   const settings: FumxSettings = yield* Schema.decodeUnknownEffect(fumx().settings)(keyOf(config));
-  const found = yield* lintText({ path: PATH, text, settings });
-  return pipe(found, Arr.map(format), Arr.map(withoutPosition));
+  const found = yield* lintFiles(fumx(), { files: { [PATH]: text }, settings });
+  return pipe(found, Arr.map(printed), Arr.map(withoutPosition));
 });
 
 const songIn = Effect.fn(function* songIn(directory: string) {
