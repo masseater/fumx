@@ -53,6 +53,7 @@ name = "fumx-core"
 version = "0.18.4"
 dependencies = [
  "serde",
+ "serde_json",
  "vpa-lintframe",
 ]
 
@@ -62,7 +63,7 @@ version = "0.0.0"
 dependencies = [
  "fumx-core",
  "mimalloc",
- "serde_json",
+ "serde",
 ]
 
 [[package]]
@@ -393,8 +394,8 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "vpa-lintframe"
-version = "0.10.0"
-source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.10.0#6625b6c977c233c82bd5cab3448bed05aeb3d298"
+version = "0.11.0"
+source = "git+https://github.com/masseater/vpa?tag=vpa-lintframe-v0.11.0#10fed4f96510aa16df34d453832a306ea727eb31"
 dependencies = [
  "napi",
  "napi-derive",

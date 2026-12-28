@@ -12,29 +12,31 @@ type NativeBar = Pick<
   "index" | "start" | "length" | "meter" | "section" | "mark"
 >;
 
-type NativeNote = Pick<
-  Written["notes"][number],
-  | "track"
-  | "line"
-  | "sourceLine"
-  | "sourceColumn"
-  | "bar"
-  | "offset"
-  | "start"
-  | "length"
-  | "midi"
-  | "cents"
-  | "spelling"
-  | "velocity"
-  | "gate"
->;
+type Values<Field extends keyof Note> = readonly Note[Field][];
+
+/** @hime5 fumx.song.native-notes */
+type NativeNotes = Readonly<{
+  track: readonly (number | undefined)[];
+  line: Values<"line">;
+  sourceLine: Values<"sourceLine">;
+  sourceColumn: Values<"sourceColumn">;
+  bar: Values<"bar">;
+  offset: Values<"offset">;
+  start: Values<"start">;
+  length: Values<"length">;
+  midi: Values<"midi">;
+  cents: Values<"cents">;
+  spelling: Values<"spelling">;
+  velocity: Values<"velocity">;
+  gate: Values<"gate">;
+}>;
 
 /** @hime5 fumx.song.native-song */
 type NativeSong = Pick<Written, "title"> &
   Readonly<{
     tracks: readonly NativeTrack[];
     bars: readonly NativeBar[];
-    notes: readonly NativeNote[];
+    notes: NativeNotes;
   }>;
 
 const trackOf = ({ name, role, into, mono, mixer }: Track): NativeTrack => ({
@@ -54,26 +56,43 @@ const barOf = ({ index, start, length, meter, section, mark }: Bar): NativeBar =
   mark: Option.getOrNull(mark),
 });
 
-const noteOf = (note: Note): NativeNote => ({
-  track: note.track,
-  line: note.line,
-  sourceLine: note.sourceLine,
-  sourceColumn: note.sourceColumn,
-  bar: note.bar,
-  offset: note.offset,
-  start: note.start,
-  length: note.length,
-  midi: note.midi,
-  cents: note.cents,
-  spelling: note.spelling,
-  velocity: note.velocity,
-  gate: note.gate,
-});
+const notesOf = (tracks: readonly Track[], notes: readonly Note[]): NativeNotes => {
+  const places = new Map(
+    pipe(
+      tracks,
+      Arr.map(({ name }, at) => [name, at] as const),
+      Arr.reverse,
+    ),
+  );
+  const every = <Field extends keyof Note>(field: Field): Values<Field> =>
+    pipe(
+      notes,
+      Arr.map((note) => note[field]),
+    );
+  return {
+    track: pipe(
+      notes,
+      Arr.map(({ track }) => places.get(track)),
+    ),
+    line: every("line"),
+    sourceLine: every("sourceLine"),
+    sourceColumn: every("sourceColumn"),
+    bar: every("bar"),
+    offset: every("offset"),
+    start: every("start"),
+    length: every("length"),
+    midi: every("midi"),
+    cents: every("cents"),
+    spelling: every("spelling"),
+    velocity: every("velocity"),
+    gate: every("gate"),
+  };
+};
 
 /** @internal */
 export const nativeSongOf = ({ title, tracks, bars, notes }: Song): NativeSong => ({
   title,
   tracks: pipe(tracks, Arr.map(trackOf)),
   bars: pipe(bars, Arr.map(barOf)),
-  notes: pipe(notes, Arr.map(noteOf)),
+  notes: notesOf(tracks, notes),
 });

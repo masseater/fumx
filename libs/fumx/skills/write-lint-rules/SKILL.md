@@ -1,6 +1,6 @@
 ---
 name: write-lint-rules
-description: Use when a .fumx song needs a check of its own that the rules of @r_masseater/fumx-rules do not provide, such as keeping a part below a pitch, limiting note density or enforcing a house style, by writing a lint rule in TypeScript with defineRule and definePlugin, reading the notes it sees with their positions and roles, taking options, registering the plugin under the fumx key in vite.config.ts, and testing the rule against song text. Not for choosing or configuring the official rules.
+description: Use when a .fumx song needs a check of its own that the rules of @r_masseater/fumx-rules do not provide, such as keeping a part below a pitch, limiting note density or enforcing a house style, by writing a lint rule in TypeScript with defineRule and definePlugin or in Rust with the fumx-core crate and nativePlugin, reading the notes it sees with their positions and roles, taking options, registering the plugin under the fumx key in vite.config.ts, and testing the rule against song text. Not for choosing or configuring the official rules.
 ---
 
 # write-lint-rules
@@ -94,7 +94,7 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Write the rule in Rust
 
-A rule can be Rust instead. The `fumx-core` crate of [masseater/fumx](https://github.com/masseater/fumx) re-exports `Rule`, `Context`, `Finding`, `Refused` and `plugin!` of vpa-lintframe and declares the song as `Read`: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module. Take the tag of the installed version of `@r_masseater/fumx`; the npm package does not hold the crate.
+A rule can be Rust instead. The `fumx-core` crate of [masseater/fumx](https://github.com/masseater/fumx) holds the `Rule` trait, `plugin!` and the song: its title, tracks with their roles and mixer, bars and notes with their source positions. Put a crate next to a module, and export `nativePlugin(import.meta.url)` from the module. Take the tag of the installed version of `@r_masseater/fumx`; the npm package does not hold the crate.
 
 ```toml
 [lib]
@@ -102,41 +102,41 @@ crate-type = ["cdylib"]
 
 [dependencies]
 fumx-core = { git = "https://github.com/masseater/fumx", tag = "fumx-v<version>" }
-serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 
 [lints.rust]
 unsafe_code = "deny"
 ```
 
 ```rust
-use fumx_core::{Context, Finding, Read, Refused, Role, Rule, plugin};
+use fumx_core::{Refused, Report, Role, Rule, Song, plugin};
+use serde::Deserialize;
 
 pub struct BassCeiling;
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Ceiling {
+    max: i64,
+}
+
+impl Default for Ceiling {
+    fn default() -> Self {
+        Self { max: 48 }
+    }
+}
+
 impl Rule for BassCeiling {
-    type Read = Read;
+    type Options = Ceiling;
     const NAME: &'static str = "bass-ceiling";
     const DESCRIPTION: &'static str = "The bass stays at or below C3";
-    const READS_OTHER_FILES: bool = true;
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
-        let found: Vec<Finding> = context
-            .read()
-            .notes
-            .iter()
-            .filter(|note| context.read().role_of(&note.track) == Some(Role::Bass) && note.midi > 48)
-            .map(|note| Finding {
-                file: context.files()[0].path.clone(),
-                line: Some(note.source_line),
-                column: Some(note.source_column),
-                message: format!("{} is above the bass ceiling", note.spelling),
-                ..Finding::default()
-            })
-            .collect();
-        for finding in found {
-            context.report(finding);
-        }
-        Ok(())
+    fn check(song: &Song, options: &Ceiling) -> Result<Vec<Report>, Refused> {
+        Ok(song
+            .heard_in(Role::Bass)
+            .filter(|note| note.midi > options.max)
+            .map(|note| note.report(format!("{} is above the bass ceiling", note.spelling)))
+            .collect())
     }
 }
 
@@ -149,7 +149,7 @@ import { nativePlugin } from "@r_masseater/fumx";
 export const rust = nativePlugin(import.meta.url);
 ```
 
-The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`. `READS_OTHER_FILES` has to be `true`, and `plugin!` does not compile without it, because a song can import other songs: findings kept from an earlier run would be wrong once an imported file changes. Return `Err(Refused::new(reason))` for options the rule cannot use: the run then fails and names the rule.
+The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`: `song.notes()` gives every note with its track, and `song.heard_in(role)` the notes of the tracks in that role that are not muted. Options that do not fit `Options` fail the run with the name of the rule; a rule without options takes `NoOptions`, and a rule that cannot check a song returns `Err(Refused::new(reason))`.
 
 ### Test the rule against song text
 

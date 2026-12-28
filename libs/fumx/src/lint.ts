@@ -154,7 +154,7 @@ const runNative = (
     onNonEmpty: (all) =>
       checkNative({
         root: input.root,
-        files: [{ path: input.file, text: input.text }],
+        files: [{ path: input.file, text: Str.empty }],
         read: nativeSongOf(song),
       })(all).pipe(Effect.map(Arr.map(findingOfNative))),
   });

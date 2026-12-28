@@ -1,49 +1,40 @@
-use fumx_core::{Context, Finding, Read, Refused, Role, Rule, plugin};
+use fumx_core::{Refused, Report, Role, Rule, Song, plugin};
+use serde::Deserialize;
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-const BASS_CEILING: i64 = 48;
-
 pub struct BassCeiling;
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Ceiling {
+    max: i64,
+}
+
+impl Default for Ceiling {
+    fn default() -> Self {
+        Self { max: 48 }
+    }
+}
+
 impl Rule for BassCeiling {
-    type Read = Read;
+    type Options = Ceiling;
     const NAME: &'static str = "bass-ceiling";
     const DESCRIPTION: &'static str = "The bass stays at or below a pitch";
-    const READS_OTHER_FILES: bool = true;
 
-    fn check(&self, context: &mut Context<'_, Self::Read>) -> Result<(), Refused> {
-        let max = context
-            .options()
-            .get("max")
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(BASS_CEILING);
-        let found: Vec<Finding> = context
-            .read()
-            .notes
-            .iter()
-            .filter(|note| {
-                let song = context.read();
-                song.role_of(&note.track) == Some(Role::Bass)
-                    && !song.is_muted(&note.track)
-                    && note.midi > max
+    fn check(song: &Song, &Ceiling { max }: &Ceiling) -> Result<Vec<Report>, Refused> {
+        Ok(song
+            .heard_in(Role::Bass)
+            .filter(|note| note.midi > max)
+            .map(|note| {
+                let track = &note.track.name;
+                note.report(format!(
+                    "{} in {track} is above the bass ceiling",
+                    note.spelling
+                ))
             })
-            .map(|note| Finding {
-                file: context.files()[0].path.clone(),
-                line: Some(note.source_line),
-                column: Some(note.source_column),
-                message: format!(
-                    "{} in {} is above the bass ceiling",
-                    note.spelling, note.track
-                ),
-                ..Finding::default()
-            })
-            .collect();
-        for finding in found {
-            context.report(finding);
-        }
-        Ok(())
+            .collect())
     }
 }
 

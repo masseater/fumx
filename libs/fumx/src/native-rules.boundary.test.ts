@@ -139,7 +139,6 @@ const PLUGINS = {
     },
   }),
   rust: nativePlugin(new URL("../test-plugin/Cargo.toml", import.meta.url).href),
-  blood: nativePlugin(new URL("../test-plugin-blood/package.blood", import.meta.url).href),
 };
 
 const answersIn =
@@ -169,6 +168,7 @@ const sameAnswers = Effect.gen(function* sameAnswers() {
     Effect.gen(function* agree() {
       const text = textOf(asked);
       const options = Option.match(asked.max, { onNone: () => ({}), onSome: (max) => ({ max }) });
+      const given = Struct.assign({ options });
       const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
       deepStrictEqual(source.status, "valid");
       const found = yield* diagnosticsOf({
@@ -177,13 +177,10 @@ const sameAnswers = Effect.gen(function* sameAnswers() {
         path: PATH,
         text,
         source,
-        rules: pipe(
-          active,
-          Arr.map((rule) => ({ ...rule, options })),
-        ),
+        rules: pipe(active, Arr.map(given)),
       });
-      const [wanted, ...others] = pipe(Rec.keys(PLUGINS), Arr.map(answersIn(found)));
-      return pipe(others, Arr.every(Equal.equals(wanted)));
+      const answers = answersIn(found);
+      return Equal.equals(answers("rust"), answers("typescript"));
     });
   const result = yield* Arbitrary.checkEffect(Arbitrary.schema(CaseSchema), agrees, {
     runs: RUNS,
@@ -191,7 +188,7 @@ const sameAnswers = Effect.gen(function* sameAnswers() {
   assertUndefined(Arbitrary.formatCheckFailure(result));
 });
 
-layer(fixtureLayer, { excludeTestServices: true })("a rule written in Rust or Blood", (it) => {
+layer(fixtureLayer)("a rule written in Rust", (it) => {
   it.effect("gives the answers of the same rule in TypeScript", () => sameAnswers, {
     timeout: TIMEOUT,
   });

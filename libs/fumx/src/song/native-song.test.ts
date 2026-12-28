@@ -33,9 +33,12 @@ const finite = double({ noNaN: true, noDefaultInfinity: true });
 /** @hime5 fumx.song.native-song-test.role */
 const role = constantFrom("melody", "countermelody", "bass", "harmony", "drums", "texture");
 
+/** @hime5 fumx.song.native-song-test.name */
+const name = constantFrom("lead", "bass", "pad", "ベース");
+
 /** @hime5 fumx.song.native-song-test.track */
 const track = record({
-  name: string(),
+  name,
   role: option(role),
   into: option(string()),
   mono: boolean(),
@@ -55,9 +58,8 @@ const bar = record({
   mark: option(string()),
 });
 
-/** @hime5 fumx.song.native-song-test.note */
-const note = record({
-  track: string(),
+/** @hime5 fumx.song.native-song-test.note-fields */
+const NOTE = {
   line: nat(),
   sourceLine: nat(),
   sourceColumn: nat(),
@@ -70,7 +72,19 @@ const note = record({
   spelling: string(),
   velocity: finite,
   gate: finite,
-});
+};
+
+/** @hime5 fumx.song.native-song-test.note */
+const note = record(NOTE);
+
+/** @hime5 fumx.song.native-song-test.notes-of-track */
+const notesOfTrack = array(note, MOST);
+
+/** @hime5 fumx.song.native-song-test.played */
+const played = record({ track, notes: notesOfTrack });
+
+/** @hime5 fumx.song.native-song-test.parts */
+const partsOfSong = array(played, MOST);
 
 /** @hime5 fumx.song.native-song-test.unread-of-song */
 const UNREAD_OF_SONG: Omit<Song, "title" | "tracks" | "bars" | "notes"> = {
@@ -121,54 +135,102 @@ oracleProperty({
   owns: ["src/song/native-song.ts#nativeSongOf"],
   law: {
     statement:
-      "A rule written in Rust gets the title, the tracks, the bars and the notes of the song as they are written in JSON, without the fields that its types do not hold",
+      "A rule written in Rust gets the title, the tracks and the bars of the song as they are written in JSON, and one list for each field of the notes, all in the order of the notes, where a track is the place of the first track of its name; the fields that its types do not hold are left out",
     authority: "libs/fumx/skills/write-lint-rules/SKILL.md",
-    limits: "up to four tracks, bars and notes that need not fit together",
+    limits:
+      "up to four tracks with up to four notes each, and up to four bars, that need not fit together",
   },
   histories: {
-    arbitrary: record({
-      title: string(),
-      tracks: array(track, MOST),
-      bars: array(bar, MOST),
-      notes: array(note, MOST),
-    }),
+    arbitrary: record({ title: string(), parts: partsOfSong, bars: array(bar, MOST) }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
-    measured: ["a track without a role", "a track with a role", "a bar with a mark", "a note"],
+    measured: [
+      "a track without a role",
+      "a track with a role",
+      "a bar with a mark",
+      "notes on two tracks",
+      "two tracks of one name",
+    ],
   },
-  model: (song) => song,
-  reached: ({ tracks, bars, notes }) =>
-    pipe(
+  model: ({ title, parts, bars }) => {
+    const names = pipe(
+      parts,
+      Arr.map((part) => part.track.name),
+    );
+    const notes = pipe(
+      parts,
+      Arr.flatMap((part) => {
+        const place = names.indexOf(part.track.name);
+        return pipe(part.notes, Arr.map(Struct.assign({ track: place })));
+      }),
+    );
+    return {
+      title,
+      tracks: pipe(
+        parts,
+        Arr.map((part) => part.track),
+      ),
+      bars,
+      notes: {
+        track: pipe(
+          notes,
+          Arr.map((found) => found.track),
+        ),
+        ...pipe(
+          NOTE,
+          Rec.map((_arbitrary, field) =>
+            pipe(
+              notes,
+              Arr.map((found) => found[field]),
+            ),
+          ),
+        ),
+      },
+    };
+  },
+  reached: ({ parts, bars }) => {
+    const names = pipe(
+      parts,
+      Arr.map((part) => part.track.name),
+    );
+    return pipe(
       {
         "a track without a role": pipe(
-          tracks,
-          Arr.some((found) => Predicate.isNull(found.role)),
+          parts,
+          Arr.some((part) => Predicate.isNull(part.track.role)),
         ),
         "a track with a role": pipe(
-          tracks,
-          Arr.some((found) => Predicate.isNotNull(found.role)),
+          parts,
+          Arr.some((part) => Predicate.isNotNull(part.track.role)),
         ),
         "a bar with a mark": pipe(
           bars,
           Arr.some((found) => Predicate.isNotNull(found.mark)),
         ),
-        "a note": Arr.isReadonlyArrayNonEmpty(notes),
+        "notes on two tracks":
+          pipe(
+            parts,
+            Arr.filter((part) => Arr.isReadonlyArrayNonEmpty(part.notes)),
+            Arr.length,
+          ) > ONE,
+        "two tracks of one name": new Set(names).size < names.length,
       },
       Rec.filter(Boolean),
       Rec.keys,
-    ),
-  driver: ({ title, tracks, bars, notes }, observe) =>
+    );
+  },
+  driver: ({ title, parts, bars }, observe) =>
     Effect.runPromise(
       Effect.sync(() => {
         const song: Song = {
           ...UNREAD_OF_SONG,
           title,
           tracks: pipe(
-            tracks,
-            Arr.map((found) =>
-              Struct.assign(found, {
-                role: Option.fromNullOr(found.role),
-                into: Option.fromNullOr(found.into),
+            parts,
+            Arr.map((part) =>
+              Struct.assign(part.track, {
+                role: Option.fromNullOr(part.track.role),
+                into: Option.fromNullOr(part.track.into),
                 ...UNREAD_OF_TRACK,
               }),
             ),
@@ -183,13 +245,21 @@ oracleProperty({
               }),
             ),
           ),
-          notes: pipe(notes, Arr.map(Struct.assign(UNREAD_OF_NOTE))),
+          notes: pipe(
+            parts,
+            Arr.flatMap((part) =>
+              pipe(
+                part.notes,
+                Arr.map(Struct.assign({ track: part.track.name, ...UNREAD_OF_NOTE })),
+              ),
+            ),
+          ),
         };
         observe("song", nativeSongOf(song));
       }),
     ),
   check: (_history, observations, expected) =>
-    differs("song", "the written song without the unread fields", observations, [
+    differs("song", "the parts of the song that a native rule reads", observations, [
       { checkpoint: "song", value: expected },
     ]) ?? pass,
 });
