@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-pub use vpa_lintframe::{Context, Finding, Rule};
+pub use vpa_lintframe::{Context, Finding, Refused, Rule};
 
 #[doc(hidden)]
 pub use vpa_lintframe as __frame;

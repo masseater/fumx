@@ -2,21 +2,12 @@ import { toolFailed } from "@r_masseater/vpa";
 import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
 import { checkNative, isNativeRule } from "@r_masseater/vpa-lintframe/addon";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 
 import { soundingsOf } from "#/analyze-song/index.ts";
 import { issueText, readSong } from "#/read-song/index.ts";
 import type { SongSource, SourceIssue } from "#/read-song/index.ts";
-import { SongSchema } from "#/song/index.ts";
+import { nativeSongOf } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
 
 import type { OwnSchema } from "./own-schema.ts";
@@ -71,8 +62,6 @@ export interface SongInput {
   readonly source: SongSource;
   readonly rules: readonly ActiveRule<Rule | NativeRule>[];
 }
-
-const NativeSongSchema = Schema.encodeEffect(SongSchema);
 
 const ownRule = (active: Active): active is ActiveRule<Rule> => !isNativeRule(active.rule);
 
@@ -163,15 +152,11 @@ const runNative = (
   Arr.match(natives, {
     onEmpty: () => Effect.succeed<readonly Diagnostic[]>([]),
     onNonEmpty: (all) =>
-      Effect.gen(function* native() {
-        const read = yield* NativeSongSchema(song).pipe(Effect.mapError(toolFailed("fumx")));
-        const found = yield* checkNative({
-          root: input.root,
-          files: [{ path: input.file, text: input.text }],
-          read,
-        })(all);
-        return pipe(found, Arr.map(findingOfNative));
-      }),
+      checkNative({
+        root: input.root,
+        files: [{ path: input.file, text: input.text }],
+        read: nativeSongOf(song),
+      })(all).pipe(Effect.map(Arr.map(findingOfNative))),
   });
 
 /** @internal */

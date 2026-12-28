@@ -1,0 +1,12 @@
+Package {
+    name: "fumx_core"
+    caps: []
+    deps: [
+        Dep {
+            name: "vpa_lintframe"
+            source: .Git { url: "https://github.com/masseater/vpa.git", tag: "vpa-lintframe-v0.10.0", path: "libs/vpa-lintframe/blood" }
+            caps: []
+            allow_ffi: true
+        }
+    ]
+}
