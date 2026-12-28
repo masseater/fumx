@@ -1,6 +1,7 @@
 import { NodeFileSystem } from "@effect/platform-node-shared";
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Config,
@@ -14,11 +15,13 @@ import {
   pipe,
 } from "effect";
 
-import { definePlugin, defineRule, format, lintText } from "#/index.ts";
+import { definePlugin, defineRule, fumx } from "#/index.ts";
 import { linter } from "#/linter.ts";
 import type { FumxSettings, Plugin } from "#/types.ts";
 
 import { EXPECTED, NOTE_LINE, RAISED } from "./write-lint-rules.test.fixture.ts";
+
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.here */
 const HERE = new URL("../../../tests/skills/write-lint-rules/", import.meta.url).pathname;
@@ -27,7 +30,7 @@ const HERE = new URL("../../../tests/skills/write-lint-rules/", import.meta.url)
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.rule-id */
 const RULE_ID = "local/bass-ceiling";
@@ -110,12 +113,15 @@ const settingsOf = (config: unknown): Effect.Effect<FumxSettings, Schema.SchemaE
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.expected-config */
 const EXPECTED_CONFIG = configWith(expectedPlugin, { [RULE_ID]: "error" });
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${pipe([file, line, column], Arr.filter(Predicate.isNotNullish), Arr.map(String), Arr.join(":"))} ${rule} ${message}`;
+
 const positionsIn = Effect.fn(function* positionsIn(config: FumxSettings, text: string) {
-  const found = yield* lintText({ path: PATH, text, settings: config });
+  const found = yield* lintFiles(fumx(), { files: { [PATH]: text }, settings: config });
   return pipe(
     found,
     Arr.filter((diagnostic) => diagnostic.rule === RULE_ID),
-    Arr.map(format),
+    Arr.map(printed),
     Arr.map((line) => pipe(Str.split(line, " "), Arr.take(POSITION_WORDS), Arr.join(" "))),
   );
 });

@@ -19,7 +19,7 @@ import { readSong } from "#/read-song/index.ts";
 import type { Song } from "#/song/index.ts";
 
 import { definePlugin, defineRule, nativePlugin } from "./fumx.ts";
-import { diagnosticsOf } from "./lint.ts";
+import { findingsOf } from "./lint.ts";
 import { linter } from "./linter.ts";
 
 type ToolError = Effect.Error<typeof installAll>;
@@ -28,7 +28,7 @@ type ToolServices = Effect.Services<
   ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
 >;
 
-type Found = Effect.Success<ReturnType<typeof diagnosticsOf>>;
+type Found = Effect.Success<ReturnType<typeof findingsOf>>;
 
 /** @hime5 fumx.test.native-rules.timeout */
 const TIMEOUT = 600_000;
@@ -147,7 +147,7 @@ const answersIn =
     pipe(
       found,
       Arr.filter(({ rule }) => rule === `${plugin}/bass-ceiling`),
-      Arr.map(Struct.omit(["rule"])),
+      Arr.map(Struct.pick(["file", "line", "column", "message"])),
     );
 
 /** @hime5 fumx.test.native-rules.same-answers */
@@ -171,7 +171,7 @@ const sameAnswers = Effect.gen(function* sameAnswers() {
       const given = Struct.assign({ options });
       const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
       deepStrictEqual(source.status, "valid");
-      const found = yield* diagnosticsOf({
+      const found = yield* findingsOf({
         root: "/",
         file: PATH,
         path: PATH,

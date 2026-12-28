@@ -1,26 +1,15 @@
 import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { assertTrue, deepStrictEqual } from "@effect/vitest/utils";
-import type { mergeOutcomes, installAll, defineTool } from "@r_masseater/vpa";
+import type { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { testRepository } from "@r_masseater/vpa-lintframe/testing";
 import { checkTool } from "@r_masseater/vpa/run";
-import { Array as Arr, Effect, FileSystem, Path, Record as Rec, String as Str, pipe } from "effect";
-import type { Scope } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
 import { definePlugin, defineRule, fumx, nativePlugin } from "./fumx.ts";
-import { linter } from "./linter.ts";
 import type { FumxSettings } from "./types.ts";
 
-type Outcome = ReturnType<typeof mergeOutcomes>;
-
-type ToolError = Effect.Error<typeof installAll>;
-
-type ToolServices = Effect.Services<
-  ReturnType<NonNullable<Parameters<typeof defineTool>[0]["check"]>>
->;
-
-/** @hime5 fumx.test.boundary.fixture-services */
-type FixtureServices = ToolServices | Scope.Scope;
+type Findings = Effect.Success<ReturnType<typeof lintFiles>>;
 
 /** @hime5 fumx.test.boundary.song */
 const SONG = `song "low end"
@@ -55,48 +44,16 @@ const local = definePlugin({
   },
 });
 
-const repository = (
-  files: Readonly<Record<string, string | Uint8Array>>,
-): Effect.Effect<string, never, FixtureServices> =>
-  Effect.gen(function* directory() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "fumx-" }).pipe(Effect.orDie);
-    yield* Effect.forEach(
-      Rec.toEntries(files),
-      ([file, content]) => {
-        const target = path.join(root, file);
-        const made = fs.makeDirectory(path.dirname(target), { recursive: true });
-        if (typeof content === "string") {
-          return made.pipe(Effect.andThen(fs.writeFileString(target, content)));
-        }
-        return made.pipe(Effect.andThen(fs.writeFile(target, content)));
-      },
-      { concurrency: 1 },
-    ).pipe(Effect.orDie);
-    yield* spawner
-      .exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }))
-      .pipe(Effect.orDie);
-    return root;
-  });
-
-const checked = (
-  root: string,
-  settings: FumxSettings,
-): Effect.Effect<Outcome, ToolError, ToolServices> =>
-  linter.check({ key: "fumx", root, configFiles: [], settings, arguments: [] });
-
-const sortedPairs = (outcome: Outcome): readonly string[] =>
+const sortedPairs = (findings: Findings): readonly string[] =>
   pipe(
-    outcome.findings,
+    findings,
     Arr.map(({ rule, file }) => `${rule} ${file}`),
     Arr.sortBy(Str.Order),
   );
 
 /** @hime5 fumx.test.boundary.refuses-no-rules */
 const refusesNoRules = Effect.gen(function* refusesNoRules() {
-  const root = yield* repository({
+  const { root } = yield* testRepository(fumx(), {
     "vite.config.ts": "export default { fumx: {} };\n",
     "songs/a.fumx": SONG,
   });
@@ -106,13 +63,17 @@ const refusesNoRules = Effect.gen(function* refusesNoRules() {
 
 /** @hime5 fumx.test.boundary.runs-typescript-and-rust */
 const runsTypeScriptAndRust = Effect.gen(function* runsTypeScriptAndRust() {
-  const root = yield* repository({ "songs/a.fumx": SONG, "b.fumx": SONG, "notes.txt": SONG });
-  const outcome = yield* checked(root, {
+  const { lint } = yield* testRepository(fumx(), {
+    "songs/a.fumx": SONG,
+    "b.fumx": SONG,
+    "notes.txt": SONG,
+  });
+  const findings = yield* lint({
     plugins: { local, rs: nativePlugin(NATIVE) },
     rules: { "local/every-song": "error", "rs/bass-ceiling": "error" },
     ignores: ["b.fumx"],
   });
-  deepStrictEqual(sortedPairs(outcome), [
+  deepStrictEqual(sortedPairs(findings), [
     "local/every-song songs/a.fumx",
     "rs/bass-ceiling songs/a.fumx",
   ]);
@@ -135,9 +96,10 @@ const NOTES: readonly (readonly [string, readonly string[]])[] = [
 
 /** @hime5 fumx.test.boundary.rechecks-a-song */
 const rechecksSong = Effect.gen(function* rechecksSong() {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* repository({ "a.fumx": IMPORTING, "notes.fumx": "let low = C2\n" });
+  const { write, lint } = yield* testRepository(fumx(), {
+    "a.fumx": IMPORTING,
+    "notes.fumx": "let low = C2\n",
+  });
   const settings: FumxSettings = {
     plugins: { rs: nativePlugin(NATIVE) },
     rules: { "rs/bass-ceiling": "error" },
@@ -146,9 +108,9 @@ const rechecksSong = Effect.gen(function* rechecksSong() {
     NOTES,
     ([text, expected]) =>
       Effect.gen(function* rechecked() {
-        yield* fs.writeFileString(path.join(root, "notes.fumx"), text).pipe(Effect.orDie);
-        const outcome = yield* checked(root, settings);
-        deepStrictEqual(sortedPairs(outcome), expected);
+        yield* write({ "notes.fumx": text });
+        const findings = yield* lint(settings);
+        deepStrictEqual(sortedPairs(findings), expected);
       }),
     { concurrency: 1 },
   );
@@ -156,12 +118,12 @@ const rechecksSong = Effect.gen(function* rechecksSong() {
 
 /** @hime5 fumx.test.boundary.reports-not-utf8 */
 const reportsNotUtf8 = Effect.gen(function* reportsNotUtf8() {
-  const root = yield* repository({ "bytes.fumx": NOT_UTF8, "a.fumx": SONG });
-  const outcome = yield* checked(root, {
+  const { lint } = yield* testRepository(fumx(), { "bytes.fumx": NOT_UTF8, "a.fumx": SONG });
+  const findings = yield* lint({
     plugins: { local },
     rules: { "local/every-song": "error" },
   });
-  deepStrictEqual(sortedPairs(outcome), ["fumx/parse bytes.fumx", "local/every-song a.fumx"]);
+  deepStrictEqual(sortedPairs(findings), ["fumx/parse bytes.fumx", "local/every-song a.fumx"]);
 });
 
 layer(fixtureLayer)("fumx", (it) => {

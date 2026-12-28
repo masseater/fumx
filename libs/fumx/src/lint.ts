@@ -12,7 +12,7 @@ import type { Song } from "#/song/index.ts";
 
 import type { OwnSchema } from "./own-schema.ts";
 import { suppressionsOf } from "./suppressions.ts";
-import type { Diagnostic, Report, Rule } from "./types.ts";
+import type { Report, Rule } from "./types.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 
@@ -71,7 +71,7 @@ type Outline = SongSource["outline"];
 
 const importPlaceOf =
   (text: string, outline: Outline) =>
-  (path: string): Pick<Diagnostic, "line" | "column"> => {
+  (path: string): Pick<Finding, "line" | "column"> => {
     const start = pipe(
       outline.imports,
       Arr.findFirst((found) => found.path === path),
@@ -81,10 +81,10 @@ const importPlaceOf =
     return { line: before.length, column: Str.length(Arr.lastNonEmpty(before)) + FIRST };
   };
 
-const parseDiagnosticOf = ({ file, path, text }: SongInput, outline: Outline) => {
+const parseFindingOf = ({ file, path, text }: SongInput, outline: Outline) => {
   const placeOf = importPlaceOf(text, outline);
-  return (issue: SourceIssue): Diagnostic => {
-    const found = { path: file, rule: PARSE_RULE };
+  return (issue: SourceIssue): Finding => {
+    const found = { file, rule: PARSE_RULE };
     if (issue.path === path) {
       return { ...found, line: issue.line, column: issue.column, message: issue.message };
     }
@@ -92,32 +92,22 @@ const parseDiagnosticOf = ({ file, path, text }: SongInput, outline: Outline) =>
   };
 };
 
-const columnOf = (column: number | undefined): { readonly column?: number } =>
-  Option.match(Option.fromUndefinedOr(column), {
-    onNone: () => ({}),
-    onSome: (found) => ({ column: found }),
-  });
-
-const detailOf = (detail: string | undefined): { readonly detail?: string } =>
-  Option.match(Option.fromUndefinedOr(detail), {
-    onNone: () => ({}),
-    onSome: (found) => ({ detail: found }),
-  });
-
-const diagnosticOf =
-  (path: string, id: string) =>
-  (report: Report): Diagnostic => ({
-    path,
-    line: report.line,
-    rule: id,
-    message: report.message,
-    ...columnOf(report.column),
-    ...detailOf(report.detail),
+const findingOf =
+  (file: string, rule: string) =>
+  ({ line, column, message, detail }: Report): Finding => ({
+    rule,
+    file,
+    line,
+    column,
+    message: Option.match(Option.fromUndefinedOr(detail), {
+      onNone: () => message,
+      onSome: (given) => `${message} [${given}]`,
+    }),
   });
 
 const runOwn = (input: SongInput, song: Song) => {
   const soundings = soundingsOf(song);
-  return (active: ActiveRule<Rule>): Effect.Effect<readonly Diagnostic[], ToolError> =>
+  return (active: ActiveRule<Rule>): Effect.Effect<readonly Finding[], ToolError> =>
     Effect.try({
       try: () => {
         const reports: Report[] = [];
@@ -130,43 +120,33 @@ const runOwn = (input: SongInput, song: Song) => {
             reports.push(report);
           },
         });
-        return pipe(reports, Arr.map(diagnosticOf(input.file, active.id)));
+        return pipe(reports, Arr.map(findingOf(input.file, active.id)));
       },
       catch: toolFailed(active.id),
     });
 };
 
-const findingOfNative = (found: Finding): Diagnostic => ({
-  path: found.file,
-  line: found.line ?? FIRST,
-  rule: found.rule,
-  message: found.message,
-  ...columnOf(found.column),
-});
-
 const runNative = (
   input: SongInput,
   song: Song,
   natives: readonly ActiveRule<NativeRule>[],
-): Effect.Effect<readonly Diagnostic[], ToolError> =>
+): Effect.Effect<readonly Finding[], ToolError> =>
   Arr.match(natives, {
-    onEmpty: () => Effect.succeed<readonly Diagnostic[]>([]),
+    onEmpty: () => Effect.succeed<readonly Finding[]>([]),
     onNonEmpty: (all) =>
       checkNative({
         root: input.root,
         files: [{ path: input.file, text: Str.empty }],
         read: nativeSongOf(song),
-      })(all).pipe(Effect.map(Arr.map(findingOfNative))),
+      })(all),
   });
 
 /** @internal */
-export const diagnosticsOf = (
-  input: SongInput,
-): Effect.Effect<readonly Diagnostic[], ToolError> => {
+export const findingsOf = (input: SongInput): Effect.Effect<readonly Finding[], ToolError> => {
   const { source } = input;
   if (source.status === "invalid") {
-    const diagnosticIn = parseDiagnosticOf(input, source.outline);
-    return Effect.succeed(pipe(source.issues, Arr.map(diagnosticIn)));
+    const findingIn = parseFindingOf(input, source.outline);
+    return Effect.succeed(pipe(source.issues, Arr.map(findingIn)));
   }
   const { song } = source;
   const own = Effect.forEach(
@@ -192,27 +172,15 @@ export const diagnosticsOf = (
     Effect.map(([ownFound, nativeFound]) =>
       pipe(
         [...Arr.flatten(ownFound), ...nativeFound],
-        Arr.filter((diagnostic) => !suppressed(diagnostic)),
+        Arr.filter(({ line = FIRST, column, rule }) => !suppressed({ line, column, rule })),
       ),
     ),
   );
 };
 
-/** @internal */
-export const findingOf = (diagnostic: Diagnostic): Finding => ({
-  rule: diagnostic.rule,
-  file: diagnostic.path,
-  line: diagnostic.line,
-  column: diagnostic.column,
-  message: Option.match(Option.fromUndefinedOr(diagnostic.detail), {
-    onNone: () => diagnostic.message,
-    onSome: (detail) => `${diagnostic.message} [${detail}]`,
-  }),
-});
-
 const lintFile =
   (root: string, rules: readonly Active[]) =>
-  (file: string): Effect.Effect<readonly Diagnostic[], ToolError, ToolServices> =>
+  (file: string): Effect.Effect<readonly Finding[], ToolError, ToolServices> =>
     Effect.gen(function* lintOne() {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -222,7 +190,7 @@ const lintFile =
         new TextDecoder("utf-8", { fatal: true }).decode(bytes),
       )();
       if (Option.isNone(text)) {
-        return [{ path: file, line: FIRST, column: FIRST, rule: PARSE_RULE, message: NOT_UTF8 }];
+        return [{ file, line: FIRST, column: FIRST, rule: PARSE_RULE, message: NOT_UTF8 }];
       }
       const source = yield* readSong({
         path: full,
@@ -233,7 +201,7 @@ const lintFile =
           return fileSystem.readFileString(target);
         },
       });
-      return yield* diagnosticsOf({ root, file, path: full, text: text.value, source, rules });
+      return yield* findingsOf({ root, file, path: full, text: text.value, source, rules });
     });
 
 /** @internal */
@@ -243,4 +211,4 @@ export const lint: Lint = ({ root, groups }) =>
     (group) =>
       Effect.forEach(group.files, lintFile(root, group.rules), { concurrency: "unbounded" }),
     { concurrency: 1 },
-  ).pipe(Effect.map((found) => pipe(found, Arr.flatten, Arr.flatten, Arr.map(findingOf))));
+  ).pipe(Effect.map((found) => pipe(found, Arr.flatten, Arr.flatten)));

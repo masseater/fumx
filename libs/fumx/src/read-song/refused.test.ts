@@ -345,15 +345,23 @@ track lead instrument lead fx [ott depth 30% size 2, ott depth 1/4]`,
 const NAMES: Readonly<Record<string, Fault>> = {
   "a bus nobody declared": inSong(
     "bus one send hall 20%",
-    "main.fumx:9:14 Could not resolve reference to Bus named 'hall'.",
+    "main.fumx:9:14 Could not resolve reference to Bus named 'hall'. Buses here: one.",
   ),
   "a kit nobody declared, once": inSong(
     `track toms kit missing\n${bar("toms: kick 1/1")}`,
-    "main.fumx:9:16 Could not resolve reference to Kit named 'missing'.",
+    "main.fumx:9:16 Could not resolve reference to Kit named 'missing'. Kits here: studio.",
   ),
   "a value nobody declared, once": inBar(
     "keys: C4 (long / 2), C4 1/2",
-    "main.fumx:10:11 Could not resolve reference to Binding named 'long'.",
+    "main.fumx:10:11 Could not resolve reference to Binding named 'long'. No Bindings here.",
+  ),
+  "a part nobody declared": inBar(
+    "leed: C4 1/1",
+    "main.fumx:10:1 Could not resolve reference to Track named 'leed'. Tracks here: drums, keys, loop.",
+  ),
+  "an effect that does not exist": inSong(
+    "track lead audio fx [revrb]",
+    "main.fumx:9:22 Could not resolve reference to Plugin named 'revrb'. Effects here: highpass, lowpass, reverb, delay, comp, chorus, width, limit, phaser, tremolo, drive, gain.",
   ),
   "two tracks under one name": inSong(
     "track keys instrument keys",
@@ -381,11 +389,11 @@ const NAMES: Readonly<Record<string, Fault>> = {
   ),
   "a name the imported file does not have": among(
     { [MAIN]: importing("studio, keys, organ", ""), "kit.fumx": KIT },
-    "main.fumx:1:24 Could not resolve reference to Exportable named 'organ'.",
+    "main.fumx:1:24 Could not resolve reference to Exportable named 'organ'. Exportables here: studio, keys.",
   ),
   "a name that is not imported, once": among(
     { [MAIN]: importing("keys", ""), "kit.fumx": KIT },
-    "main.fumx:3:17 Could not resolve reference to Kit named 'studio'.",
+    "main.fumx:3:17 Could not resolve reference to Kit named 'studio'. No Kits here.",
   ),
   "a declaration that clashes with an imported name": among(
     { [MAIN]: importing("studio, keys", 'kit studio { kick "k.flac" }\n'), "kit.fumx": KIT },
@@ -449,7 +457,7 @@ fn both() {
   ),
   "an import of a file that is not there": among(
     { [MAIN]: `import { studio } from "./kit.fumx"\n${HEAD}` },
-    "main.fumx:1:10 Could not resolve reference to Exportable named 'studio'.",
+    "main.fumx:1:10 Could not resolve reference to Exportable named 'studio'. No Exportables here.",
     "main.fumx:1:24 ./kit.fumx というファイルがありません",
   ),
   "a path that is not absolute": {
@@ -534,6 +542,29 @@ const SYNTAX: Readonly<Record<string, Fault>> = {
   ),
   "a sign outside the language": inSong("bar { ¤ }", "main.fumx:9:7 Unexpected character `¤`."),
   "a name in capitals": inSong("track Lead audio", "main.fumx:9:7 Unexpected character `L`."),
+  "a role that does not exist": inSong(
+    "track lead audio role leed",
+    "main.fumx:9:23 Unexpected `leed`. Words here: melody, countermelody, bass, harmony, drums, texture.",
+  ),
+  "a role left out at the end": among(
+    {
+      [MAIN]: `import { lead } from "./parts.fumx"\n${HEAD}`,
+      "parts.fumx": "track lead audio role\n",
+    },
+    "parts.fumx:1:22 Unexpected end of file. Words here: melody, countermelody, bass, harmony, drums, texture.",
+  ),
+  "a misspelled word right after bar": inSong(
+    "bar mete 4/4 { keys: C4 1/1 }",
+    "main.fumx:9:1 Unexpected `mete`. Words here: meter, tempo, section, mark.",
+  ),
+  "a misspelled word later in the head of a bar": inSong(
+    "bar meter 4/4 tmpo 120bpm { keys: C4 1/1 }",
+    "main.fumx:9:15 Expecting token of type '{' but found `tmpo`. Words before it, in this order: meter, tempo, section, mark.",
+  ),
+  "a misspelled statement, where a new name may stand": inSong(
+    "bbar { keys: C4 1/1 }",
+    "main.fumx:9:1 Unexpected `bbar`.",
+  ),
   "a dot after a value": inBar(
     "keys: C4 1/2.",
     "main.fumx:10:13 Expecting token of type '}' but found `.`.",

@@ -46,7 +46,7 @@ interface Directive {
 /** @hime5 fumx.suppressions.suppressed */
 export interface Suppressed {
   readonly line: number;
-  readonly column?: number;
+  readonly column?: number | undefined;
   readonly rule: string;
 }
 

@@ -1,13 +1,12 @@
-import { NodeFileSystem } from "@effect/platform-node-shared";
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import { recommended } from "@r_masseater/fumx-rules";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Config,
   Effect,
   FileSystem,
-  Layer,
   Option,
   Predicate,
   Schema,
@@ -15,12 +14,14 @@ import {
   pipe,
 } from "effect";
 
-import { format, lintText } from "#/index.ts";
+import { fumx } from "#/index.ts";
 import { linter } from "#/linter.ts";
 import { readSong } from "#/song.ts";
 import type { FumxSettings } from "#/types.ts";
 
 import { EXPECTED, NOTES, OUT_OF_KEY, PLUGINS } from "./lint-songs.test.fixture.ts";
+
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 /** @hime5 fumx.test.skill-tasks.lint-songs.here */
 const HERE = new URL("../../../tests/skills/lint-songs/", import.meta.url).pathname;
@@ -29,7 +30,7 @@ const HERE = new URL("../../../tests/skills/lint-songs/", import.meta.url).pathn
 const OUTPUT = Config.option(Config.String("FUMX_TASK_OUTPUT"));
 
 /** @hime5 fumx.test.skill-tasks.lint-songs.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 /** @hime5 fumx.test.skill-tasks.lint-songs.position-words */
 const POSITION_WORDS = 1;
@@ -45,11 +46,14 @@ const EXPECTED_CONFIG = {
   },
 } as const;
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 const withoutPosition = (line: string): string =>
   pipe(Str.split(line, " "), Arr.drop(POSITION_WORDS), Arr.join(" "));
 
 const notesOf = Effect.fn(function* notesOf(text: string) {
-  const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+  const source = yield* readSong({ path: `/${PATH}`, read: () => Effect.succeed(text) });
   if (source.status === "invalid") {
     return [];
   }
@@ -75,14 +79,14 @@ const pluginOf = (id: string): string => pipe(Str.split(id, "/"), Arr.headNonEmp
 
 const grade = Effect.fn(function* grade(config: unknown, text: string) {
   const settings = yield* settingsOf(config);
-  const found = yield* lintText({ path: PATH, text, settings });
+  const found = yield* lintFiles(fumx(), { files: { [PATH]: text }, settings });
   const active = yield* linter.resolve({ root: ROOT, settings, file: PATH });
   const ids = pipe(
     active,
     Arr.map(({ id }) => id),
   );
   return {
-    findings: pipe(found, Arr.map(format), Arr.map(withoutPosition)),
+    findings: pipe(found, Arr.map(printed), Arr.map(withoutPosition)),
     notes: yield* notesOf(text),
     plugins: pipe(ids, Arr.map(pluginOf), Arr.dedupe, Arr.sortBy(Str.Order)),
     voiceJumpOff: !Arr.contains(ids, "harmony/voice-jump"),
@@ -123,7 +127,7 @@ const gradeIn = Effect.fn(function* gradeIn(directory: string, config: unknown) 
   return yield* grade(config, text);
 });
 
-layer(Layer.mergeAll(NodeFileSystem.layer, services))("skill task: lint-songs", (it) => {
+layer(services)("skill task: lint-songs", (it) => {
   it.effect("accepts the expected config and song", () =>
     Effect.gen(function* correct() {
       const graded = yield* gradeIn(`${HERE}correct`, EXPECTED_CONFIG);

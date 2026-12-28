@@ -1,12 +1,15 @@
 import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { format, lintText } from "@r_masseater/fumx";
+import { fumx } from "@r_masseater/fumx";
 import type { installAll, defineTool } from "@r_masseater/vpa";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import type { FumxSettings } from "#/song-types.ts";
 
 import { classical, harmony, pop, recommended } from "./index.ts";
+
+type Finding = Effect.Success<ReturnType<typeof lintFiles>>[number];
 
 type ToolError = Effect.Error<typeof installAll>;
 
@@ -15,7 +18,7 @@ type ToolServices = Effect.Services<
 >;
 
 /** @hime5 fumx-rules.test.presets-index.path */
-const PATH = "/song.fumx";
+const PATH = "song.fumx";
 
 const song = (bars: string): string => `song "test"
 
@@ -28,12 +31,15 @@ track bass instrument keys role bass
 ${bars}
 `;
 
+const printed = ({ file, line, column, rule, message }: Finding): string =>
+  `${file}:${String(line)}:${String(column)} ${rule} ${message}`;
+
 const rulesOf = (
   text: string,
   config: FumxSettings,
 ): Effect.Effect<readonly string[], ToolError, ToolServices> =>
   pipe(
-    lintText({ path: PATH, text, settings: config }),
+    lintFiles(fumx(), { files: { [PATH]: text }, settings: config }),
     Effect.map(Arr.map((diagnostic) => diagnostic.rule)),
   );
 
@@ -41,7 +47,10 @@ const linesOf = (
   text: string,
   config: FumxSettings,
 ): Effect.Effect<readonly string[], ToolError, ToolServices> =>
-  pipe(lintText({ path: PATH, text, settings: config }), Effect.map(Arr.map(format)));
+  pipe(
+    lintFiles(fumx(), { files: { [PATH]: text }, settings: config }),
+    Effect.map(Arr.map(printed)),
+  );
 
 /** @hime5 fumx-rules.test.presets-index.clean-song */
 const CLEAN = song(`bar meter 4/4 tempo 120bpm {
@@ -76,7 +85,7 @@ layer(services)("pop flags a note outside the key and the chord", (it) => {
       const found = yield* linesOf(text, pop());
 
       expect(found).toStrictEqual([
-        "/song.fumx:10:17 pop/out-of-key D#4 in lead is outside C major and the chord under it [Move it a semitone, or ignore the line if the borrowed note is intended]",
+        "song.fumx:10:17 pop/out-of-key D#4 in lead is outside C major and the chord under it [Move it a semitone, or ignore the line if the borrowed note is intended]",
       ]);
     }),
   );
@@ -168,10 +177,10 @@ bar {
           const found = yield* rulesOf(text, harmony());
 
           expect(Arr.dedupe(found)).toStrictEqual([
-            "harmony/semitone-clash",
             "harmony/chord-above-melody",
             "harmony/crowded-low-mids",
             "harmony/low-interval-limit",
+            "harmony/semitone-clash",
           ]);
         }),
     );
