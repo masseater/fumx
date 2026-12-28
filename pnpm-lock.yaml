@@ -195,9 +195,9 @@ catalogs:
     '@effect/vitest':
       specifier: 4.2.2
       version: 4.2.2
-    '@r_masseater/lumbrixa':
-      specifier: 0.1.3
-      version: 0.1.3
+    '@r_masseater/content-modules':
+      specifier: 0.1.0
+      version: 0.1.0
     '@r_masseater/msch':
       specifier: 0.204.0
       version: 0.204.0
@@ -325,9 +325,9 @@ importers:
 
   libs/fumx:
     dependencies:
-      '@r_masseater/lumbrixa':
+      '@r_masseater/content-modules':
         specifier: 'catalog:'
-        version: 0.1.3(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+        version: 0.1.0(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
       '@r_masseater/node-repo':
         specifier: 'catalog:'
         version: 0.20.4(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(string-width@9.0.0)
@@ -1520,6 +1520,19 @@ packages:
       '@r_masseater/quinvaro':
         optional: true
 
+  '@r_masseater/content-modules@0.1.0':
+    resolution: {integrity: sha512-XP5HDWBmbI5LfSJZqTTsurM+7qBLGpmipWlQsXyEtZT8W4y8uwHgkhcqwIAkQJj+NrACoVF7Z3QnFGV7gjO8qw==}
+    engines: {node: '>=26.13.1'}
+    peerDependencies:
+      '@effect/platform-node-shared': ^4.1.0
+      '@r_masseater/quinvaro': 0.5.3
+      effect: ^4.1.0
+      ts-content-mapper: '>=0.1.1'
+      vite-plus: ^1.8.0
+    peerDependenciesMeta:
+      vite-plus:
+        optional: true
+
   '@r_masseater/dravonel@0.1.1':
     resolution: {integrity: sha512-xcIA/hZsfWo91wdIx25ICYMuD/pYeBbe0DhRlmyzjxTFhHu+EF7irr7LqbDYRX59Gs7wKdfdWukbv83Uhq7IjA==}
     engines: {node: '>=26.13.1'}
@@ -1711,19 +1724,6 @@ packages:
       '@pnpm/workspace.workspace-manifest-reader':
         optional: true
       '@pnpm/workspace.workspace-manifest-writer':
-        optional: true
-
-  '@r_masseater/lumbrixa@0.1.3':
-    resolution: {integrity: sha512-VqC/PEF3jRv7MrpI2MuIQNfyWSt2lsSdB94JDgA0p2gezIeRS2G3lUbXy+Vuz4JobAZYW29mxAeOyaIisVZHHw==}
-    engines: {node: '>=26.13.1'}
-    peerDependencies:
-      '@effect/platform-node-shared': ^4.1.0
-      '@r_masseater/quinvaro': 0.5.3
-      effect: ^4.1.0
-      ts-content-mapper: '>=0.1.1'
-      vite-plus: ^1.8.0
-    peerDependenciesMeta:
-      vite-plus:
         optional: true
 
   '@r_masseater/mdlct@0.29.7':
@@ -6493,6 +6493,15 @@ snapshots:
       - '@pnpm/workspace.workspace-manifest-writer'
       - string-width
 
+  '@r_masseater/content-modules@0.1.0(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.2(effect@4.2.2)
+      '@r_masseater/quinvaro': 0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22)
+      effect: 4.2.2
+      ts-content-mapper: 0.2.0
+    optionalDependencies:
+      vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+
   '@r_masseater/dravonel@0.1.1(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(unbash@6.0.6)':
     dependencies:
       '@r_masseater/quinvaro': 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22)
@@ -6628,15 +6637,6 @@ snapshots:
       '@pnpm/workspace.projects-reader': 1101.1.9(@pnpm/logger@1100.0.0)
       '@pnpm/workspace.workspace-manifest-reader': 1100.3.4
       '@pnpm/workspace.workspace-manifest-writer': 1100.2.13
-
-  '@r_masseater/lumbrixa@0.1.3(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))':
-    dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.2)
-      '@r_masseater/quinvaro': 0.5.3(@r_masseater/glossary@0.2.2)(effect@4.2.2)(minimatch@11.0.22)
-      effect: 4.2.2
-      ts-content-mapper: 0.2.0
-    optionalDependencies:
-      vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
   '@r_masseater/mdlct@0.29.7(17efdb41eea25cca41156b58d465349c)':
     dependencies:

@@ -1,4 +1,4 @@
-import { runMapper } from "@r_masseater/lumbrixa/mapper";
+import { runMapper } from "@r_masseater/content-modules/mapper";
 
 import { songFormat } from "./song-format.ts";
 

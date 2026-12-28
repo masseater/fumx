@@ -1,4 +1,4 @@
-import { defineFormat } from "@r_masseater/lumbrixa";
+import { defineFormat } from "@r_masseater/content-modules";
 import { Effect, FileSystem } from "effect";
 
 import { readSongModule } from "#/build-song-module/index.ts";

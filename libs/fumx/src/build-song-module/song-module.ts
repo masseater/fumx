@@ -1,4 +1,4 @@
-import type { defineFormat } from "@r_masseater/lumbrixa";
+import type { defineFormat } from "@r_masseater/content-modules";
 import { toJson } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
