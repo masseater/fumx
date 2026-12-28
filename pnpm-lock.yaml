@@ -7,172 +7,172 @@ importers:
     configDependencies: {}
     packageManagerDependencies:
       pnpm:
-        specifier: 12.30.1
-        version: 12.30.1
+        specifier: 12.31.0
+        version: 12.31.0
 
 packages:
 
-  '@pnpm/exe.android-arm64@12.30.1':
-    resolution: {integrity: sha512-vP//qLNR13NEMyt2k7IugSKuo0J8txrborD8n81V5TToAIprkJl59xlsgTVwWHAop5sF9PjnqPa2+Gzkrzl8/A==}
+  '@pnpm/exe.android-arm64@12.31.0':
+    resolution: {integrity: sha512-myc3sYU2sGtWKwjdAGNvrC0WnKivnc7DQATat9uV09EhvHV42u5hzbD6E261g51cTYsLBLlWPi0c6Tk9iRmjfw==}
     cpu: [arm64]
     os: [android]
 
-  '@pnpm/exe.android-x64@12.30.1':
-    resolution: {integrity: sha512-h25bPUH/RcVOcL4btwGCSmoVqlh39zMemquDYoV6qvlg7G8JPywgr4BDwZO4mbOrrbUtjQ3huRaxXFgbJhYeFg==}
+  '@pnpm/exe.android-x64@12.31.0':
+    resolution: {integrity: sha512-wa9e51sHh04Ug2HlLRJLVIPHeVoq0NyLQuti7/9PZGTrVlxZSfMh/z1+x1QXUWuxV44bgPnyvmYL3PL7T+QYpw==}
     cpu: [x64]
     os: [android]
 
-  '@pnpm/exe.darwin-arm64@12.30.1':
-    resolution: {integrity: sha512-rnNTOxN6qZ+RfaJ6Dzz9DYBJ+RAL5vsnpOQMhUMZEreDoi1HRQrGKTQkPSFh9heSIOpsDEULIe0pejVuWx1kBA==}
+  '@pnpm/exe.darwin-arm64@12.31.0':
+    resolution: {integrity: sha512-3lh5EZ3/x7mqcmhMcPeQNesUEP7cshw/xi2hiC7Agsv0MtFXaDuEYXSBafADmVjh04zKNQSbDoM3sLvnujHSiw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@pnpm/exe.darwin-x64@12.30.1':
-    resolution: {integrity: sha512-Fo0assAvE6GwhIs1T5G85y66SEpJnZlSxKMvE1FhF7HZK8SI+jP17iZZ1iBSJerhrG3sRbmXAdxPADRWVfXDzg==}
+  '@pnpm/exe.darwin-x64@12.31.0':
+    resolution: {integrity: sha512-n42JtIdYRR2a+hjSscRH18q0igZPhr5mX8DOyRpRBX48pRwgRftlarqQwZZQ4etadE17+NHJX3rlS77940fWCQ==}
     cpu: [x64]
     os: [darwin]
 
-  '@pnpm/exe.freebsd-x64@12.30.1':
-    resolution: {integrity: sha512-xX1uIi8cOgrqXD+FG7se+7L/cXh2rQxRxnfOEZWe1T6FF0bS46q5lfzK846UoQVsKIHtBn02hpWX8X263hulLQ==}
+  '@pnpm/exe.freebsd-x64@12.31.0':
+    resolution: {integrity: sha512-7j5KJQBz5rlB4lmHP4IKdd598kUDSzyETEW7pUHMcqHTO5Ofwt461b4S8D0H4p2BNqL9k8PyYGJffl7elb+hZQ==}
     cpu: [x64]
     os: [freebsd]
 
-  '@pnpm/exe.linux-arm64-musl@12.30.1':
-    resolution: {integrity: sha512-ekXoLYK9QA8SNjtjGbO88qP5o8foZOVIM/EvgaZZ2UwEKA83Ww9HWlJ4CP7fQgJnh77KoXD6T+z7xESlzmvbaQ==}
+  '@pnpm/exe.linux-arm64-musl@12.31.0':
+    resolution: {integrity: sha512-LNjpKM5x3Nu2LqIHfn1QBD6CssAPcpUeOlnwPW8+hTEl9SXm+X0GIm749YiI4e8ZEKCvUgnkJCtNjA3CRCMAlg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-arm64@12.30.1':
-    resolution: {integrity: sha512-3SiAKy6D4+Fs7jy3xNIdL1bt1Ag9DD8K5FGBhEV5ouMZXJ8XBcBEdqZrdypwoU3r58m/nd9qy9pRkaMwnapeRg==}
+  '@pnpm/exe.linux-arm64@12.31.0':
+    resolution: {integrity: sha512-zsHXvsTqMDcydOY6DGD4JeNqWJD74IGPk+UodofXCAqBQza1BKnatmJJgoryqP6Mspnc4+cIdGXSlykB4mwbHg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-loong64@12.30.1':
-    resolution: {integrity: sha512-l3gd+nA85+MrVu/2xKQ86vUhDNQiBUhWv8oSpUAoBopdub1+W3DxQnCkmqmHLcoH8RH9qWdCxKeNFI5VOGlELw==}
+  '@pnpm/exe.linux-loong64@12.31.0':
+    resolution: {integrity: sha512-3t6Kf8E0i2BGAfuZrlDhW+ss66MhtCMvS0wN8F50FD/Mj6v/TjoVVnC0NW2XOYvjDDPIGnAcE18nYeHQQqo80w==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-ppc64@12.30.1':
-    resolution: {integrity: sha512-xU0tWYGWKV6StXo4dnbXpfkz16Pa0XFnt2FoN25TNUSEXJE81GtOIfypy0B9rM0uYHCG+h0M0pHZhSm/5AFeTw==}
+  '@pnpm/exe.linux-ppc64@12.31.0':
+    resolution: {integrity: sha512-vThFJ1mSUaT0XpBKDk4/TPLU2pKI0KBH1psQx755ulvv5kQKBrzHbibSEV9+2FBIsAse/ZUELb5/Hf7sfvdNLQ==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-riscv64@12.30.1':
-    resolution: {integrity: sha512-V7OxFl3FBtXDrpNtPTltfBDRDqmhZyWOavQ5N8egcJPKeFSp4KFan1cXHDIG9yTJVviL1YttlX2joJPL1ZEfIw==}
+  '@pnpm/exe.linux-riscv64@12.31.0':
+    resolution: {integrity: sha512-hbwxUdpoAvwvS4hGAXgKeaTZobHvE5UpuaMkuEN58x7hwAN/WgG0vm5kATtvfm0YCP+0lS0xn0u9QHrsyCFYzQ==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-s390x@12.30.1':
-    resolution: {integrity: sha512-CXyJcKULCOWckdJGFV2zukres45JigcZo6eCY2pNNRfDqO9nvUGKCFxdigLinkINAXtfZJyvO+Zb9AEZaE4Vmw==}
+  '@pnpm/exe.linux-s390x@12.31.0':
+    resolution: {integrity: sha512-El49fqB5a4pHQXIf4eX+OzWb7+3ehVbiWBAkLp2eZVr3NDPbacR+2L8sC01nk+iljtypSTzOQcIxapMZuzV2Aw==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-x64-musl@12.30.1':
-    resolution: {integrity: sha512-LscuMHK2bXLBdDZFRmuNz6oNxFXtbdCxRZ4A5r0gEkhAhRa289H0addQWcWS55QrRA/scZ4sa/iFFfxqLmjwjw==}
+  '@pnpm/exe.linux-x64-musl@12.31.0':
+    resolution: {integrity: sha512-50WiKd0HLE2qx21OzK+l1WBGOxJJlyE7d/Cg++UH6WLxIxptK7RNbHbF7pgz0qXtOtZP5pUKLf/W1CpK3iRlMg==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-x64@12.30.1':
-    resolution: {integrity: sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==}
+  '@pnpm/exe.linux-x64@12.31.0':
+    resolution: {integrity: sha512-FbXjzFxWxRxmNgeD6M6/YIHQuA+z3/hyvlPqCvrfe8aN0vekv+QUp7FrutIwqd2iqhOSuZWQHCTulRdCV/Qz6g==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.netbsd-x64@12.30.1':
-    resolution: {integrity: sha512-YAT0Yzlg6zDy11sbHtIcsgWU7NX8kkLfldk2P8s7wKoD9StrTh6QKJ4Rhzobcb83T2takEBNaw5GdnmzlqsA+g==}
+  '@pnpm/exe.netbsd-x64@12.31.0':
+    resolution: {integrity: sha512-9ZUyCb9MhLbHXiug3cxupBccda4n8OBFzOEfEe50tC2DUmS6lrfpeznHsi0k5DrNMpW9zuQs46/dGoRnUdl1oQ==}
     cpu: [x64]
     os: [netbsd]
 
-  '@pnpm/exe.win32-arm64@12.30.1':
-    resolution: {integrity: sha512-1/3NrPc+MHdlyX3G4O5bwLEduGW70XL60bEO3MROFg6mfbPoL68MewkRKFpgTQHvAjWdDhQB0Q+meGgTlee3Qg==}
+  '@pnpm/exe.win32-arm64@12.31.0':
+    resolution: {integrity: sha512-wb17+z33doGg4urel6mlxqF+DeA7nuD05fgtRrXt+zDZeXDkyReEh5t16S4SiKt9bPcixhRO2CcxXkSlvpSkHA==}
     cpu: [arm64]
     os: [win32]
 
-  '@pnpm/exe.win32-x64@12.30.1':
-    resolution: {integrity: sha512-Hbt0eh8yhs+cVO++47lpDbIa37CzlNEWWl+eS9UZh1BNpwdxtF33S0A905EoIbDGq+h773UYqAHBjdiHm2RE1Q==}
+  '@pnpm/exe.win32-x64@12.31.0':
+    resolution: {integrity: sha512-Nhj88NukbtfxL4tkH7S050ALVyNWASRIUnWaWccd4QRcDEansWbirYajrm/FeZt+VLz4gmi9lUGNi78wl0vT6Q==}
     cpu: [x64]
     os: [win32]
 
-  pnpm@12.30.1:
-    resolution: {integrity: sha512-0JdxXTt7A5M0KP4GdNvOvY/rpz0IoF2eAoATiEa0rv7PVti/gJ/KDNfnNi8o4Wy1/dX82e/9W0QmnamJXUrHqQ==}
+  pnpm@12.31.0:
+    resolution: {integrity: sha512-kM3+6MZe+YIIFSUmk7DKFNFrsVKD+1cp2Cs33DPEb2mg3CU5wMyop/c3paHiCjUdYwYRzggJUE+CTap+NvS50A==}
     engines: {node: '>=18'}
     hasBin: true
 
 snapshots:
 
-  '@pnpm/exe.android-arm64@12.30.1':
+  '@pnpm/exe.android-arm64@12.31.0':
     optional: true
 
-  '@pnpm/exe.android-x64@12.30.1':
+  '@pnpm/exe.android-x64@12.31.0':
     optional: true
 
-  '@pnpm/exe.darwin-arm64@12.30.1':
+  '@pnpm/exe.darwin-arm64@12.31.0':
     optional: true
 
-  '@pnpm/exe.darwin-x64@12.30.1':
+  '@pnpm/exe.darwin-x64@12.31.0':
     optional: true
 
-  '@pnpm/exe.freebsd-x64@12.30.1':
+  '@pnpm/exe.freebsd-x64@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-arm64-musl@12.30.1':
+  '@pnpm/exe.linux-arm64-musl@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-arm64@12.30.1':
+  '@pnpm/exe.linux-arm64@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-loong64@12.30.1':
+  '@pnpm/exe.linux-loong64@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-ppc64@12.30.1':
+  '@pnpm/exe.linux-ppc64@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-riscv64@12.30.1':
+  '@pnpm/exe.linux-riscv64@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-s390x@12.30.1':
+  '@pnpm/exe.linux-s390x@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-x64-musl@12.30.1':
+  '@pnpm/exe.linux-x64-musl@12.31.0':
     optional: true
 
-  '@pnpm/exe.linux-x64@12.30.1':
+  '@pnpm/exe.linux-x64@12.31.0':
     optional: true
 
-  '@pnpm/exe.netbsd-x64@12.30.1':
+  '@pnpm/exe.netbsd-x64@12.31.0':
     optional: true
 
-  '@pnpm/exe.win32-arm64@12.30.1':
+  '@pnpm/exe.win32-arm64@12.31.0':
     optional: true
 
-  '@pnpm/exe.win32-x64@12.30.1':
+  '@pnpm/exe.win32-x64@12.31.0':
     optional: true
 
-  pnpm@12.30.1:
+  pnpm@12.31.0:
     optionalDependencies:
-      '@pnpm/exe.android-arm64': 12.30.1
-      '@pnpm/exe.android-x64': 12.30.1
-      '@pnpm/exe.darwin-arm64': 12.30.1
-      '@pnpm/exe.darwin-x64': 12.30.1
-      '@pnpm/exe.freebsd-x64': 12.30.1
-      '@pnpm/exe.linux-arm64': 12.30.1
-      '@pnpm/exe.linux-arm64-musl': 12.30.1
-      '@pnpm/exe.linux-loong64': 12.30.1
-      '@pnpm/exe.linux-ppc64': 12.30.1
-      '@pnpm/exe.linux-riscv64': 12.30.1
-      '@pnpm/exe.linux-s390x': 12.30.1
-      '@pnpm/exe.linux-x64': 12.30.1
-      '@pnpm/exe.linux-x64-musl': 12.30.1
-      '@pnpm/exe.netbsd-x64': 12.30.1
-      '@pnpm/exe.win32-arm64': 12.30.1
-      '@pnpm/exe.win32-x64': 12.30.1
+      '@pnpm/exe.android-arm64': 12.31.0
+      '@pnpm/exe.android-x64': 12.31.0
+      '@pnpm/exe.darwin-arm64': 12.31.0
+      '@pnpm/exe.darwin-x64': 12.31.0
+      '@pnpm/exe.freebsd-x64': 12.31.0
+      '@pnpm/exe.linux-arm64': 12.31.0
+      '@pnpm/exe.linux-arm64-musl': 12.31.0
+      '@pnpm/exe.linux-loong64': 12.31.0
+      '@pnpm/exe.linux-ppc64': 12.31.0
+      '@pnpm/exe.linux-riscv64': 12.31.0
+      '@pnpm/exe.linux-s390x': 12.31.0
+      '@pnpm/exe.linux-x64': 12.31.0
+      '@pnpm/exe.linux-x64-musl': 12.31.0
+      '@pnpm/exe.netbsd-x64': 12.31.0
+      '@pnpm/exe.win32-arm64': 12.31.0
+      '@pnpm/exe.win32-x64': 12.31.0
 
 ---
 lockfileVersion: '9.0'
@@ -226,8 +226,8 @@ catalogs:
       specifier: 4.11.1
       version: 4.11.1
     fast-xml-parser:
-      specifier: 5.12.1
-      version: 5.12.1
+      specifier: 5.12.2
+      version: 5.12.2
     langium:
       specifier: 4.5.0
       version: 4.5.0
@@ -247,11 +247,11 @@ catalogs:
       specifier: 9.0.0
       version: 9.0.0
     tonal:
-      specifier: 6.20.0
-      version: 6.20.0
+      specifier: 6.20.1
+      version: 6.20.1
     ts-content-mapper:
-      specifier: 0.1.1
-      version: 0.1.1
+      specifier: 0.2.0
+      version: 0.2.0
     verovio:
       specifier: 6.5.0
       version: 6.5.0
@@ -327,7 +327,7 @@ importers:
     dependencies:
       '@r_masseater/lumbrixa':
         specifier: 'catalog:'
-        version: 0.1.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+        version: 0.1.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
       '@r_masseater/node-repo':
         specifier: 'catalog:'
         version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(string-width@9.0.0)
@@ -336,7 +336,7 @@ importers:
         version: 0.5.2
       fast-xml-parser:
         specifier: 'catalog:'
-        version: 5.12.1
+        version: 5.12.2
       langium:
         specifier: 'catalog:'
         version: 4.5.0
@@ -345,7 +345,7 @@ importers:
         version: 1.2.4
       tonal:
         specifier: 'catalog:'
-        version: 6.20.0
+        version: 6.20.1
       vscode-languageserver:
         specifier: 'catalog:'
         version: 11.0.2
@@ -400,7 +400,7 @@ importers:
         version: 9.0.0
       ts-content-mapper:
         specifier: 'catalog:'
-        version: 0.1.1
+        version: 0.2.0
       tsrs:
         specifier: catalog:stack
         version: 7.1.0
@@ -418,7 +418,7 @@ importers:
         version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(string-width@9.0.0)
       tonal:
         specifier: 'catalog:'
-        version: 6.20.0
+        version: 6.20.1
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
@@ -2435,17 +2435,17 @@ packages:
   '@tonaljs/array@4.8.10':
     resolution: {integrity: sha512-qTkyQLM0EVQXjSIeCtVw4SHzMaNirZYfnECdaOVXU5wKsJDiWVobncbHYs7i71okNIR8QVTm/sz8p3X/BVECAA==}
 
-  '@tonaljs/chart@1.2.1':
-    resolution: {integrity: sha512-mTJAIom9Uy+FKso/qoyJTWGKtulExs1DN/SUtd0/lt/nDahPhTnDyAofkVM7IrVklNjaRxfoZkBURz+GOga+RA==}
+  '@tonaljs/chart@1.2.2':
+    resolution: {integrity: sha512-+XDAfpGWeaG1s8nwKV9/BmC0dGiqmjbTB0wthcahIT0vLtw81dgE7Q9CLyM93g6Fp2cCgA/3Z4/2NwgCid41BQ==}
 
-  '@tonaljs/chord-detect@4.12.1':
-    resolution: {integrity: sha512-yC7fQhvZ+9QC5D8rQrbL2Kjf1qjYn34wYxg7jXdGPXmG2WTzPw5j/uum3AaVgsMW3UeaYYr4tqx7ukMA8sZjNA==}
+  '@tonaljs/chord-detect@4.12.2':
+    resolution: {integrity: sha512-UngTKCdDrn4XAlpAZs/mFk+Jc2Bo5fCm00TdcfwsKcFe5vpswm4uKafGceImne7m+TKD9IFnVZzc94WwwUljGQ==}
 
-  '@tonaljs/chord-type@5.5.0':
-    resolution: {integrity: sha512-xvPwNyIdDEdwWs2CoU1PK5F36OegCTjZK+IHH2MA5ghxECp+kgjAFa9D5xxW09GddKUpmMaMmy4x/roDSTceLg==}
+  '@tonaljs/chord-type@5.5.1':
+    resolution: {integrity: sha512-51IRGxIMQlxa3oQ/EQKm0lGoBKV9BNgDr2wuFT/ekKEwUNT9LL/RjIW+LBkf+4UNboOLblsCVmM5FMFOurobdg==}
 
-  '@tonaljs/chord@6.9.0':
-    resolution: {integrity: sha512-TYwc6HX8dC5+88v549iHsipaw64h/4VmkjrCgdJJfQacVxQvQ5kNJig7tCY6JWmZf0MtPCov1cJv8/vaj1NbSw==}
+  '@tonaljs/chord@6.9.1':
+    resolution: {integrity: sha512-Qn1AW1nBrZqel0Ziy0pcT41SWwKASJm5CQgimK01cEqHKMcZVFfGnMBrGUmKlTj+x221R46mJNpEsLucPbGTzg==}
 
   '@tonaljs/collection@4.9.4':
     resolution: {integrity: sha512-u8bQu7mDqnemtF3OiUfeZ08L0RbB3Fi1IGN60eWyE9JZlPRodrYDfjGdUNARDl7GF+hjQDIbT9sNb3QtqjHkNg==}
@@ -2459,8 +2459,8 @@ packages:
   '@tonaljs/interval@5.2.1':
     resolution: {integrity: sha512-pY1/cEQr2wENqjZGyMTgL/xvVUDU78YbalNJjrW4Kh8WgFm6wO/PTrQsYNWV71It82zmvy+cS8yCo8D2bCbErw==}
 
-  '@tonaljs/key@4.15.0':
-    resolution: {integrity: sha512-NHBZn4xaXdr/AYRu7as3/xkfe9G3BQ00H1/FeuArwDewXV2q5xEZ1D89ZHhtNqsSBK9kT8CG+2ZGGTTUPO+xdQ==}
+  '@tonaljs/key@4.15.1':
+    resolution: {integrity: sha512-zzPBsu4HQmM6OtkH0UtIxDayjsn2op2d/mExSlW8Dz1xdrVzBKqEoAQg5y8kB5w9CbTW8OO74xuSge6GxH5D7A==}
 
   '@tonaljs/midi@4.12.0':
     resolution: {integrity: sha512-c1C5GbfV/tLkmXfyduYXn9uh1kKoRyyUK6/4YLT7i/zEh3m/SE+EVlxvv0DtjQ5w0qr7rV/pFtiz/mAtFNFUjg==}
@@ -2468,8 +2468,8 @@ packages:
   '@tonaljs/mode@4.9.12':
     resolution: {integrity: sha512-dRInuvQPaUfkcfXNLwNhmftXS3rtD1g/W7ZnVRNIVZ6Tfjz4RTCrgjEwkMOWY3qM5hK3XFxHtWfE8zXwtpggvA==}
 
-  '@tonaljs/note@4.14.2':
-    resolution: {integrity: sha512-PpK7l9X5m4c2U6SDO4T03NVU1fR7vx2Fz5WcqQU4U72KMp9+h58/RSV5HoDNtXInO5W0uVeNPNM1XWODKnFN1g==}
+  '@tonaljs/note@4.14.3':
+    resolution: {integrity: sha512-7ousDd9G2qXoTrXoFsIQ8RU7cJ0jLwol7CWMK48ZZ2c8XNYGDoFKDwi+S4xlqBxqWjzIpDL9yu3NFzBEbnAK7w==}
 
   '@tonaljs/pattern@1.0.1':
     resolution: {integrity: sha512-QfDsKIJ5UTMKJAo5olF130BJIJF/VUZv7ncZYzpvxl9uzcFl45mcYAtVBTXXUcR/4vdcAWV6+qGk0ZnzKra93A==}
@@ -2489,14 +2489,14 @@ packages:
   '@tonaljs/pitch@5.0.5':
     resolution: {integrity: sha512-hSjevO+GpSYo9yLRNjooNkPE9csBxRZJFM6512faxf4YWBOoYhJdomvIpzCQmKr6jsvKXrknFn2rURsskwjT4w==}
 
-  '@tonaljs/progression@4.12.1':
-    resolution: {integrity: sha512-SOKazAZQKQYXrgD2BSLaOSrZRQfaJDaRERhqZdyZXJEZzTKtNRxNQhvRG0OBZYnoSV5P4oY8xGnwEj3JJIhAug==}
+  '@tonaljs/progression@4.12.2':
+    resolution: {integrity: sha512-tioX/wGqOEGKL398EyLJOSOn+4HMwWVqyh41VVpFMV/+Pzy9YU49dUYzmm5WMnGSN4FjwUOew0/EMEx8bUDxYw==}
 
   '@tonaljs/range@4.9.12':
     resolution: {integrity: sha512-Xpq70Jr0ymjqpRxuTCtiSMGwchP7hSXJVWF9BKrA14VB5X9TxJZPSnOw4VsUS0tpfvhoQBkVW7w/TALqpFswyA==}
 
-  '@tonaljs/rhythm-pattern@1.1.1':
-    resolution: {integrity: sha512-MI5sW4l+fPr6+7cjii73AQ0SnonQi0zo1TDSL42LJymSBxpWz2bk9YJNr6p2WY1ny7W7U5Y8y4ehEkKojM+yfw==}
+  '@tonaljs/rhythm-pattern@1.1.2':
+    resolution: {integrity: sha512-8/ti/udRLKijblMGJkp3wQAxuTbj7wKFASovyFodmcWw77P8lGYfBV8S0d06ZOFO+bLRil0c/j6afyIHe8KNVQ==}
 
   '@tonaljs/roman-numeral@4.10.4':
     resolution: {integrity: sha512-xMvbcmkjXjqN1gWHd+j3fg9FMnow/APsfeHXOd0AHpkyxkfN80VTWasXOCdBomBAzLWBEiMLWNLJFIFpPdXmcg==}
@@ -2504,8 +2504,8 @@ packages:
   '@tonaljs/scale-type@4.11.0':
     resolution: {integrity: sha512-3U9w4ehI6KA1fAY2i7MFpUCybNIS2/J8uVc2zQbnIfvpnxa6p5qrGB7CvVKOIJGo5ogiWT5ycJbfnowj8tBR0g==}
 
-  '@tonaljs/scale@4.17.2':
-    resolution: {integrity: sha512-Piv7UrYdQUXGTNI8IZsiOYe9j2yAGk28yofxcnuO/IIIyeeqAuYZjJdONTPRtSRdARCVuajSHAYj/XC5nfkTPw==}
+  '@tonaljs/scale@4.17.3':
+    resolution: {integrity: sha512-DHT0gkRiz1G4mQf/NThSQzmPUwvpjXkB4HQJZVPgDRPMKaiRZZ0RvFwHFh5lomG2RitpdN/yqI0qKJlsRXxGeQ==}
 
   '@tonaljs/time-signature@4.10.4':
     resolution: {integrity: sha512-CWraMSKMdBijPbz9AuJLJ04T0jgAKyZU6ld77l0pPwwXx8C1yGiOOPMr4VLjr5k7t8ONFnpXDHWmusXJDPTTlw==}
@@ -2513,14 +2513,14 @@ packages:
   '@tonaljs/time@1.1.0':
     resolution: {integrity: sha512-Pagew83S8cAVGWI/450nZFwScTAwc2OLe8sPxgRprQz3UlHA/G4pCJTRj1tLGJWzZjNCpZY/MUiLjTflPQSSxQ==}
 
-  '@tonaljs/voice-leading@5.2.6':
-    resolution: {integrity: sha512-WHJmTV74QR0Oyrt93N8/D4urk/dXiBD3SM6xWlahIoN7nT4NW+SzB3eChSQNfTekNY4IShH1ML7DXD9gRU6MPA==}
+  '@tonaljs/voice-leading@5.2.7':
+    resolution: {integrity: sha512-cc3SqBTC3/BzmQOkaazxbE2hRHdLr5aupnACw0mYs87Z7fuj/K/AwcsOkKE+XcfR/tUYPIVZ8svb4UisDBbS2Q==}
 
-  '@tonaljs/voicing-dictionary@5.1.18':
-    resolution: {integrity: sha512-xtfEj4dFj3u4og8jOjbyFs4piU/aXO3KpO1hJyfG6Y4wAkNA8oOP73NnxDflo4SlPrn5kpYc/XW9iBxCCPwweA==}
+  '@tonaljs/voicing-dictionary@5.1.19':
+    resolution: {integrity: sha512-yA9Z3x+I2Vbq8zozgZpgFz8Am8EcSFZXTt0gnb+kFsEqInUah8RcdKE9VrqxdbkHHivSOZuEnUItQ2lsuJXt0A==}
 
-  '@tonaljs/voicing@5.4.6':
-    resolution: {integrity: sha512-TYodVa3a0K5PEjCOzERfKdulcUBFfwXGEelZzWlvIUR4SeWv1JhJzghHXgZ4JL21E02KkPfAgGhhMtgPQRrQiQ==}
+  '@tonaljs/voicing@5.4.7':
+    resolution: {integrity: sha512-cLIUucAYnFKyTH255BdvGSTgDaEzUeRvxT5wxbUoM3YEjjVasf7yJOTRV0GdYuukr65SK/N6kR/D9hbwpNRuFw==}
 
   '@tsrs/darwin-arm64@7.1.0':
     resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==}
@@ -3592,11 +3592,11 @@ packages:
   fast-uri@3.1.9:
     resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
 
-  fast-xml-builder@1.3.2:
-    resolution: {integrity: sha512-OX91VSlShLPDgRZV7tk/YQ4l8tT75QziF5Ixg8g4PFbCVPjuTWwN+yQfAxLJ0dufJpprdOd6HlM74Jhd39TcBQ==}
+  fast-xml-builder@1.3.4:
+    resolution: {integrity: sha512-BKUAe8H4sxOXpBILAojILqaAyQnqHvBRajhRAO+in9Qojq/4Moq4X3r8e29XcU+0rbyohDkflx7K4QZHtB9gpg==}
 
-  fast-xml-parser@5.12.1:
-    resolution: {integrity: sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==}
+  fast-xml-parser@5.12.2:
+    resolution: {integrity: sha512-41m7UgssYJpDLS/25I6IS+4ESRp3Qc4MJUKhTKM/nRw9mBvSvu+/VkwAFW7rSrpMNF9ZrEZC3zcZMf7wsgd65Q==}
     hasBin: true
 
   fault@1.0.4:
@@ -3965,8 +3965,8 @@ packages:
     resolution: {integrity: sha512-mE00Gnza5EEB3Ds0HfMyllZzbBrmLOX3vfWoj9A9PEnTfratQ/BcaJOuMhnkhjXvb2+FkY3VuHqtAGpTPmglFQ==}
     engines: {node: '>=18'}
 
-  is-unsafe@2.0.3:
-    resolution: {integrity: sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ==}
+  is-unsafe@2.0.4:
+    resolution: {integrity: sha512-H9vAIRrT2wGRwuNu3aj9L7RbsMfNT5tFa0UdnXs+hEedXa6Ai8WiXlqdeRsp6KMrH111S+NwyBlYEwDpSgXhlQ==}
 
   is-weakmap@2.0.2:
     resolution: {integrity: sha512-K5pXYOm9wqY1RgjpL3YTkF39tni1XajUIkawTLUo9EZEVUFga5gSQJF8nNS7ZwJQ02y+1YCNYcMh+HIf1ZqE+w==}
@@ -5105,8 +5105,8 @@ packages:
     resolution: {integrity: sha512-A5F0cM6+mDleacLIEUkmfpkBbnHJFV1d2rprHU2MXNk7mlxHq2zGojA+SRvQD1RoMo9gqjZPWEaKG4v1BQ48lw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  tonal@6.20.0:
-    resolution: {integrity: sha512-LC1vqeatKg2Z4jKuSDC9bK/AcQJXe/YXYuq9fO1JwR3XyIXRA4IiOfEKZqmprfJVZm6pxCRKkOKIv4NP2ZhjCw==}
+  tonal@6.20.1:
+    resolution: {integrity: sha512-C9gnPN7DW/SkWSXDDMwy4wqL70mON9nCwBTdT0fMM0YU6IY9/hLt5+FZka/7h08CMqKLMj4jZvJJj0A9TDDiiQ==}
 
   totalist@3.0.1:
     resolution: {integrity: sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ==}
@@ -5119,8 +5119,8 @@ packages:
   trough@1.0.5:
     resolution: {integrity: sha512-rvuRbTarPXmMb79SmzEp8aqXNKcK+y0XaB298IXueQ8I2PsrATcPBCSPyK/dDNa2iWOhKlfNnOjdAOTBU/nkFA==}
 
-  ts-content-mapper@0.1.1:
-    resolution: {integrity: sha512-Lkci00riJ6+7cPxwhC6ENLTVEcT8vXb0zFeatJQ1fQInkcS0HWDyN/zE/SKWRxNHW7mev3OURfMUbUA+F3+WCA==}
+  ts-content-mapper@0.2.0:
+    resolution: {integrity: sha512-QlfhRN1otaytZ9BPF10ZUmTEnZZWz2NryJqdBULtbVHZWhk3ncixiXtmy5tPoqJQf4GaiQ1OoYoO33q7U9rZZw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   tsrs@7.1.0:
@@ -6562,12 +6562,12 @@ snapshots:
       '@pnpm/workspace.workspace-manifest-reader': 1100.3.4
       '@pnpm/workspace.workspace-manifest-writer': 1100.2.13
 
-  '@r_masseater/lumbrixa@0.1.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))':
+  '@r_masseater/lumbrixa@0.1.1(@effect/platform-node-shared@4.2.2(effect@4.2.2))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22))(effect@4.2.2)(ts-content-mapper@0.2.0)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))':
     dependencies:
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2)
       '@r_masseater/quinvaro': 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2)(minimatch@11.0.22)
       effect: 4.2.2
-      ts-content-mapper: 0.1.1
+      ts-content-mapper: 0.2.0
     optionalDependencies:
       vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
@@ -7347,28 +7347,28 @@ snapshots:
     dependencies:
       '@tonaljs/pitch-note': 6.2.2
 
-  '@tonaljs/chart@1.2.1':
+  '@tonaljs/chart@1.2.2':
     dependencies:
-      '@tonaljs/chord': 6.9.0
+      '@tonaljs/chord': 6.9.1
       '@tonaljs/time': 1.1.0
 
-  '@tonaljs/chord-detect@4.12.1':
+  '@tonaljs/chord-detect@4.12.2':
     dependencies:
-      '@tonaljs/chord-type': 5.5.0
+      '@tonaljs/chord-type': 5.5.1
       '@tonaljs/pcset': 4.10.9
       '@tonaljs/pitch-distance': 5.1.4
       '@tonaljs/pitch-interval': 6.4.2
       '@tonaljs/pitch-note': 6.2.2
 
-  '@tonaljs/chord-type@5.5.0':
+  '@tonaljs/chord-type@5.5.1':
     dependencies:
       '@tonaljs/pcset': 4.10.9
       '@tonaljs/pitch-interval': 6.4.2
 
-  '@tonaljs/chord@6.9.0':
+  '@tonaljs/chord@6.9.1':
     dependencies:
-      '@tonaljs/chord-detect': 4.12.1
-      '@tonaljs/chord-type': 5.5.0
+      '@tonaljs/chord-detect': 4.12.2
+      '@tonaljs/chord-type': 5.5.1
       '@tonaljs/collection': 4.9.4
       '@tonaljs/interval': 5.2.1
       '@tonaljs/pcset': 4.10.9
@@ -7393,14 +7393,14 @@ snapshots:
       '@tonaljs/pitch-distance': 5.1.4
       '@tonaljs/pitch-interval': 6.4.2
 
-  '@tonaljs/key@4.15.0':
+  '@tonaljs/key@4.15.1':
     dependencies:
-      '@tonaljs/chord': 6.9.0
-      '@tonaljs/note': 4.14.2
+      '@tonaljs/chord': 6.9.1
+      '@tonaljs/note': 4.14.3
       '@tonaljs/pitch-distance': 5.1.4
       '@tonaljs/pitch-interval': 6.4.2
       '@tonaljs/pitch-note': 6.2.2
-      '@tonaljs/progression': 4.12.1
+      '@tonaljs/progression': 4.12.2
       '@tonaljs/roman-numeral': 4.10.4
       '@tonaljs/scale-type': 4.11.0
       '@tonaljs/time': 1.1.0
@@ -7418,7 +7418,7 @@ snapshots:
       '@tonaljs/pitch-note': 6.2.2
       '@tonaljs/scale-type': 4.11.0
 
-  '@tonaljs/note@4.14.2':
+  '@tonaljs/note@4.14.3':
     dependencies:
       '@tonaljs/midi': 4.12.0
       '@tonaljs/pitch': 5.0.5
@@ -7452,10 +7452,10 @@ snapshots:
 
   '@tonaljs/pitch@5.0.5': {}
 
-  '@tonaljs/progression@4.12.1':
+  '@tonaljs/progression@4.12.2':
     dependencies:
-      '@tonaljs/chord': 6.9.0
-      '@tonaljs/chord-type': 5.5.0
+      '@tonaljs/chord': 6.9.1
+      '@tonaljs/chord-type': 5.5.1
       '@tonaljs/pitch-distance': 5.1.4
       '@tonaljs/pitch-interval': 6.4.2
       '@tonaljs/pitch-note': 6.2.2
@@ -7466,7 +7466,7 @@ snapshots:
       '@tonaljs/collection': 4.9.4
       '@tonaljs/midi': 4.12.0
 
-  '@tonaljs/rhythm-pattern@1.1.1': {}
+  '@tonaljs/rhythm-pattern@1.1.2': {}
 
   '@tonaljs/roman-numeral@4.10.4':
     dependencies:
@@ -7478,13 +7478,13 @@ snapshots:
     dependencies:
       '@tonaljs/pcset': 4.10.9
 
-  '@tonaljs/scale@4.17.2':
+  '@tonaljs/scale@4.17.3':
     dependencies:
-      '@tonaljs/chord': 6.9.0
-      '@tonaljs/chord-detect': 4.12.1
-      '@tonaljs/chord-type': 5.5.0
+      '@tonaljs/chord': 6.9.1
+      '@tonaljs/chord-detect': 4.12.2
+      '@tonaljs/chord-type': 5.5.1
       '@tonaljs/collection': 4.9.4
-      '@tonaljs/note': 4.14.2
+      '@tonaljs/note': 4.14.3
       '@tonaljs/pcset': 4.10.9
       '@tonaljs/pitch-distance': 5.1.4
       '@tonaljs/pitch-note': 6.2.2
@@ -7497,24 +7497,24 @@ snapshots:
       '@tonaljs/duration-value': 4.9.3
       '@tonaljs/time-signature': 4.10.4
 
-  '@tonaljs/voice-leading@5.2.6':
+  '@tonaljs/voice-leading@5.2.7':
     dependencies:
-      '@tonaljs/note': 4.14.2
+      '@tonaljs/note': 4.14.3
 
-  '@tonaljs/voicing-dictionary@5.1.18':
+  '@tonaljs/voicing-dictionary@5.1.19':
     dependencies:
-      '@tonaljs/chord': 6.9.0
-      '@tonaljs/note': 4.14.2
-      '@tonaljs/voice-leading': 5.2.6
+      '@tonaljs/chord': 6.9.1
+      '@tonaljs/note': 4.14.3
+      '@tonaljs/voice-leading': 5.2.7
 
-  '@tonaljs/voicing@5.4.6':
+  '@tonaljs/voicing@5.4.7':
     dependencies:
-      '@tonaljs/chord': 6.9.0
+      '@tonaljs/chord': 6.9.1
       '@tonaljs/interval': 5.2.1
-      '@tonaljs/note': 4.14.2
+      '@tonaljs/note': 4.14.3
       '@tonaljs/range': 4.9.12
-      '@tonaljs/voice-leading': 5.2.6
-      '@tonaljs/voicing-dictionary': 5.1.18
+      '@tonaljs/voice-leading': 5.2.7
+      '@tonaljs/voicing-dictionary': 5.1.19
 
   '@tsrs/darwin-arm64@7.1.0':
     optional: true
@@ -8433,16 +8433,16 @@ snapshots:
 
   fast-uri@3.1.9: {}
 
-  fast-xml-builder@1.3.2:
+  fast-xml-builder@1.3.4:
     dependencies:
       path-expression-matcher: 1.6.2
       xml-naming: 0.3.1
 
-  fast-xml-parser@5.12.1:
+  fast-xml-parser@5.12.2:
     dependencies:
       '@nodable/entities': 3.1.0
-      fast-xml-builder: 1.3.2
-      is-unsafe: 2.0.3
+      fast-xml-builder: 1.3.4
+      is-unsafe: 2.0.4
       path-expression-matcher: 1.6.2
       strnum: 2.5.1
       xml-naming: 0.3.1
@@ -8818,7 +8818,7 @@ snapshots:
 
   is-unicode-supported@2.1.0: {}
 
-  is-unsafe@2.0.3: {}
+  is-unsafe@2.0.4: {}
 
   is-weakmap@2.0.2: {}
 
@@ -10375,34 +10375,34 @@ snapshots:
     dependencies:
       eslint-visitor-keys: 5.0.1
 
-  tonal@6.20.0:
+  tonal@6.20.1:
     dependencies:
       '@tonaljs/abc-notation': 4.9.8
       '@tonaljs/array': 4.8.10
-      '@tonaljs/chart': 1.2.1
-      '@tonaljs/chord': 6.9.0
-      '@tonaljs/chord-type': 5.5.0
+      '@tonaljs/chart': 1.2.2
+      '@tonaljs/chord': 6.9.1
+      '@tonaljs/chord-type': 5.5.1
       '@tonaljs/collection': 4.9.4
       '@tonaljs/core': 5.1.2
       '@tonaljs/duration-value': 4.9.3
       '@tonaljs/interval': 5.2.1
-      '@tonaljs/key': 4.15.0
+      '@tonaljs/key': 4.15.1
       '@tonaljs/midi': 4.12.0
       '@tonaljs/mode': 4.9.12
-      '@tonaljs/note': 4.14.2
+      '@tonaljs/note': 4.14.3
       '@tonaljs/pattern': 1.0.1
       '@tonaljs/pcset': 4.10.9
-      '@tonaljs/progression': 4.12.1
+      '@tonaljs/progression': 4.12.2
       '@tonaljs/range': 4.9.12
-      '@tonaljs/rhythm-pattern': 1.1.1
+      '@tonaljs/rhythm-pattern': 1.1.2
       '@tonaljs/roman-numeral': 4.10.4
-      '@tonaljs/scale': 4.17.2
+      '@tonaljs/scale': 4.17.3
       '@tonaljs/scale-type': 4.11.0
       '@tonaljs/time': 1.1.0
       '@tonaljs/time-signature': 4.10.4
-      '@tonaljs/voice-leading': 5.2.6
-      '@tonaljs/voicing': 5.4.6
-      '@tonaljs/voicing-dictionary': 5.1.18
+      '@tonaljs/voice-leading': 5.2.7
+      '@tonaljs/voicing': 5.4.7
+      '@tonaljs/voicing-dictionary': 5.1.19
 
   totalist@3.0.1: {}
 
@@ -10416,7 +10416,7 @@ snapshots:
 
   trough@1.0.5: {}
 
-  ts-content-mapper@0.1.1:
+  ts-content-mapper@0.2.0:
     dependencies:
       vscode-jsonrpc: 10.0.2
 
