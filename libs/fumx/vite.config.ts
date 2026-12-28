@@ -15,7 +15,7 @@ export default defineConfig({
       grammar: "langium generate",
       "grammar:check": "langium generate && git diff --exit-code -- generated",
       typecheck: "tsrs --runExternalCode",
-      test: { command: "blood test blood && vp test run", cache: lockedCache() },
+      test: { command: "blood pkg fetch && blood test blood && vp test run", cache: lockedCache() },
       build: { command: "vp pack", cache: lockedCache() },
       verify: { command: [], dependsOn: ["grammar:check", "typecheck", "build"] },
     },
