@@ -15,7 +15,7 @@ catalog:
   fast-check: 4.11.1
   publint: 0.3.25
   string-width: 9.0.0
-  "@r_masseater/msch": 0.212.2
+  "@r_masseater/msch": 0.212.9
   "@r_masseater/vpa": 0.10.3
   "@r_masseater/vpa-lintframe": 0.15.2
   ableton-als: 0.5.2
