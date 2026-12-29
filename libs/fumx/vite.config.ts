@@ -13,7 +13,16 @@ export default defineConfig({
   run: {
     tasks: {
       grammar: "langium generate",
-      "grammar:check": "langium generate && git diff --exit-code -- generated",
+      "grammar:check": {
+        command: [
+          "rm -rf node_modules/.grammar",
+          "mkdir -p node_modules/.grammar",
+          "cp -R langium-config.json src node_modules/.grammar/",
+          "langium generate --file node_modules/.grammar/langium-config.json",
+          "diff -r generated node_modules/.grammar/generated",
+        ],
+        cache: false,
+      },
       typecheck: "tsrs --runExternalCode",
       test: { command: "vp test run", cache: lockedCache() },
       build: { command: "vp pack", cache: lockedCache() },
