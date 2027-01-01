@@ -4,7 +4,7 @@ import { fumx } from "@r_masseater/fumx";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Effect, pipe } from "effect";
 
-import { recommended } from "./index.ts";
+import { recommended } from "./fumx-rules.ts";
 import type { RuleEntry } from "./song-types.ts";
 
 type RuleOptions = Exclude<RuleEntry, string>[1];
