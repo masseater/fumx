@@ -23,7 +23,7 @@ catalog:
   langium: 4.5.0
   langium-cli: 4.5.0
   midi-file: 1.2.4
-  tonal: 6.20.1
+  tonal: 6.20.2
   ts-content-mapper: 0.2.0
   verovio: 6.5.0
   vscode-languageserver: 11.0.2
