@@ -1,9 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Number as Num, Option, Predicate, Record as Rec, pipe } from "effect";
+import { Effect, Number as Num, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { midiOf } from "#/pitch.ts";
-import { InvalidOptions, refuseUnknown } from "#/rule-options.ts";
-import type { Rule, RuleOptions, Sounding } from "#/song-types.ts";
+import type { Rule, Sounding } from "#/song-types.ts";
 import { reporterOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
 
@@ -27,38 +26,26 @@ interface Bounds {
   readonly name: string;
 }
 
-/** @hime5 fumx-rules.part-range.ranges-key */
-const RANGES = "ranges";
-
-/** @hime5 fumx-rules.part-range.range-length */
-const RANGE_LENGTH = 2;
-
-const isRange = (value: unknown): value is Range =>
-  Arr.isArray(value) && value.length === RANGE_LENGTH && pipe(value, Arr.every(Predicate.isString));
-
 const boundsOf = ([low, high]: Range): Option.Option<Bounds> =>
-  Option.all({ low: midiOf(low), high: midiOf(high), name: Option.some(`${low}-${high}`) });
-
-const boundsAt = (value: unknown, key: string): Bounds =>
   pipe(
-    Option.liftPredicate(value, isRange),
-    Option.flatMap(boundsOf),
-    Option.filter(({ low, high }) => low <= high),
-    Option.getOrThrowWith(() =>
-      InvalidOptions.make({
-        message: `the range of ${key} must be two pitches from low to high, such as ["A3", "E5"]`,
-      }),
-    ),
+    Option.all({ low: midiOf(low), high: midiOf(high), name: Option.some(`${low}-${high}`) }),
+    Option.filter((bounds) => bounds.low <= bounds.high),
   );
 
-const rangesOf = (options: RuleOptions): Readonly<Record<string, Bounds>> => {
-  refuseUnknown([RANGES])(options);
-  const given = options[RANGES] ?? {};
-  if (!Predicate.isObject(given)) {
-    throw InvalidOptions.make({ message: `${RANGES} must map a track or a role to its range` });
-  }
-  return pipe({ ...DEFAULT_RANGES, ...given }, Rec.map(boundsAt));
-};
+/** @hime5 fumx-rules.part-range.range-schema */
+const RangeSchema = Schema.Tuple([Schema.String, Schema.String]).check(
+  Schema.makeFilter((range) => Option.isSome(boundsOf(range)), {
+    expected: 'two pitches from low to high, such as ["A3", "E5"]',
+  }),
+);
+
+/** @hime5 fumx-rules.part-range.ranges-schema */
+const RangesSchema = Schema.Record(Schema.String, RangeSchema).pipe(
+  Schema.withDecodingDefaultKey(Effect.succeed({})),
+);
+
+/** @hime5 fumx-rules.part-range.options */
+const Options = Schema.Struct({ ranges: RangesSchema });
 
 const boundsFor =
   (ranges: Readonly<Record<string, Bounds>>) =>
@@ -90,9 +77,11 @@ const checkNote =
 /** @hime5 fumx-rules.check-pop.part-range */
 export const partRange: Rule = defineRule({
   meta: { description: "Each part stays inside the range its singer or instrument can play" },
+  options: Options,
   check: (context) => {
     const check = checkNote(reporterOf(context));
-    const lookup = boundsFor(rangesOf(context.options));
+    const ranges = { ...DEFAULT_RANGES, ...context.options.ranges };
+    const lookup = pipe(ranges, Rec.map(boundsOf), Rec.getSomes, boundsFor);
     for (const sounding of context.soundings) {
       for (const bounds of Option.toArray(lookup(sounding))) {
         check(sounding, bounds);

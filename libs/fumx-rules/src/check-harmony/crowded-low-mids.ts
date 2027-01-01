@@ -1,8 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
 import { firstIndexIn, ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, Order, pipe } from "effect";
+import { Array as Arr, Option, Order, Schema, pipe } from "effect";
 
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Bar, Rule, Sounding } from "#/song-types.ts";
 import { hasRole, isPitched, reporterOf, soundingAt } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
@@ -28,7 +28,8 @@ const LOW_MID_CEILING = 59;
 /** @hime5 fumx-rules.crowded-low-mids.default-max */
 const DEFAULT_MAX = 3;
 
-const optionsOf = numberOptions({ max: DEFAULT_MAX });
+/** @hime5 fumx-rules.crowded-low-mids.options */
+const Options = Schema.Struct({ max: numberOr(DEFAULT_MAX) });
 
 const floorOf = (sounding: Sounding): number => {
   if (hasRole(["bass"])(sounding)) {
@@ -114,13 +115,14 @@ const checkBar =
 /** @hime5 fumx-rules.crowded-low-mids.rule */
 export const crowdedLowMids: Rule = defineRule({
   meta: { description: "Few notes pile up between A2 and B3 at once" },
+  options: Options,
   check: (context) => {
     const low = pipe(context.soundings, Arr.filter(inLowMids));
     const check = checkBar({
       report: reporterOf(context),
       stepsOf: stepsIn(low),
       crowdAt: crowdIn(low),
-      max: optionsOf(context.options).max,
+      max: context.options.max,
     });
     for (const bar of context.song.bars) {
       check(bar);

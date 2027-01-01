@@ -16,8 +16,8 @@ catalog:
   publint: 0.3.25
   string-width: 9.0.0
   "@r_masseater/msch": 0.217.0
-  "@r_masseater/vpa": 0.10.3
-  "@r_masseater/vpa-lintframe": 0.15.3
+  "@r_masseater/vpa": 0.11.2
+  "@r_masseater/vpa-lintframe": 0.16.2
   ableton-als: 0.5.2
   fast-xml-parser: 5.12.2
   langium: 4.5.0

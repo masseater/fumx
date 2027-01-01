@@ -155,22 +155,18 @@ mod tests {
     }
 
     #[test]
-    fn options_that_the_rule_cannot_read_fail_with_its_name() {
-        for (options, reason) in [
-            (
-                json!({ "max": "45" }),
-                r#"invalid type: string "45", expected i64"#,
-            ),
-            (
-                json!({ "max": 45, "most": 1 }),
-                "unknown field `most`, expected `max`",
-            ),
-            (json!({}), "missing field `max`"),
+    fn options_that_the_rule_does_not_take_are_refused_by_name() {
+        for (options, name) in [
+            (json!({ "max": "45" }), r#""max""#),
+            (json!({ "max": 45, "most": 1 }), r#""most""#),
+            (json!({}), r#""max""#),
         ] {
-            assert_eq!(
-                found(&file(), &song(&[]), &options).expect_err("a refusal"),
-                format!("limit failed: could not read the options: {reason}")
+            let refusal = found(&file(), &song(&[]), &options).expect_err("a refusal");
+            assert!(
+                refusal.starts_with("limit does not take these options: "),
+                "{refusal}"
             );
+            assert!(refusal.contains(name), "{refusal} lacks {name}");
         }
     }
 
@@ -179,7 +175,7 @@ mod tests {
         let options = json!({ "max": 45 });
         assert_eq!(
             found(&json!([]), &song(&[]), &options).expect_err("a refusal"),
-            "limit failed: a song is one file, not 0"
+            "a song is one file, not 0"
         );
     }
 

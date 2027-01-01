@@ -40,17 +40,17 @@ export const velocityOf: From<Attributes, number> = (attributes) =>
     onSome: (velocity) => velocity.value ?? FULL,
   });
 
-export const nudgeOf: From<Attributes, number> = (attributes) =>
-  Option.match(firstOf("Nudge")(attributes), {
-    onNone: () => NONE,
-    onSome: (nudge) => millisecondsOf(nudge.time),
-  });
+const nudgeIn =
+  (read: From<string, number>): From<Attributes, number> =>
+  (attributes) =>
+    Option.match(firstOf("Nudge")(attributes), {
+      onNone: () => NONE,
+      onSome: (nudge) => read(nudge.time),
+    });
 
-export const nudgeSecondsOf: From<Attributes, number> = (attributes) =>
-  Option.match(firstOf("Nudge")(attributes), {
-    onNone: () => NONE,
-    onSome: (nudge) => secondsOf(nudge.time),
-  });
+export const nudgeOf = nudgeIn(millisecondsOf);
+
+export const nudgeSecondsOf = nudgeIn(secondsOf);
 
 export const argsOf: From<Attributes, NoteFields["args"]> = (attributes) =>
   pipe(

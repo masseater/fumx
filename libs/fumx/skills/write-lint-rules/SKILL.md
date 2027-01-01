@@ -21,17 +21,17 @@ A rule is a plain object with `meta.description` and a synchronous `check(contex
 ```ts
 // lint/bass-ceiling.ts
 import { definePlugin, defineRule } from "@r_masseater/fumx";
-import { Option, Predicate } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 const C3 = 48;
 
 const bassCeiling = defineRule({
   meta: { description: "The bass stays at or below a pitch" },
+  options: Schema.Struct({
+    max: Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(C3))),
+  }),
   check: (context) => {
-    const { max = C3 } = context.options;
-    if (!Predicate.isNumber(max)) {
-      throw new Error("max must be a number");
-    }
+    const { max } = context.options;
     for (const sounding of context.soundings) {
       const isBass = Option.exists(sounding.role, (role) => role === "bass");
       if (isBass && sounding.midi > max) {
@@ -90,7 +90,7 @@ When reporting from `context.song.notes`, report at `note.sourceLine` and `note.
 
 ### Take options
 
-`context.options` is the second element of the rule's tuple in `rules`, typed as `Record<string, unknown>`. `"error"` alone passes `{}`, so give each option a default, as above. Throw when a value has the wrong type or a key is not one of the rule's options: the run then fails and names the rule, instead of checking the song with the default.
+Declare what the rule takes as `options: Schema.Struct({ … })` beside `meta`. `context.options` is the second element of the rule's tuple in `rules`, decoded with that schema. `"error"` alone passes `{}`, so give each option a default with `Schema.withDecodingDefaultKey`, as above. A key that the schema does not have or a value that does not fit it fails the run before any song is read, and the failure names the rule and the place in the settings. A rule without `options` takes none.
 
 ### Write the rule in Rust
 
@@ -149,7 +149,7 @@ import { nativePlugin } from "@r_masseater/fumx";
 export const rust = nativePlugin(import.meta.url);
 ```
 
-The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe at the tag of the installed version, so a version of `@r_masseater/vpa-lintframe` that differs from that tag fails with `作り直す`. A Rust rule sees the song but not `soundings`: `song.notes()` gives every note with its track, and `song.heard_in(role)` the notes of the tracks in that role that are not muted. Options that do not fit `Options` fail the run with the name of the rule; a rule without options takes `NoOptions`, and a rule that cannot check a song returns `Err(Refused::new(reason))`.
+The plugin goes into `plugins` and its rules into `rules` like a TypeScript one: `"rust/bass-ceiling": "error"`. The crate builds from a git dependency on vpa-lintframe, so a minor version of `@r_masseater/vpa-lintframe` that differs from its tag fails with `作り直す`. A Rust rule sees the song but not `soundings`: `song.notes()` gives every note with its track, and `song.heard_in(role)` the notes of the tracks in that role that are not muted. Options that do not fit `Options` fail the run before any song is read; a rule without options takes `NoOptions`, and a rule that cannot check a song returns `Err(Refused::new(reason))`.
 
 ### Test the rule against song text
 
@@ -214,7 +214,7 @@ for (const note of context.song.notes) {
 
 ### HIGH: a rule that throws
 
-An exception in `check` fails the whole run with `local/bass-ceiling failed: Error: …` and no findings are printed. Guard values of the song that may be missing (`Option`, empty arrays) instead of throwing; throw only for wrong options.
+An exception in `check` fails the whole run with `local/bass-ceiling failed: Error: …` and no findings are printed. Guard values of the song that may be missing (`Option`, empty arrays) instead of throwing, and leave wrong options to the schema.
 
 ### MEDIUM: a mistyped rule id
 

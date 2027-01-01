@@ -2,7 +2,7 @@ import { layer as services } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import type { installAll, defineTool } from "@r_masseater/vpa";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
 import { definePlugin, defineRule, fumx } from "./fumx.ts";
 import type { FumxSettings, Rule } from "./types.ts";
@@ -24,19 +24,19 @@ const LOW_MIDI = 48;
 /** @hime5 fumx.test.lint.path */
 const PATH = "song.fumx";
 
-const maxOf = (options: Readonly<Record<string, unknown>>): number =>
-  pipe(
-    Option.fromUndefinedOr(options["max"]),
-    Option.filter(Predicate.isNumber),
-    Option.getOrElse(() => HIGH_MIDI),
-  );
+/** @hime5 fumx.test.lint.default-max */
+const DefaultMax = Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(HIGH_MIDI)));
+
+/** @hime5 fumx.test.lint.ceiling */
+const Ceiling = Schema.Struct({ max: DefaultMax });
 
 /** @hime5 fumx.test.lint.too-high */
 const tooHigh: Rule = defineRule({
   meta: { description: "Notes stay at or below C5 unless max says otherwise" },
+  options: Ceiling,
   check: (context) => {
     for (const sounding of context.soundings) {
-      if (sounding.midi > maxOf(context.options)) {
+      if (sounding.midi > context.options.max) {
         context.report({
           line: sounding.line,
           column: sounding.column,

@@ -5,7 +5,9 @@ import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Effect, pipe } from "effect";
 
 import { recommended } from "./index.ts";
-import type { RuleOptions } from "./song-types.ts";
+import type { RuleEntry } from "./song-types.ts";
+
+type RuleOptions = Exclude<RuleEntry, string>[1];
 
 /** @hime5 fumx-rules.test.rule-options.song */
 const SONG = `song "test"
@@ -28,34 +30,38 @@ const REFUSED: readonly Refusal[] = [
   {
     rule: "pop/melody-leap",
     options: { maxLeap: 7 },
-    reason: "maxLeap is not an option of this rule; it takes max",
+    reason: '["maxLeap"]: この名前は無い。使えるのは max',
   },
-  { rule: "pop/melody-leap", options: { max: "7" }, reason: "max must be a number" },
+  { rule: "pop/melody-leap", options: { max: "7" }, reason: '["max"]: Expected number, got "7"' },
   {
     rule: "pop/breath",
     options: { second: 4 },
-    reason: "second is not an option of this rule; it takes seconds, rest",
+    reason: '["second"]: この名前は無い。使えるのは seconds, rest',
   },
-  { rule: "harmony/voice-jump", options: { max: ["4"] }, reason: "max must be a number" },
+  {
+    rule: "harmony/voice-jump",
+    options: { max: ["4"] },
+    reason: '["max"]: Expected number, got ["4"]',
+  },
   {
     rule: "pop/part-range",
     options: { range: {} },
-    reason: "range is not an option of this rule; it takes ranges",
+    reason: '["range"]: この名前は無い。使えるのは ranges',
   },
   {
     rule: "pop/part-range",
     options: { ranges: ["A3", "E5"] },
-    reason: "ranges must map a track or a role to its range",
+    reason: '["ranges"]: Expected object, got ["A3","E5"]',
   },
   {
     rule: "pop/part-range",
     options: { ranges: { lead: ["E5", "A3"] } },
-    reason: 'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
+    reason: '["ranges"]["lead"]: Expected two pitches from low to high, such as ["A3", "E5"]',
   },
   {
     rule: "pop/part-range",
     options: { ranges: { lead: ["A3", "H5"] } },
-    reason: 'the range of lead must be two pitches from low to high, such as ["A3", "E5"]',
+    reason: '["ranges"]["lead"]: Expected two pitches from low to high, such as ["A3", "E5"]',
   },
 ];
 

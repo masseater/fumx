@@ -2,18 +2,7 @@ import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { assertUndefined, deepStrictEqual } from "@effect/vitest/utils";
 import type { installAll, defineTool } from "@r_masseater/vpa";
-import {
-  Arbitrary,
-  Array as Arr,
-  Effect,
-  Equal,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  Struct,
-  pipe,
-} from "effect";
+import { Arbitrary, Array as Arr, Effect, Equal, Option, Schema, Struct, pipe } from "effect";
 
 import { readSong } from "#/read-song/index.ts";
 import type { Song } from "#/song/index.ts";
@@ -103,12 +92,11 @@ const textOf = ({ tracks }: Case): string =>
     Arr.join("\n"),
   );
 
-const maxOf = (options: Readonly<Record<string, unknown>>): number =>
-  pipe(
-    Rec.get(options, "max"),
-    Option.filter(Predicate.isNumber),
-    Option.getOrElse(() => CEILING),
-  );
+/** @hime5 fumx.test.native-rules.default-max */
+const DefaultMax = Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(CEILING)));
+
+/** @hime5 fumx.test.native-rules.options */
+const Options = Schema.Struct({ max: DefaultMax });
 
 const loudBass = ({ tracks }: Song): readonly string[] =>
   pipe(
@@ -123,10 +111,11 @@ const PLUGINS = {
     rules: {
       "bass-ceiling": defineRule({
         meta: { description: "The bass stays at or below a pitch" },
+        options: Options,
         check: ({ song, options, report }) => {
           const bass = loudBass(song);
           for (const note of song.notes) {
-            if (Arr.contains(bass, note.track) && note.midi > maxOf(options)) {
+            if (Arr.contains(bass, note.track) && note.midi > options.max) {
               report({
                 line: note.sourceLine,
                 column: note.sourceColumn,
@@ -150,38 +139,44 @@ const answersIn =
       Arr.map(Struct.pick(["file", "line", "column", "message"])),
     );
 
+type Settings = Parameters<typeof linter.resolve>[0]["settings"];
+
+type Entry = NonNullable<Settings["rules"]>[string];
+
+const entryOf = ({ max }: Case): Entry =>
+  Option.match(max, {
+    onNone: (): Entry => "error",
+    onSome: (most): Entry => ["error", { max: most }],
+  });
+
+const agrees = (asked: Case): Effect.Effect<boolean, ToolError, ToolServices> =>
+  Effect.gen(function* agree() {
+    const text = textOf(asked);
+    const entry = entryOf(asked);
+    const rules = yield* linter.resolve({
+      root: "/",
+      file: "a.fumx",
+      settings: {
+        plugins: PLUGINS,
+        rules: { "typescript/bass-ceiling": entry, "rust/bass-ceiling": entry },
+      },
+    });
+    const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+    deepStrictEqual(source.status, "valid");
+    const found = yield* findingsOf({
+      root: "/",
+      file: PATH,
+      path: PATH,
+      text,
+      source,
+      rules,
+    });
+    const answers = answersIn(found);
+    return Equal.equals(answers("rust"), answers("typescript"));
+  });
+
 /** @hime5 fumx.test.native-rules.same-answers */
 const sameAnswers = Effect.gen(function* sameAnswers() {
-  const active = yield* linter.resolve({
-    root: "/",
-    file: "a.fumx",
-    settings: {
-      plugins: PLUGINS,
-      rules: pipe(
-        Rec.keys(PLUGINS),
-        Arr.map((name) => [`${name}/bass-ceiling`, "error"] as const),
-        Rec.fromEntries,
-      ),
-    },
-  });
-  const agrees = (asked: Case): Effect.Effect<boolean, ToolError, ToolServices> =>
-    Effect.gen(function* agree() {
-      const text = textOf(asked);
-      const options = Option.match(asked.max, { onNone: () => ({}), onSome: (max) => ({ max }) });
-      const given = Struct.assign({ options });
-      const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
-      deepStrictEqual(source.status, "valid");
-      const found = yield* findingsOf({
-        root: "/",
-        file: PATH,
-        path: PATH,
-        text,
-        source,
-        rules: pipe(active, Arr.map(given)),
-      });
-      const answers = answersIn(found);
-      return Equal.equals(answers("rust"), answers("typescript"));
-    });
   const result = yield* Arbitrary.checkEffect(Arbitrary.schema(CaseSchema), agrees, {
     runs: RUNS,
   });

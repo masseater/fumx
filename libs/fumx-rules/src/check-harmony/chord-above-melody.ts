@@ -1,7 +1,7 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Schema, pipe } from "effect";
 
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, overlappingPairs, reporterOf } from "#/voices.ts";
 import type { Pair, Reporter } from "#/voices.ts";
@@ -9,7 +9,8 @@ import type { Pair, Reporter } from "#/voices.ts";
 /** @hime5 fumx-rules.chord-above-melody.unison */
 const UNISON = 0;
 
-const optionsOf = numberOptions({ within: UNISON });
+/** @hime5 fumx-rules.chord-above-melody.options */
+const Options = Schema.Struct({ within: numberOr(UNISON) });
 
 const isMelody = hasRole(["melody"]);
 
@@ -49,8 +50,9 @@ const isPart = (sounding: Sounding): boolean => isMelody(sounding) || isHarmony(
 /** @hime5 fumx-rules.chord-above-melody.rule */
 export const chordAboveMelody: Rule = defineRule({
   meta: { description: "Chord parts stay below the lead melody" },
+  options: Options,
   check: (context) => {
-    const check = checkPair(reporterOf(context), optionsOf(context.options).within);
+    const check = checkPair(reporterOf(context), context.options.within);
     for (const pair of overlappingPairs(pipe(context.soundings, Arr.filter(isPart)))) {
       check(pair);
     }

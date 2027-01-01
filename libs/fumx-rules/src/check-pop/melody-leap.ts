@@ -1,8 +1,8 @@
 import { defineRule } from "@r_masseater/fumx";
 import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Schema, pipe } from "effect";
 
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { MELODIC, hasRole, neighborsOf, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
@@ -10,7 +10,8 @@ import type { Reporter } from "#/voices.ts";
 /** @hime5 fumx-rules.melody-leap.octave */
 const OCTAVE = 12;
 
-const optionsOf = numberOptions({ max: OCTAVE });
+/** @hime5 fumx-rules.melody-leap.options */
+const Options = Schema.Struct({ max: numberOr(OCTAVE) });
 
 const checkStep =
   (report: Reporter, max: number) =>
@@ -29,8 +30,9 @@ const checkStep =
 /** @hime5 fumx-rules.check-pop.melody-leap */
 export const melodyLeap: Rule = defineRule({
   meta: { description: "A melody does not jump further than an octave from one note to the next" },
+  options: Options,
   check: (context) => {
-    const check = checkStep(reporterOf(context), optionsOf(context.options).max);
+    const check = checkStep(reporterOf(context), context.options.max);
     const melodic = pipe(context.soundings, Arr.filter(hasRole(MELODIC)));
     for (const track of tracksOf(melodic)) {
       for (const step of neighborsOf(topLineOf(track))) {

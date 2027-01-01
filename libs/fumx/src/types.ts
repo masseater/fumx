@@ -1,5 +1,5 @@
 import type { defineLinter } from "@r_masseater/vpa-lintframe";
-import type { Effect } from "effect";
+import type { Schema } from "effect";
 
 import type { Sounding } from "#/analyze-song/index.ts";
 import type { Song } from "#/song/index.ts";
@@ -8,9 +8,7 @@ import type { OwnSchema } from "./own-schema.ts";
 
 type RuleMeta = Parameters<ReturnType<typeof defineLinter>["defineRule"]>[0];
 
-export type RuleOptions = Effect.Success<
-  ReturnType<ReturnType<typeof defineLinter>["resolve"]>
->[number]["options"];
+type OptionFields = NonNullable<RuleMeta["options"]>["fields"];
 
 /** @hime5 fumx.types.report */
 export interface Report {
@@ -20,19 +18,26 @@ export interface Report {
   readonly detail?: string;
 }
 
-/** @hime5 fumx.types.rule-context */
-export interface RuleContext {
+export interface RuleContext<Options> {
   readonly filename: string;
   readonly song: Song;
   readonly soundings: readonly Sounding[];
-  readonly options: RuleOptions;
+  readonly options: Options;
   readonly report: (report: Report) => void;
 }
 
 /** @hime5 fumx.types.rule */
 export interface Rule extends RuleMeta {
-  readonly check: (context: RuleContext) => void;
+  readonly check: (context: RuleContext<never>) => void;
 }
+
+export interface WrittenRule<Own extends OptionFields> extends RuleMeta {
+  readonly options?: Schema.Struct<Own>;
+  readonly check: (context: RuleContext<Schema.Struct.Type<Own>>) => void;
+}
+
+/** @hime5 fumx.types.define-rule */
+export type DefineRule = <Own extends OptionFields>(rule: WrittenRule<Own>) => Rule;
 
 type Frame = ReturnType<typeof defineLinter<Rule, typeof OwnSchema.fields>>;
 

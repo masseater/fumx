@@ -1,9 +1,9 @@
 import { defineRule } from "@r_masseater/fumx";
 import { ticksPerWhole } from "@r_masseater/fumx/song";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Schema, pipe } from "effect";
 import { Note, VoiceLeading } from "tonal";
 
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, neighborsOf, onsetsOf, reporterOf, tracksOf } from "#/voices.ts";
 import type { Onset, Reporter } from "#/voices.ts";
@@ -20,7 +20,8 @@ const NEARBY_WHOLES = 1.5;
 /** @hime5 fumx-rules.voice-jump.nearby */
 const NEARBY = NEARBY_WHOLES * ticksPerWhole();
 
-const optionsOf = numberOptions({ max: MAJOR_THIRD });
+/** @hime5 fumx-rules.voice-jump.options */
+const Options = Schema.Struct({ max: numberOr(MAJOR_THIRD) });
 
 /** @hime5 fumx-rules.voice-jump.chord */
 interface Chord {
@@ -80,8 +81,9 @@ const chordsOf = (track: readonly Sounding[]): readonly Chord[] =>
 /** @hime5 fumx-rules.voice-jump.rule */
 export const voiceJump: Rule = defineRule({
   meta: { description: "Chord voices move to the nearest note of the next chord" },
+  options: Options,
   check: (context) => {
-    const check = checkChange(reporterOf(context), optionsOf(context.options).max);
+    const check = checkChange(reporterOf(context), context.options.max);
     const harmony = pipe(context.soundings, Arr.filter(hasRole(["harmony"])));
     for (const track of tracksOf(harmony)) {
       for (const change of neighborsOf(chordsOf(track))) {

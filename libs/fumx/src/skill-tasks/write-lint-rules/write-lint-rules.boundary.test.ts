@@ -45,22 +45,22 @@ const POSITION_WORDS = 2;
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.raised-max */
 const RAISED_MAX = 50;
 
-const maxOf = (options: Readonly<Record<string, unknown>>): number =>
-  pipe(
-    Option.fromNullishOr(options["max"]),
-    Option.filter(Predicate.isNumber),
-    Option.getOrElse(() => C3),
-  );
+/** @hime5 fumx.test.skill-tasks.write-lint-rules.default-max */
+const DefaultMax = Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(C3)));
+
+/** @hime5 fumx.test.skill-tasks.write-lint-rules.ceiling */
+const Ceiling = Schema.Struct({ max: DefaultMax });
 
 /** @hime5 fumx.test.skill-tasks.write-lint-rules.expected-plugin */
 const expectedPlugin: Plugin = definePlugin({
   rules: {
     "bass-ceiling": defineRule({
       meta: { description: "The bass stays at or below a pitch" },
+      options: Ceiling,
       check: (context) => {
         for (const sounding of context.soundings) {
           const isBass = Option.exists(sounding.role, (role) => role === "bass");
-          if (isBass && sounding.midi > maxOf(context.options)) {
+          if (isBass && sounding.midi > context.options.max) {
             context.report({
               line: sounding.line,
               column: sounding.column,
@@ -78,6 +78,7 @@ const noteLinePlugin: Plugin = definePlugin({
   rules: {
     "bass-ceiling": defineRule({
       meta: { description: "The bass stays at or below a pitch" },
+      options: Ceiling,
       check: (context) => {
         for (const note of context.song.notes) {
           const track = pipe(
@@ -89,7 +90,7 @@ const noteLinePlugin: Plugin = definePlugin({
             Option.flatMap((found) => found.role),
             Option.exists((role) => role === "bass"),
           );
-          if (isBass && note.midi > maxOf(context.options)) {
+          if (isBass && note.midi > context.options.max) {
             context.report({ line: note.line, message: `${note.spelling} is too high` });
           }
         }

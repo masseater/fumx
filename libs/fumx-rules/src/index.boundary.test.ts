@@ -100,7 +100,7 @@ layer(services)("pop flags a part outside its range and a leap over an octave", 
 }`);
       const found = yield* rulesOf(text, pop());
 
-      expect(found).toStrictEqual(["pop/melody-leap", "pop/part-range"]);
+      expect(found).toStrictEqual(["pop/part-range", "pop/melody-leap"]);
     }),
   );
 });
@@ -177,10 +177,10 @@ bar {
           const found = yield* rulesOf(text, harmony());
 
           expect(Arr.dedupe(found)).toStrictEqual([
+            "harmony/semitone-clash",
             "harmony/chord-above-melody",
             "harmony/crowded-low-mids",
             "harmony/low-interval-limit",
-            "harmony/semitone-clash",
           ]);
         }),
     );

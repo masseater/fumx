@@ -138,7 +138,7 @@ const runNative = (
         root: input.root,
         files: [{ path: input.file, text: Str.empty }],
         read: nativeSongOf(song),
-      })(all),
+      })(all).pipe(Effect.map(({ findings }) => findings)),
   });
 
 /** @internal */
@@ -211,4 +211,4 @@ export const lint: Lint = ({ root, groups }) =>
     (group) =>
       Effect.forEach(group.files, lintFile(root, group.rules), { concurrency: "unbounded" }),
     { concurrency: 1 },
-  ).pipe(Effect.map((found) => pipe(found, Arr.flatten, Arr.flatten)));
+  ).pipe(Effect.map((found) => ({ findings: pipe(found, Arr.flatten, Arr.flatten) })));

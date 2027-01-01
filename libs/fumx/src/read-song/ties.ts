@@ -34,17 +34,15 @@ export interface Tied<Value> {
   readonly problems: readonly Problem[];
 }
 
-const keyOf = (identity: string, start: number): string => `${identity}:${String(start)}`;
+const startOf: From<Tieable, number> = ({ start }) => start;
 
-const startKeyOf =
+const endOf: From<Tieable, number> = ({ start, item }) => start + item.length;
+
+const keyAt =
+  (timeOf: From<Tieable, number>) =>
   <Placed extends Tieable>(identity: From<Placed, string>): From<Placed, string> =>
   (item) =>
-    keyOf(identity(item), item.start);
-
-const endKeyOf =
-  <Placed extends Tieable>(identity: From<Placed, string>): From<Placed, string> =>
-  (item) =>
-    keyOf(identity(item), item.start + item.item.length);
+    `${identity(item)}:${String(timeOf(item))}`;
 
 const danglingProblemsOf: From<Tieable, readonly Problem[]> = ({ item }) =>
   pipe(
@@ -57,30 +55,25 @@ const successorIn = <Placed extends Tieable>(
   identity: From<Placed, string>,
   placed: readonly Placed[],
 ): From<Placed, Option.Option<Placed>> => {
-  const endOf = endKeyOf(identity);
+  const endKeyOf = keyAt(endOf)(identity);
   const tied = pipe(
     placed,
     Arr.filter((item) => Option.isSome(item.item.tie)),
   );
-  const tiedByEnd = pipe(tied, Arr.groupBy(endOf));
-  const ends = new Set(
-    pipe(
-      tied,
-      Arr.map((item) => item.start + item.item.length),
-    ),
-  );
+  const tiedByEnd = pipe(tied, Arr.groupBy(endKeyOf));
+  const ends = new Set(pipe(tied, Arr.map(endOf)));
   const byStart = pipe(
     placed,
     Arr.filter((item) => ends.has(item.start)),
-    Arr.groupBy(startKeyOf(identity)),
+    Arr.groupBy(keyAt(startOf)(identity)),
   );
   return (item) =>
     pipe(
       item.item.tie,
-      Option.flatMap(() => Rec.get(tiedByEnd, endOf(item))),
+      Option.flatMap(() => Rec.get(tiedByEnd, endKeyOf(item))),
       Option.flatMap((sources) =>
         pipe(
-          Rec.get(byStart, endOf(item)),
+          Rec.get(byStart, endKeyOf(item)),
           Option.flatMap((candidates) => Arr.get(candidates, sources.indexOf(item))),
         ),
       ),

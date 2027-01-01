@@ -18,11 +18,13 @@ import { array, constantFrom, integer, oneof, record, uniqueArray } from "fast-c
 import type { Arbitrary } from "fast-check";
 import { Chord, Note as TonalNote } from "tonal";
 
-import type { FumxSettings, Report, Rule, RuleOptions, Song } from "#/song-types.ts";
+import type { FumxSettings, Report, Rule, RuleEntry, Song } from "#/song-types.ts";
 
 import { COMMON_CHORDS } from "./chords.test.fixture.ts";
 import { bachTable } from "./habits.ts";
 import { bach, classical, harmony, pop, progressions, styleRules } from "./index.ts";
+
+type RuleOptions = Exclude<RuleEntry, string>[1];
 
 /** @hime5 fumx-rules.index-test.path */
 const PATH = "/song.fumx";
@@ -1303,6 +1305,11 @@ const rulesIn = (settings: FumxSettings): Rules =>
     Rec.fromEntries,
   );
 
+const isDecoded = (value: unknown): value is never => Predicate.isObject(value);
+
+const decodedOptions = ({ options = Schema.Struct({}) }: Rule, given: RuleOptions): never =>
+  pipe(Schema.decodeOption(options)(given), Option.filter(isDecoded), Option.getOrThrow);
+
 const findingsIn =
   (song: Song, rules: Rules) =>
   (options: Readonly<Record<string, RuleOptions>>, tell: (report: Report) => string): Findings =>
@@ -1314,7 +1321,7 @@ const findingsIn =
           filename: PATH,
           song,
           soundings: soundingsOf(song),
-          options: options[id] ?? {},
+          options: decodedOptions(rule, options[id] ?? {}),
           report: (report) => {
             found.push(`${String(report.line)}:${String(report.column)} ${tell(report)}`);
           },

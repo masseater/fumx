@@ -61,8 +61,8 @@ layer(services)("mix rules check placement and the moves around a section change
       );
 
       expect(found).toStrictEqual([
-        "song.fumx:14:9 mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
         "song.fumx:10:9 mine/keep test style keeps pad pan 0% here [centered pads]",
+        "song.fumx:14:9 mine/fix pad volume ↓ before section is a habit test style is fixing [build-ups]",
       ]);
     }),
   );

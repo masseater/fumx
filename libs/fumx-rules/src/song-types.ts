@@ -25,11 +25,9 @@ export type KeySpan = ReturnType<typeof analyze>["keys"][number];
 
 export type BarRange = ReturnType<typeof analyze>["repeats"][number];
 
-export type Rule = Parameters<typeof defineRule>[0];
+export type Rule = ReturnType<typeof defineRule>;
 
-export type RuleContext = Parameters<Rule["check"]>[0];
-
-export type RuleOptions = RuleContext["options"];
+export type RuleContext = Omit<Parameters<Rule["check"]>[0], "options">;
 
 export type Report = Parameters<RuleContext["report"]>[0];
 

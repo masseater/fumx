@@ -1,9 +1,9 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Number as Num, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { progressionOf } from "#/degrees.ts";
 import type { Step } from "#/degrees.ts";
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Rule } from "#/song-types.ts";
 import { longestContext } from "#/style-table.ts";
 import type { Context, StyleTable } from "#/style-table.ts";
@@ -28,7 +28,11 @@ const FIRST = 1;
 /** @hime5 fumx-rules.rare-transition.never */
 const NEVER = 0;
 
-const limitsOf = numberOptions({ share: DEFAULT_SHARE, seen: DEFAULT_SEEN });
+/** @hime5 fumx-rules.rare-transition.options */
+const LimitsSchema = Schema.Struct({
+  share: numberOr(DEFAULT_SHARE),
+  seen: numberOr(DEFAULT_SEEN),
+});
 
 const percentOf = (count: number, total: number): string =>
   `${String(Math.round((count / total) * PERCENT))}%`;
@@ -42,11 +46,7 @@ const suggestionsOf = (context: Context): string =>
     Arr.join(", "),
   );
 
-/** @hime5 fumx-rules.rare-transition.limits */
-interface Limits {
-  readonly share: number;
-  readonly seen: number;
-}
+type Limits = typeof LimitsSchema.Type;
 
 const checkStep =
   (report: Reporter, table: StyleTable, { share, seen }: Limits) =>
@@ -69,9 +69,10 @@ const checkStep =
 export const rareTransitionOf = (table: StyleTable): Rule =>
   defineRule({
     meta: { description: `Chord changes follow what ${table.name} usually does next` },
+    options: LimitsSchema,
     check: (context) => {
       const steps = progressionOf(context.soundings)(context.song);
-      const check = checkStep(reporterOf(context), table, limitsOf(context.options));
+      const check = checkStep(reporterOf(context), table, context.options);
       const indices = Arr.makeBy(steps.length, (at) => at);
       for (const index of Arr.drop(indices, FIRST)) {
         check(steps, index);

@@ -122,6 +122,10 @@ Wrong:
 
 `rules: { "pop/out-of-keys": "off" }`, or a rule of a plugin that is not in `extends`, makes the whole run fail before any song is read. Check the exact ids in [the rules](references/presets.md).
 
+### HIGH: an `ignores` or `overrides` entry that matches no file
+
+`ignores: ["drafts/**"]` in a repository without a song in `drafts/` fails the run, as does an `overrides` entry whose `files` match nothing. Remove the entry, or fix its glob. Globs that come through `extends` are not judged.
+
 ### HIGH: writing `"warn"`
 
 A finding either fails the check or is not a rule, so `rules` takes only `"error"`, `"off"` and `["error", options]`. `"warn"` fails the decoding of the key.

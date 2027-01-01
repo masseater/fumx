@@ -1,7 +1,7 @@
 import { defineRule } from "@r_masseater/fumx";
-import { Array as Arr, Number as Num, Option, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Schema, pipe } from "effect";
 
-import { numberOptions } from "#/rule-options.ts";
+import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { secondsBetween } from "#/time.ts";
 import type { SecondsBetween } from "#/time.ts";
@@ -17,7 +17,8 @@ const DEFAULT_REST = 0.15;
 /** @hime5 fumx-rules.breath.message-digits */
 const DIGITS = 1;
 
-const optionsOf = numberOptions({ seconds: DEFAULT_SECONDS, rest: DEFAULT_REST });
+/** @hime5 fumx-rules.breath.options */
+const Options = Schema.Struct({ seconds: numberOr(DEFAULT_SECONDS), rest: numberOr(DEFAULT_REST) });
 
 /** @hime5 fumx-rules.breath.phrase */
 type Phrase = Arr.NonEmptyReadonlyArray<Sounding>;
@@ -64,9 +65,10 @@ const checkPhrase =
 /** @hime5 fumx-rules.check-pop.breath */
 export const breath: Rule = defineRule({
   meta: { description: "A sung line leaves room to breathe" },
+  options: Options,
   check: (context) => {
     const secondsOf = secondsBetween(context.song);
-    const { seconds, rest } = optionsOf(context.options);
+    const { seconds, rest } = context.options;
     const check = checkPhrase(reporterOf(context), secondsOf, seconds);
     const split = phrasesOf(secondsOf, rest);
     const melodic = pipe(context.soundings, Arr.filter(hasRole(MELODIC)));
