@@ -9,14 +9,20 @@ import type { SongSource } from "./song-source.ts";
 /** @hime5 fumx.read-song.refused-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.refused-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.refused-test.no-text */
+const NO_TEXT = 0;
 
-/** @hime5 fumx.read-song.refused-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.refused-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.refused-test.lone-message */
+const LONE_MESSAGE = 1;
+
+/** @hime5 fumx.read-song.refused-test.first-place */
+const FIRST_PLACE = 1;
 
 /** @hime5 fumx.read-song.refused-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.refused-test.most-fillers */
 const MOST_FILLERS = 4;
@@ -639,7 +645,7 @@ const placedAfter =
   (issue: string): string => {
     const [place, ...words] = Str.split(issue, " ");
     const [path, ...position] = Str.split(place, ":");
-    const [line = ONE - lines, column = ONE] = pipe(position, Arr.map(Number));
+    const [line = FIRST_PLACE - lines, column = FIRST_PLACE] = pipe(position, Arr.map(Number));
     return `${path}:${String(line + lines)}:${String(column)} ${Arr.join(words, " ")}`;
   };
 
@@ -725,9 +731,9 @@ oracleProperty({
   reached: ({ before, after }, _trace, expected: readonly string[]) =>
     pipe(
       {
-        "lines before the mistake": before.length > NONE,
+        "lines before the mistake": before.length > NO_TEXT,
         "a bar after the mistake": pipe(after, Arr.some(opensBar)),
-        "more than one message": expected.length > ONE,
+        "more than one message": expected.length > LONE_MESSAGE,
       },
       Rec.filter(Boolean),
       Rec.keys,

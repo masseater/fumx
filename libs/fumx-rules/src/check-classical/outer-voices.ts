@@ -1,7 +1,10 @@
+import { roles } from "@r_masseater/fumx/song";
 import { Array as Arr, Function as Func, Option, Order, pipe } from "effect";
 
 import type { Sounding } from "#/song-types.ts";
 import { MELODIC, hasRole, highest, lowest, soundingAt } from "#/voices.ts";
+
+const isBass = hasRole([roles().bass]);
 
 /** @hime5 fumx-rules.outer-voices.outer-pair */
 export interface OuterPair {
@@ -25,7 +28,7 @@ const pickAt = (
 export const outerVoicesOf = Func.memoize(
   (soundings: readonly Sounding[]): readonly OuterPair[] => {
     const melodic = pipe(soundings, Arr.filter(hasRole(MELODIC)));
-    const low = pipe(soundings, Arr.filter(hasRole(["bass"])));
+    const low = pipe(soundings, Arr.filter(isBass));
     const topAt = pickAt(melodic, highest);
     const bottomAt = pickAt(low, lowest);
     const ticks = pipe(

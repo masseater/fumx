@@ -5,7 +5,7 @@ import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Effect, pipe } from "effect";
 
 import { recommended } from "./fumx-rules.ts";
-import type { RuleEntry } from "./song-types.ts";
+import type { RuleEntry } from "./settings-types.ts";
 
 type RuleOptions = Exclude<RuleEntry, string>[1];
 

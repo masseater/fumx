@@ -6,7 +6,6 @@ export type {
   Envelope,
   Level,
   Mix,
-  MixParameter,
   MixPoint,
   TrackMix,
   TrackSend,

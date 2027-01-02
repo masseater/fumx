@@ -2,14 +2,20 @@ import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 
+import { DRUM_CHANNEL } from "./drum-channel.ts";
 import type { Part, TimelineNote } from "./events.ts";
-import { DRUM_CHANNEL } from "./general-midi.ts";
 
-/** @hime5 fumx.groups.none */
-const NONE = 0;
+/** @hime5 fumx.groups.ground-layer */
+const GROUND_LAYER = 0;
 
-/** @hime5 fumx.groups.next */
-const NEXT = 1;
+/** @hime5 fumx.groups.song-start */
+const SONG_START = 0;
+
+/** @hime5 fumx.groups.layer-step */
+const LAYER_STEP = 1;
+
+/** @hime5 fumx.groups.group-step */
+const GROUP_STEP = 1;
 
 export const isDrumPart: From<Part, boolean> = (part) => part.channel === DRUM_CHANNEL;
 
@@ -56,8 +62,8 @@ const layeredIn = (chord: readonly TimelineNote[]): readonly Layered[] => {
   return pipe(
     chord,
     Arr.map((note) => {
-      const layer = layers.get(note.midi) ?? NONE;
-      layers.set(note.midi, layer + NEXT);
+      const layer = layers.get(note.midi) ?? GROUND_LAYER;
+      layers.set(note.midi, layer + LAYER_STEP);
       return { note, layer };
     }),
   );
@@ -104,7 +110,7 @@ const withLyrics =
       groups,
       Arr.map((group, index) => {
         const leads = !pipe(
-          Arr.get(groups, index - NEXT),
+          Arr.get(groups, index - GROUP_STEP),
           Option.exists((previous) => previous.start === group.start),
         );
         const lyric = pipe(
@@ -122,7 +128,7 @@ export const groupsOf: From<Part, readonly Group[]> = (part) => {
 };
 
 const endOfLine: From<Line, number> = (line) =>
-  Option.match(Arr.last(line), { onNone: () => NONE, onSome: (group) => group.end });
+  Option.match(Arr.last(line), { onNone: () => SONG_START, onSome: (group) => group.end });
 
 export const linesOf: From<readonly Group[], readonly Line[]> = (groups) => {
   const lines: Group[][] = [];

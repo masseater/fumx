@@ -11,8 +11,8 @@ import type { Span } from "./layout.ts";
 import { controllerKeyOf } from "./plan.ts";
 import type { PlannedPart } from "./plan.ts";
 
-/** @hime5 fumx.control-lines.next-control */
-const NEXT = 1;
+/** @hime5 fumx.control-lines.control-step */
+const CONTROL_STEP = 1;
 
 const valueText: From<TimelineControl, string> = (control) => {
   if (control.controller.kind === "bend") {
@@ -47,7 +47,7 @@ const cellsOf =
         attributes: [],
         length:
           pipe(
-            Arr.get(controls, index + NEXT),
+            Arr.get(controls, index + CONTROL_STEP),
             Option.match({ onNone: () => endOfSpan(bar), onSome: (next) => next.tick }),
           ) - control.tick,
       })),

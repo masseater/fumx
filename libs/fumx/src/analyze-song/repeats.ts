@@ -4,11 +4,14 @@ import type { Song } from "#/song/index.ts";
 
 import type { BarRange } from "./keys.ts";
 
-/** @hime5 fumx.repeats.first */
-const FIRST = 1;
+/** @hime5 fumx.repeats.opening-bar */
+const OPENING_BAR = 1;
 
-/** @hime5 fumx.repeats.second */
-const SECOND = 2;
+/** @hime5 fumx.repeats.bar-step */
+const BAR_STEP = 1;
+
+/** @hime5 fumx.repeats.bars-apart */
+const BARS_APART = 2;
 
 /** @hime5 fumx.repeats.event-print */
 interface EventPrint {
@@ -54,28 +57,28 @@ const fingerprintOf = (song: Song): ((bar: number) => string) => {
 const repeatOf =
   (prints: readonly string[]) =>
   (bar: number): boolean => {
-    const print = prints[bar - FIRST] ?? "";
-    return print !== "" && print === prints[bar - SECOND];
+    const print = prints[bar - OPENING_BAR] ?? "";
+    return print !== "" && print === prints[bar - BARS_APART];
   };
 
 const runsOf = (repeated: readonly number[]): readonly BarRange[] => {
   const bars = new Set(repeated);
   const heads = pipe(
     repeated,
-    Arr.filter((bar) => !bars.has(bar - FIRST)),
+    Arr.filter((bar) => !bars.has(bar - BAR_STEP)),
   );
   const lasts = pipe(
     repeated,
-    Arr.filter((bar) => !bars.has(bar + FIRST)),
+    Arr.filter((bar) => !bars.has(bar + BAR_STEP)),
   );
   return pipe(
     Arr.zip(heads, lasts),
-    Arr.map(([head, last]) => ({ fromBar: head - FIRST, toBar: last })),
+    Arr.map(([head, last]) => ({ fromBar: head - BAR_STEP, toBar: last })),
   );
 };
 
 export const repeatsOf = (song: Song): readonly BarRange[] => {
   const bars = song.bars.length;
-  const prints = pipe(Arr.range(FIRST, bars), Arr.map(fingerprintOf(song)));
-  return pipe(Arr.range(SECOND, bars), Arr.filter(repeatOf(prints)), runsOf);
+  const prints = pipe(Arr.range(OPENING_BAR, bars), Arr.map(fingerprintOf(song)));
+  return pipe(Arr.range(BARS_APART, bars), Arr.filter(repeatOf(prints)), runsOf);
 };

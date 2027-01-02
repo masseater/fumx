@@ -2,17 +2,18 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 import { MIXER_PARAMETERS } from "#/song/index.ts";
+import type { MixerParameter } from "#/song/index.ts";
 import type {
   BusMix,
   Envelope,
   Level,
   Mix,
-  MixParameter,
   MixPoint,
   TrackMix,
   TrackSend,
 } from "#/timeline/index.ts";
 
+import { flags } from "./live-set.ts";
 import type { AlsMidiTrack, AlsMixer, AlsReturnTrack, LiveSet, Parameter } from "./live-set.ts";
 import { SONG_START, envelopeOf } from "./tempo-map.ts";
 import type { Automated } from "./tempo-map.ts";
@@ -27,11 +28,11 @@ const SILENT_DECIBELS = -70;
 /** @hime5 fumx.mix.audible-send */
 const AUDIBLE_SEND = 0.001;
 
-/** @hime5 fumx.mix.none */
-const NONE = 0;
+/** @hime5 fumx.mix.neutral-level */
+const NEUTRAL_LEVEL = 0;
 
-/** @hime5 fumx.mix.next */
-const NEXT = 1;
+/** @hime5 fumx.mix.resting-point */
+const RESTING_POINT = 1;
 
 /** @hime5 fumx.mix.decimal-base */
 const DECIMAL_BASE = 10;
@@ -44,17 +45,20 @@ const decibelsOf: From<number, number> = (gain) =>
 
 const [VOLUME, PAN] = MIXER_PARAMETERS;
 
-/** @hime5 fumx.mix.values */
-const VALUES: Readonly<Record<MixParameter, From<number, number>>> = {
+/** @hime5 fumx.mix.mix-units */
+const MIX_UNITS: Readonly<Record<MixerParameter, From<number, number>>> = {
   volume: decibelsOf,
   pan: (pan) => pan,
 };
 
 /** @hime5 fumx.mix.resting */
-const RESTING: Readonly<Record<MixParameter, number>> = { volume: NONE, pan: NONE };
+const RESTING: Readonly<Record<MixerParameter, number>> = {
+  volume: NEUTRAL_LEVEL,
+  pan: NEUTRAL_LEVEL,
+};
 
 /** @hime5 fumx.mix.owned */
-type Owned = Readonly<{ owner: Automated; parameter: MixParameter }>;
+type Owned = Readonly<{ owner: Automated; parameter: MixerParameter }>;
 
 const pointsOf =
   ({ owner, parameter }: Owned): From<Parameter, readonly MixPoint[]> =>
@@ -63,7 +67,7 @@ const pointsOf =
       envelopeOf(owner)(control),
       Arr.map((event) => ({
         tick: tickOf(Math.max(event.Time, SONG_START)).tick,
-        value: VALUES[parameter](Number(event.Value)),
+        value: MIX_UNITS[parameter](Number(event.Value)),
       })),
       Arr.filter((point) => Number.isFinite(point.value)),
     );
@@ -78,7 +82,7 @@ const startOf =
       Option.orElse(() =>
         pipe(
           Option.fromUndefinedOr(control.Manual),
-          Option.map((manual) => VALUES[owned.parameter](manual.Value)),
+          Option.map((manual) => MIX_UNITS[owned.parameter](manual.Value)),
         ),
       ),
       Option.getOrElse(() => RESTING[owned.parameter]),
@@ -92,7 +96,7 @@ const levelOf =
     muted: pipe(
       Option.fromUndefinedOr(mixer.Speaker),
       Option.flatMap((speaker) => Option.fromUndefinedOr(speaker.Manual)),
-      Option.exists((manual) => manual.Value === "false"),
+      Option.exists((manual) => manual.Value === flags().off),
     ),
   });
 
@@ -105,7 +109,7 @@ const sendsOf: From<AlsMixer, readonly TrackSend[]> = (mixer) =>
       bus,
       amount: pipe(
         Option.fromUndefinedOr(holder.Send.Manual),
-        Option.match({ onNone: () => NONE, onSome: (manual) => manual.Value }),
+        Option.match({ onNone: () => NEUTRAL_LEVEL, onSome: (manual) => manual.Value }),
       ),
     })),
     Arr.filter((send) => send.amount > AUDIBLE_SEND),
@@ -123,7 +127,7 @@ const envelopesOf =
         parameter,
         points: pointsOf({ owner, parameter })(control),
       })),
-      Arr.filter((envelope) => envelope.points.length > NEXT),
+      Arr.filter((envelope) => envelope.points.length > RESTING_POINT),
     );
 
 const trackMixOf: From<AlsMidiTrack, Option.Option<TrackMix>> = (track) =>
@@ -146,7 +150,7 @@ const busOf =
     level: pipe(
       Option.fromUndefinedOr(track.DeviceChain.Mixer),
       Option.match({
-        onNone: () => ({ decibels: NONE, pan: NONE, muted: false }),
+        onNone: () => ({ decibels: NEUTRAL_LEVEL, pan: NEUTRAL_LEVEL, muted: false }),
         onSome: levelOf(NO_ENVELOPES),
       }),
     ),

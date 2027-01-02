@@ -5,9 +5,8 @@ import { defineConfig } from "vite-plus";
 import { fumx } from "./src/vite.ts";
 
 export default defineConfig({
-  msch: {
+  presets: {
     oracles: true,
-    fallow: { ignoreDependencies: ["langium-cli"] },
   },
   plugins: [fumx()],
   run: {
@@ -26,7 +25,7 @@ export default defineConfig({
       typecheck: "tsrs --runExternalCode",
       test: { command: "vp test run", cache: lockedCache() },
       build: { command: "vp pack", cache: lockedCache() },
-      verify: { command: [], dependsOn: ["grammar:check", "typecheck", "build"] },
+      verify: { command: [], dependsOn: ["grammar:check", "typecheck"] },
     },
   },
   pack: await library({

@@ -16,11 +16,11 @@ const FULL = 127;
 /** @hime5 fumx.voice-lines.default-release */
 const DEFAULT_RELEASE = 64;
 
-/** @hime5 fumx.voice-lines.single-pitch */
-const SINGLE = 1;
+/** @hime5 fumx.voice-lines.lone-pitch */
+const LONE_PITCH = 1;
 
-/** @hime5 fumx.voice-lines.next-bar */
-const NEXT = 1;
+/** @hime5 fumx.voice-lines.fewest-bars */
+const FEWEST_BARS = 1;
 
 /** @hime5 fumx.voice-lines.segment */
 interface Segment {
@@ -43,7 +43,7 @@ const segmentsIn = (bars: readonly Span[]): From<Group, readonly Segment[]> => {
     const first = indexOf((bar) => endOfSpan(bar) > group.start);
     const beyond = indexOf((bar) => bar.start >= group.end);
     return pipe(
-      bars.slice(first, Math.max(beyond, first + NEXT)),
+      bars.slice(first, Math.max(beyond, first + FEWEST_BARS)),
       Arr.map((bar, index) => ({
         bar: first + index,
         group,
@@ -62,7 +62,7 @@ const segmentsByBar =
   };
 
 const pitchesText: From<readonly number[], string> = (midis) => {
-  if (midis.length === SINGLE) {
+  if (midis.length === LONE_PITCH) {
     return Arr.join(pipe(midis, Arr.map(pitchText)), "");
   }
   return `[${Arr.join(pipe(midis, Arr.map(pitchText)), " ")}]`;

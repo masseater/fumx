@@ -21,14 +21,23 @@ const RUNS = 500;
 /** @hime5 fumx-rules.find-habits.habits-test.read-runs */
 const READ_RUNS = 100;
 
-/** @hime5 fumx-rules.find-habits.habits-test.none */
-const NONE = 0;
+/** @hime5 fumx-rules.find-habits.habits-test.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx-rules.find-habits.habits-test.one */
-const ONE = 1;
+/** @hime5 fumx-rules.find-habits.habits-test.no-habits */
+const NO_HABITS = 0;
+
+/** @hime5 fumx-rules.find-habits.habits-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx-rules.find-habits.habits-test.opening-bar */
+const OPENING_BAR = 1;
+
+/** @hime5 fumx-rules.find-habits.habits-test.lone-habit */
+const LONE_HABIT = 1;
 
 /** @hime5 fumx-rules.find-habits.habits-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx-rules.find-habits.habits-test.most */
 const MOST = { songs: 4, chords: 9, bars: 4 };
@@ -125,7 +134,7 @@ const styleSongOf = ({ name, tokens }: Written): StyleSong => ({
   steps: pipe(
     tokens,
     Arr.map((token, index) => {
-      const { bar, line, column } = placeOf({ song: name, bar: index + ONE });
+      const { bar, line, column } = placeOf({ song: name, bar: index + OPENING_BAR });
       return { token, bar, line, column };
     }),
   ),
@@ -137,8 +146,8 @@ const spotsIn = ({ name, tokens }: Written): readonly Spot[] =>
     tokens,
     Arr.map((token, index) => ({
       song: name,
-      bar: index + ONE,
-      before: ` ${Arr.join(tokens.slice(NONE, index), " ")}`,
+      bar: index + OPENING_BAR,
+      before: ` ${Arr.join(tokens.slice(SONG_START, index), " ")}`,
       token,
     })),
   );
@@ -283,8 +292,8 @@ oracleProperty({
   model: habitsIn,
   reached: (_plan, _trace, expected) =>
     statesOf({
-      "a habit": expected.length > NONE,
-      "two habits": expected.length > ONE,
+      "a habit": expected.length > NO_HABITS,
+      "two habits": expected.length > LONE_HABIT,
       "a context of two chords": pipe(
         expected,
         Arr.some(({ context }) => Str.includes(" ")(context)),

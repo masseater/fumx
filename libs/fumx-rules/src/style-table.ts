@@ -26,8 +26,8 @@ export interface Context {
 /** @hime5 fumx-rules.style-table.start */
 const START = 0;
 
-/** @hime5 fumx-rules.style-table.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.style-table.shortest-context */
+const SHORTEST_CONTEXT = 1;
 
 /** @hime5 fumx-rules.style-table.judge */
 export interface Judge {
@@ -60,7 +60,7 @@ export const longestContext =
   (judge: Judge) =>
   (index: number): Option.Option<Context> =>
     pipe(
-      Arr.range(FIRST, Math.min(judge.table.order, index)),
+      Arr.range(SHORTEST_CONTEXT, Math.min(judge.table.order, index)),
       Arr.reverse,
       Arr.findFirst(contextOf(judge, index)),
     );

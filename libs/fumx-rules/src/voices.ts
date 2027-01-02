@@ -1,4 +1,4 @@
-import { overlapOf, ticksPerWhole } from "@r_masseater/fumx/song";
+import { overlapOf, roles, ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Function as Func, Option, Order, Record as Rec, pipe } from "effect";
 
 import type { Report, Role, RuleContext, Sounding } from "#/song-types.ts";
@@ -15,19 +15,22 @@ const CELLS_PER_WHOLE = 4;
 /** @hime5 fumx-rules.voices.cell */
 const CELL = ticksPerWhole() / CELLS_PER_WHOLE;
 
-/** @hime5 fumx-rules.voices.next-offset */
-export const NEXT = 1;
+/** @hime5 fumx-rules.voices.cell-step */
+export const CELL_STEP = 1;
+
+/** @hime5 fumx-rules.voices.value-step */
+const VALUE_STEP = 1;
 
 /** @hime5 fumx-rules.voices.melodic-roles */
-export const MELODIC: readonly Role[] = ["melody", "countermelody"];
+export const MELODIC: readonly Role[] = [roles().melody, roles().countermelody];
 
 export const hasRole =
-  (roles: readonly Role[]) =>
+  (wanted: readonly Role[]) =>
   (sounding: Sounding): boolean =>
-    Option.exists(sounding.role, (role) => Arr.contains(roles, role));
+    Option.exists(sounding.role, (role) => Arr.contains(wanted, role));
 
 export const isPitched = (sounding: Sounding): boolean =>
-  !Option.exists(sounding.role, (role) => role === "drums");
+  !Option.exists(sounding.role, (role) => role === roles().drums);
 
 const byStart = Order.mapInput(Order.Number, (sounding: Sounding) => sounding.start);
 
@@ -42,16 +45,16 @@ export const highest = (soundings: Arr.NonEmptyReadonlyArray<Sounding>): Soundin
 export const lowest = (soundings: Arr.NonEmptyReadonlyArray<Sounding>): Sounding =>
   Arr.min(soundings, byPitch);
 
-/** @hime5 fumx-rules.voices.pair */
-export type Pair = readonly [Sounding, Sounding];
+/** @hime5 fumx-rules.voices.sounding-pair */
+export type SoundingPair = readonly [Sounding, Sounding];
 
 const stillSounding =
   (sounding: Sounding) =>
   (active: Sounding): boolean =>
     active.end > sounding.start;
 
-export const overlappingPairs = (soundings: readonly Sounding[]): readonly Pair[] => {
-  const pairs: Pair[] = [];
+export const overlappingPairs = (soundings: readonly Sounding[]): readonly SoundingPair[] => {
+  const pairs: SoundingPair[] = [];
   let active: Sounding[] = [];
   for (const sounding of sortByStart(soundings)) {
     const sharedWith = overlapOf(sounding);
@@ -102,7 +105,7 @@ export const soundingAt = (
   const cells = new Map<number, Sounding[]>();
   for (const sounding of soundings) {
     const last = cellOf(sounding.end);
-    for (let cell = cellOf(sounding.start); cell <= last; cell += NEXT) {
+    for (let cell = cellOf(sounding.start); cell <= last; cell += CELL_STEP) {
       cells.getOrInsertComputed(cell, () => []).push(sounding);
     }
   }
@@ -129,4 +132,4 @@ export const topLineOf = (soundings: readonly Sounding[]): readonly Sounding[] =
 
 export const neighborsOf = <Value>(
   values: readonly Value[],
-): readonly (readonly [Value, Value])[] => Arr.zip(values, Arr.drop(values, NEXT));
+): readonly (readonly [Value, Value])[] => Arr.zip(values, Arr.drop(values, VALUE_STEP));

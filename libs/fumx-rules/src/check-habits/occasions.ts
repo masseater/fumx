@@ -10,11 +10,14 @@ import type { RuleContext } from "#/song-types.ts";
 import type { Subject } from "#/style-rules.ts";
 import { tokensBefore } from "#/style-table.ts";
 
-/** @hime5 fumx-rules.occasions.none */
-const NONE = 0;
+/** @hime5 fumx-rules.occasions.no-bars */
+const NO_BARS = 0;
 
-/** @hime5 fumx-rules.occasions.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.occasions.opening-bar */
+const OPENING_BAR = 1;
+
+/** @hime5 fumx-rules.occasions.opening-chords */
+const OPENING_CHORDS = 1;
 
 /** @hime5 fumx-rules.occasions.occasion */
 export interface Occasion {
@@ -37,7 +40,7 @@ const chordOccasions =
     const steps = progressionOf(context.soundings)(context.song);
     return pipe(
       Arr.makeBy(steps.length, (index) => index),
-      Arr.drop(FIRST),
+      Arr.drop(OPENING_CHORDS),
       Arr.filter(followsIn(steps, chord.context)),
       Arr.map((index) => {
         const step = Arr.getUnsafe(steps, index);
@@ -54,7 +57,7 @@ const chordOccasions =
 const sectionStartsOf = (context: RuleContext): readonly number[] =>
   pipe(
     context.song.bars,
-    Arr.drop(FIRST),
+    Arr.drop(OPENING_CHORDS),
     Arr.filter((bar) => Option.isSome(bar.section) || Option.isSome(bar.mark)),
     Arr.map((bar) => bar.index),
   );
@@ -89,7 +92,9 @@ const mixOccasions =
     if (habit.type !== "move") {
       return pipe(
         tracks,
-        Arr.map((track) => occasionAt(place({ track: track.name, bar: FIRST }), bars.size > NONE)),
+        Arr.map((track) =>
+          occasionAt(place({ track: track.name, bar: OPENING_BAR }), bars.size > NO_BARS),
+        ),
       );
     }
     return pipe(

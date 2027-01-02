@@ -3,8 +3,8 @@ import type { Diagnostic } from "vscode-languageserver";
 
 import type { From } from "./problem.ts";
 
-/** @hime5 fumx.issue.first */
-const FIRST = 1;
+/** @hime5 fumx.issue.opening-place */
+const OPENING_PLACE = 1;
 
 /** @hime5 fumx.issue.source-issue */
 export interface SourceIssue {
@@ -25,8 +25,8 @@ interface Ranged {
 
 export const issueIn: From<Ranged, SourceIssue> = ({ document, range, message }) => ({
   path: document.uri.fsPath,
-  line: range.start.line + FIRST,
-  column: range.start.character + FIRST,
+  line: range.start.line + OPENING_PLACE,
+  column: range.start.character + OPENING_PLACE,
   start: document.textDocument.offsetAt(range.start),
   end: document.textDocument.offsetAt(range.end),
   message,
@@ -34,8 +34,8 @@ export const issueIn: From<Ranged, SourceIssue> = ({ document, range, message })
 
 export const issueAtTop: From<Pick<SourceIssue, "path" | "message">, SourceIssue> = (what) => ({
   ...what,
-  line: FIRST,
-  column: FIRST,
+  line: OPENING_PLACE,
+  column: OPENING_PLACE,
   start: 0,
   end: 0,
 });

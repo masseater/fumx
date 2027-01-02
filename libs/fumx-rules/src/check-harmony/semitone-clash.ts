@@ -1,10 +1,11 @@
 import { defineRule } from "@r_masseater/fumx";
+import { roles } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { pitchClassOf } from "#/pitch.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, isPitched, pitchedPairsOf, reporterOf, soundingAt } from "#/voices.ts";
-import type { Pair, Reporter } from "#/voices.ts";
+import type { SoundingPair, Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.semitone-clash.minor-second */
 const MINOR_SECOND = 1;
@@ -21,7 +22,7 @@ const MAJOR_THIRD = 4;
 /** @hime5 fumx-rules.semitone-clash.minor-seventh */
 const MINOR_SEVENTH = 10;
 
-const isBass = hasRole(["bass"]);
+const isBass = hasRole([roles().bass]);
 
 /** @hime5 fumx-rules.semitone-clash.excused */
 type Excused = (bottom: Sounding, top: Sounding) => boolean;
@@ -46,7 +47,7 @@ const GAP_NAMES: Readonly<Record<string, string>> = {
   [MINOR_NINTH]: "minor 9th",
 };
 
-const fromLow = ([one, other]: Pair): Pair => {
+const fromLow = ([one, other]: SoundingPair): SoundingPair => {
   if (one.midi > other.midi) {
     return [other, one];
   }
@@ -58,7 +59,7 @@ const isCluster = (low: Sounding, high: Sounding): boolean =>
 
 const checkPair =
   (report: Reporter, excused: Excused) =>
-  (pair: Pair): void => {
+  (pair: SoundingPair): void => {
     const [bottom, top] = fromLow(pair);
     const [, later] = pair;
     for (const name of Option.toArray(Rec.get(GAP_NAMES, String(top.midi - bottom.midi)))) {

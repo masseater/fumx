@@ -1,6 +1,6 @@
 # Rules of fumx-rules
 
-Every function returns settings with its plugin and every rule turned on. Import them from `@r_masseater/fumx-rules`. Each rule id is `plugin/rule`; use exactly these ids in `rules` and in `fumx-ignore` comments.
+Every function returns settings with its plugin and every rule turned on. Import them from `@r_masseater/fumx-rules`. Each rule id is `plugin/rule`; use exactly these ids in `rules`.
 
 ## pop({ ranges, maxLeap, breathSeconds })
 

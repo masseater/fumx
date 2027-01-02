@@ -5,7 +5,7 @@ import type { installAll, defineTool } from "@r_masseater/vpa";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { FumxSettings } from "#/song-types.ts";
+import type { FumxSettings } from "#/settings-types.ts";
 
 import { classical, harmony, pop, recommended } from "./index.ts";
 
@@ -85,7 +85,7 @@ layer(services)("pop flags a note outside the key and the chord", (it) => {
       const found = yield* linesOf(text, pop());
 
       expect(found).toStrictEqual([
-        "song.fumx:10:17 pop/out-of-key D#4 in lead is outside C major and the chord under it [Move it a semitone, or ignore the line if the borrowed note is intended]",
+        "song.fumx:10:17 pop/out-of-key D#4 in lead is outside C major and the chord under it [Move it a semitone, or turn the rule off for this song in overrides if the borrowed note is intended]",
       ]);
     }),
   );

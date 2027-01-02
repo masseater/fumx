@@ -5,11 +5,11 @@ import { VerovioToolkit } from "verovio/esm";
 import createVerovioModule from "verovio/wasm-hum";
 
 import { progressionOf } from "#/degrees.ts";
-import { sortedRecord } from "#/sorted-record.ts";
 import type { StyleTable, Transitions } from "#/style-table.ts";
 
 import { BACH_SOURCE, bachChorales } from "./corpus.ts";
 import type { Score } from "./corpus.ts";
+import { sortedRecord } from "./sorted-record.ts";
 
 /** @hime5 fumx-rules.build.order */
 const ORDER = 3;
@@ -17,8 +17,8 @@ const ORDER = 3;
 /** @hime5 fumx-rules.build.min-count */
 const MIN_COUNT = 2;
 
-/** @hime5 fumx-rules.build.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.build.shortest-context */
+const SHORTEST_CONTEXT = 1;
 
 const taggedError = Schema.TaggedError;
 
@@ -59,10 +59,10 @@ const contextAt =
 const transitionsIn = (tokens: readonly string[]): readonly Transition[] =>
   pipe(
     Arr.makeBy(tokens.length, (index) => index),
-    Arr.drop(FIRST),
+    Arr.drop(SHORTEST_CONTEXT),
     Arr.flatMap((index) =>
       pipe(
-        Arr.range(FIRST, Math.min(ORDER, index)),
+        Arr.range(SHORTEST_CONTEXT, Math.min(ORDER, index)),
         Arr.map(contextAt(tokens, index)),
         Arr.map((context) => ({ context, next: Arr.getUnsafe(tokens, index) })),
       ),

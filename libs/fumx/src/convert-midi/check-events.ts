@@ -2,16 +2,18 @@ import { Array as Arr, Match, Number as Num, Option, pipe } from "effect";
 import type { MidiData } from "midi-file";
 
 import type { From } from "#/from.ts";
-import { TICKS_PER_WHOLE } from "#/ticks.ts";
 
 import { isChannelEvent } from "./placed.ts";
 import type { ChannelEvent } from "./placed.ts";
 
-/** @hime5 fumx.midi-check.none */
-const NONE = 0;
+/** @hime5 fumx.midi-check.lowest-byte */
+const LOWEST_BYTE = 0;
+
+/** @hime5 fumx.midi-check.file-start */
+const FILE_START = 0;
 
 /** @hime5 fumx.midi-check.data-byte */
-const DATA_BYTE = { minimum: NONE, maximum: 127 } as const;
+const DATA_BYTE = { minimum: LOWEST_BYTE, maximum: 127 } as const;
 
 /** @hime5 fumx.midi-check.bend-center */
 const BEND_CENTER = 8192;
@@ -65,7 +67,7 @@ const chunkAt = (bytes: Uint8Array, at: number): Option.Option<Chunk> => {
 };
 
 const chunksOf: From<Uint8Array, readonly Chunk[]> = (bytes) =>
-  Arr.unfold(NONE, (at) =>
+  Arr.unfold(FILE_START, (at) =>
     pipe(
       chunkAt(bytes, at),
       Option.map((chunk) => [chunk, chunk.end] as const),
@@ -94,12 +96,3 @@ export const unreadTracksOf: From<Parsed, number> = ({ bytes, midi }) => {
   const present = Arr.countBy(chunksOf(bytes), (chunk) => chunk.name === "MTrk");
   return Math.max(present, midi.header.numTracks) - midi.tracks.length;
 };
-
-/** @hime5 fumx.midi-check.signature */
-interface Signature {
-  readonly numerator: number;
-  readonly denominator: number;
-}
-
-export const isPlayableMeter: From<Signature, boolean> = ({ numerator, denominator }) =>
-  numerator > NONE && denominator > NONE && Number.isInteger(TICKS_PER_WHOLE / denominator);

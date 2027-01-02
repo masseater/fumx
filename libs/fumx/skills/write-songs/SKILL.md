@@ -172,5 +172,5 @@ The task is done when `vp exec fumx report <song>.fumx` prints JSON for every ch
 - [language tests](../../src/read-song/language.test.ts)
 - [import tests](../../src/read-song/imports.test.ts)
 - [the report command](../../src/song-report-command.ts)
-- [the convert command](../../src/convert-command.ts)
+- [the convert command](../../src/convert-song/convert-command.ts)
 - [the converted song writer](../../src/timeline/write.ts)

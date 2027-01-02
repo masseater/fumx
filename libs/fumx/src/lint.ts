@@ -11,7 +11,6 @@ import { nativeSongOf } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
 
 import type { OwnSchema } from "./own-schema.ts";
-import { suppressionsOf } from "./suppressions.ts";
 import type { Report, Rule } from "./types.ts";
 
 type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
@@ -38,11 +37,11 @@ const PARSE_RULE = "fumx/parse";
 /** @hime5 fumx.lint.not-utf8-message */
 const NOT_UTF8 = "The file is not valid UTF-8, so fumx cannot read it";
 
-/** @hime5 fumx.lint.none */
-const NONE = 0;
+/** @hime5 fumx.lint.text-start */
+const TEXT_START = 0;
 
-/** @hime5 fumx.lint.first */
-const FIRST = 1;
+/** @hime5 fumx.lint.opening-place */
+const OPENING_PLACE = 1;
 
 /** @hime5 fumx.lint.line-break */
 const LINE_BREAK = "\n";
@@ -75,10 +74,10 @@ const importPlaceOf =
     const start = pipe(
       outline.imports,
       Arr.findFirst((found) => found.path === path),
-      Option.match({ onNone: () => NONE, onSome: ({ span }) => span.start }),
+      Option.match({ onNone: () => TEXT_START, onSome: ({ span }) => span.start }),
     );
-    const before = Str.split(Str.slice(NONE, start)(text), LINE_BREAK);
-    return { line: before.length, column: Str.length(Arr.lastNonEmpty(before)) + FIRST };
+    const before = Str.split(Str.slice(TEXT_START, start)(text), LINE_BREAK);
+    return { line: before.length, column: Str.length(Arr.lastNonEmpty(before)) + OPENING_PLACE };
   };
 
 const parseFindingOf = ({ file, path, text }: SongInput, outline: Outline) => {
@@ -167,42 +166,41 @@ export const findingsOf = (input: SongInput): Effect.Effect<readonly Finding[], 
       Arr.filter((active) => nativeRule(active)),
     ),
   );
-  const suppressed = suppressionsOf(source.outline.comments);
   return Effect.all([own, native], { concurrency: 1 }).pipe(
-    Effect.map(([ownFound, nativeFound]) =>
-      pipe(
-        [...Arr.flatten(ownFound), ...nativeFound],
-        Arr.filter(({ line = FIRST, column, rule }) => !suppressed({ line, column, rule })),
-      ),
-    ),
+    Effect.map(([ownFound, nativeFound]) => [...Arr.flatten(ownFound), ...nativeFound]),
   );
 };
 
-const lintFile =
-  (root: string, rules: readonly Active[]) =>
-  (file: string): Effect.Effect<readonly Finding[], ToolError, ToolServices> =>
-    Effect.gen(function* lintOne() {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const full = path.join(root, file);
-      const bytes = yield* fileSystem.readFile(full);
-      const text = Option.liftThrowable(() =>
-        new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-      )();
-      if (Option.isNone(text)) {
-        return [{ file, line: FIRST, column: FIRST, rule: PARSE_RULE, message: NOT_UTF8 }];
-      }
-      const source = yield* readSong({
-        path: full,
-        read: (target) => {
-          if (target === full) {
-            return Effect.succeed(text.value);
-          }
-          return fileSystem.readFileString(target);
-        },
-      });
-      return yield* findingsOf({ root, file, path: full, text: text.value, source, rules });
+const lintFile = (
+  root: string,
+  rules: readonly Active[],
+): ((file: string) => Effect.Effect<readonly Finding[], ToolError, ToolServices>) =>
+  Effect.fn(function* lintOne(
+    file: string,
+  ): Effect.fn.Return<readonly Finding[], ToolError, ToolServices> {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const full = path.join(root, file);
+    const bytes = yield* fileSystem.readFile(full);
+    const text = Option.liftThrowable(() =>
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    )();
+    if (Option.isNone(text)) {
+      return [
+        { file, line: OPENING_PLACE, column: OPENING_PLACE, rule: PARSE_RULE, message: NOT_UTF8 },
+      ];
+    }
+    const source = yield* readSong({
+      path: full,
+      read: (target) => {
+        if (target === full) {
+          return Effect.succeed(text.value);
+        }
+        return fileSystem.readFileString(target);
+      },
     });
+    return yield* findingsOf({ root, file, path: full, text: text.value, source, rules });
+  });
 
 /** @internal */
 export const lint: Lint = ({ root, groups }) =>

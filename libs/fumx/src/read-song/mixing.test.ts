@@ -13,14 +13,17 @@ const PATH = "/song.fumx";
 /** @hime5 fumx.read-song.mixing-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.mixing-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.mixing-test.unset-amount */
+const UNSET_AMOUNT = 0;
 
-/** @hime5 fumx.read-song.mixing-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.mixing-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.mixing-test.fewest-fields */
+const FEWEST_FIELDS = 1;
 
 /** @hime5 fumx.read-song.mixing-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.mixing-test.most */
 const MOST = { digits: 7, numbers: 6, kinds: 5 };
@@ -49,8 +52,8 @@ interface Entry {
   readonly fields: readonly Field[];
 }
 
-/** @hime5 fumx.read-song.mixing-test.decimal */
-interface Decimal {
+/** @hime5 fumx.read-song.mixing-test.written-decimal */
+interface WrittenDecimal {
   readonly sign: string;
   readonly whole: string;
   readonly fraction: readonly string[];
@@ -60,7 +63,7 @@ interface Decimal {
 interface Chosen {
   readonly kind: string;
   readonly isWhole: boolean;
-  readonly numbers: readonly Decimal[];
+  readonly numbers: readonly WrittenDecimal[];
 }
 
 /** @hime5 fumx.read-song.mixing-test.written */
@@ -73,8 +76,8 @@ const unit = (suffix: string): Unit => ({ suffix, whole: "", signed: false });
 
 const signed = (suffix: string): Unit => ({ ...unit(suffix), signed: true });
 
-/** @hime5 fumx.read-song.mixing-test.number */
-const NUMBER = unit("");
+/** @hime5 fumx.read-song.mixing-test.plain-number */
+const PLAIN_NUMBER = unit("");
 
 /** @hime5 fumx.read-song.mixing-test.share */
 const SHARE = unit("%");
@@ -94,7 +97,7 @@ const DECIBELS = signed("dB");
 /** @hime5 fumx.read-song.mixing-test.semitones */
 const SEMITONES = signed("st");
 
-const VELOCITY: Unit = { ...NUMBER, whole: "0." };
+const VELOCITY: Unit = { ...PLAIN_NUMBER, whole: "0." };
 
 /** @hime5 fumx.read-song.mixing-test.plain */
 const PLAIN = 0;
@@ -128,26 +131,26 @@ const lasting = (word: string): Entry =>
 /** @hime5 fumx.read-song.mixing-test.highpass */
 const HIGHPASS = entry(
   needed("highpass", HERTZ, { hertz: PLAIN }),
-  optional("q", NUMBER, { resonance: PLAIN }),
+  optional("q", PLAIN_NUMBER, { resonance: PLAIN }),
 );
 
 /** @hime5 fumx.read-song.mixing-test.lowpass */
 const LOWPASS = entry(
   needed("lowpass", KILOHERTZ, { hertz: THOUSANDS }),
   optional("->", HERTZ, { targetHertz: PLAIN }),
-  optional("q", NUMBER, { resonance: PLAIN }),
+  optional("q", PLAIN_NUMBER, { resonance: PLAIN }),
 );
 
 /** @hime5 fumx.read-song.mixing-test.gain */
 const GAIN = entry(needed("gain", DECIBELS, { decibels: PLAIN }));
 
 /** @hime5 fumx.read-song.mixing-test.drive */
-const DRIVE = entry(needed("drive", NUMBER, { amount: PLAIN }));
+const DRIVE = entry(needed("drive", PLAIN_NUMBER, { amount: PLAIN }));
 
 const PARAMS: Readonly<Record<string, Entry>> = {
   semi: entry(needed("semi", SEMITONES, { semitones: PLAIN })),
-  amp: entry(needed("amp", NUMBER, { ratio: PLAIN })),
-  rate: entry(needed("rate", NUMBER, { ratio: PLAIN })),
+  amp: entry(needed("amp", PLAIN_NUMBER, { ratio: PLAIN })),
+  rate: entry(needed("rate", PLAIN_NUMBER, { ratio: PLAIN })),
   length: lasting("length"),
   attack: lasting("attack"),
   release: lasting("release"),
@@ -160,7 +163,7 @@ const PARAMS: Readonly<Record<string, Entry>> = {
   drive: DRIVE,
   send: { ...entry(needed("send room", SHARE, { amount: HUNDREDTHS })), rest: { bus: "room" } },
   reverse: entry(
-    needed("reverse", { ...NUMBER, suffix: UNSET }, {}),
+    needed("reverse", { ...PLAIN_NUMBER, suffix: UNSET }, {}),
     optional("from", MILLISECONDS, { fromSeconds: THOUSANDTHS }),
   ),
 };
@@ -173,7 +176,7 @@ const EFFECTS: Readonly<Record<string, Entry>> = {
   reverb: {
     rest: { left: "room.flac", right: UNSET },
     fields: [
-      needed('reverb ir "room.flac"', { ...NUMBER, suffix: UNSET }, {}),
+      needed('reverb ir "room.flac"', { ...PLAIN_NUMBER, suffix: UNSET }, {}),
       optional("predelay", MILLISECONDS, { predelayMilliseconds: PLAIN }),
       optional("mix", SHARE, { mix: HUNDREDTHS }),
     ],
@@ -233,13 +236,13 @@ const MIXER = entry(
 /** @hime5 fumx.read-song.mixing-test.tail */
 const TAIL = entry(needed("master tail", MILLISECONDS, { tailSeconds: THOUSANDTHS }));
 
-const meaning = ({ sign, whole, fraction }: Decimal, places: number): number =>
+const meaning = ({ sign, whole, fraction }: WrittenDecimal, places: number): number =>
   Number(`${sign}${whole}${Arr.join(fraction, "")}e${String(-fraction.length - places)}`);
 
-const pointed = ({ whole, fraction }: Decimal): string =>
+const pointed = ({ whole, fraction }: WrittenDecimal): string =>
   Arr.join([whole, ...pipe([Arr.join(fraction, "")], Arr.filter(Str.isNonEmpty))], ".");
 
-const decimalIn = ({ whole, signed: isSigned }: Unit, decimal: Decimal): Decimal => {
+const decimalIn = ({ whole, signed: isSigned }: Unit, decimal: WrittenDecimal): WrittenDecimal => {
   if (whole !== "") {
     return {
       sign: "",
@@ -253,7 +256,7 @@ const decimalIn = ({ whole, signed: isSigned }: Unit, decimal: Decimal): Decimal
   return { ...decimal, sign: "" };
 };
 
-const fieldWritten = ({ before, unit: of, keys }: Field, chosen: Decimal): Written => {
+const fieldWritten = ({ before, unit: of, keys }: Field, chosen: WrittenDecimal): Written => {
   const decimal = decimalIn(of, chosen);
   if (of.suffix === UNSET) {
     return { text: before, means: {} };
@@ -314,7 +317,7 @@ const chosenFrom =
 interface Mixed {
   readonly params: readonly Chosen[];
   readonly effects: readonly Chosen[];
-  readonly numbers: readonly Decimal[];
+  readonly numbers: readonly WrittenDecimal[];
 }
 
 const textsOf = (parts: readonly Written[], between: string): string =>
@@ -384,7 +387,7 @@ const trackFacts = ({ mixer, fx }: Track): object => ({
 const factsOf = ({ hits, tracks, tailSeconds }: Song): object => ({
   hits: pipe(hits, Arr.map(hitFacts)),
   tracks: pipe(tracks, Arr.map(trackFacts)),
-  tail: Option.getOrElse(tailSeconds, () => NONE),
+  tail: Option.getOrElse(tailSeconds, () => UNSET_AMOUNT),
 });
 
 /** @hime5 fumx.read-song.mixing-test.digit */
@@ -403,7 +406,7 @@ const numbers = array(decimals, { minLength: MOST.numbers, maxLength: MOST.numbe
 const chosenOf = (table: Readonly<Record<string, Entry>>): Arbitrary<readonly Chosen[]> => {
   const kind = constantFrom(...Rec.keys(table));
   return uniqueArray(record({ kind, isWhole: boolean(), numbers }), {
-    minLength: ONE,
+    minLength: FEWEST_FIELDS,
     maxLength: MOST.kinds,
     selector: (chosen) => chosen.kind,
   });
@@ -411,7 +414,11 @@ const chosenOf = (table: Readonly<Record<string, Entry>>): Arbitrary<readonly Ch
 
 oracleProperty({
   id: "fumx.read-song.decimals",
-  owns: ["src/units.ts#shareOf", "src/units.ts#secondsOf", "src/units.ts#hertzOf"],
+  owns: [
+    "src/read-song/units.ts#shareOf",
+    "src/read-song/units.ts#secondsOf",
+    "src/read-song/units.ts#hertzOf",
+  ],
   law: {
     statement:
       "Every amount of a song reads as the number closest to the decimal that is written, in the unit the song keeps it in, and an amount left out stays unset",
@@ -455,7 +462,7 @@ oracleProperty({
         meansOf(tail),
         Arr.map(({ tailSeconds }) => tailSeconds),
         Arr.head,
-        Option.getOrElse(() => NONE),
+        Option.getOrElse(() => UNSET_AMOUNT),
       ),
     };
   },

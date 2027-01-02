@@ -24,22 +24,22 @@ import type { TempoSegment } from "./tempo-map.ts";
 /** @hime5 fumx.test.tempo-map.seconds-per-minute */
 const SECONDS_PER_MINUTE = 60;
 
-/** @hime5 fumx.test.tempo-map.next */
-const NEXT = 1;
+/** @hime5 fumx.test.tempo-map.segment-step */
+const SEGMENT_STEP = 1;
 
-/** @hime5 fumx.test.tempo-map.none */
-const NONE = 0;
+/** @hime5 fumx.test.tempo-map.no-time */
+const NO_TIME = 0;
 
 const secondsIn =
   (segments: readonly TempoSegment[], beat: number) =>
   (segment: TempoSegment, index: number): number => {
     const nextBeat = pipe(
-      Arr.get(segments, index + NEXT),
+      Arr.get(segments, index + SEGMENT_STEP),
       Option.map((next) => next.beat),
       Option.getOrElse(() => Number.POSITIVE_INFINITY),
     );
     if (beat <= segment.beat) {
-      return NONE;
+      return NO_TIME;
     }
     const end = Math.min(beat, nextBeat);
     return Option.match(segment.target, {

@@ -6,12 +6,10 @@ import type { Song } from "#/song/index.ts";
 import type { FumxAstType, Song as SongNode } from "#generated/langium/ast.ts";
 
 import { compileSong } from "./compile.ts";
-import { missingProblemsOf } from "./imports.ts";
 import { issueIn, issueText } from "./issue.ts";
 import { problemAt } from "./problem.ts";
 import type { Compiled, From, Problem } from "./problem.ts";
-import { reachesMisread } from "./reached.ts";
-import { importedUriOf } from "./scope.ts";
+import { importedUriOf, missingProblemsOf, reachesMisread } from "./resolve-names/index.ts";
 
 /** @hime5 fumx.checks.too-deep */
 export const TOO_DEEP = "入れ子が深すぎて読めません";

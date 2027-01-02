@@ -1,17 +1,18 @@
 import { Array as Arr, Function as Func, Option, Order, Record as Rec, Schema, pipe } from "effect";
 import { Chord } from "tonal";
 
+import { roles } from "#/song/index.ts";
 import type { Song } from "#/song/index.ts";
 import { TICKS_PER_WHOLE } from "#/ticks.ts";
 
 import { heardIn, overlapOf, positionOf, soundingsOf } from "./sounding.ts";
 import type { Sounding, Span } from "./sounding.ts";
 
-/** @hime5 fumx.chords.none */
-const NONE = 0;
+/** @hime5 fumx.chords.downbeat */
+const DOWNBEAT = 0;
 
-/** @hime5 fumx.chords.first */
-const FIRST = 1;
+/** @hime5 fumx.chords.beat-step */
+const BEAT_STEP = 1;
 
 /** @hime5 fumx.chords.edges-per-note */
 const EDGES = 2;
@@ -52,7 +53,7 @@ const heldIn =
     overlapOf(note)(window) >= (window.end - window.start) * HELD_SHARE;
 
 const isHarmonic = (note: Sounding): boolean =>
-  Option.exists(note.role, (role) => role === "bass" || role === "harmony");
+  Option.exists(note.role, (role) => role === roles().bass || role === roles().harmony);
 
 /** @hime5 fumx.chords.octave */
 const OCTAVE = 12;
@@ -125,8 +126,8 @@ const turnsIn = ({ bar, beat, notes }: Beaten): readonly number[] => {
         Arr.map((step) => index + step),
       ),
     ),
-    Arr.append(NONE),
-    Arr.filter((index) => index >= NONE && index < bar.meter.numerator),
+    Arr.append(DOWNBEAT),
+    Arr.filter((index) => index >= DOWNBEAT && index < bar.meter.numerator),
   );
   return Arr.sort(new Set(beats), Order.Number);
 };
@@ -145,7 +146,7 @@ const windowsIn = (beaten: Beaten): readonly Span[] => {
   return pipe(
     beats,
     Arr.map((index, at) => {
-      const next = Option.getOrElse(Arr.get(beats, at + FIRST), () => bar.meter.numerator);
+      const next = Option.getOrElse(Arr.get(beats, at + BEAT_STEP), () => bar.meter.numerator);
       return { start: bar.start + index * beat, end: bar.start + next * beat };
     }),
   );
@@ -172,7 +173,7 @@ const spansOf = (beats: readonly BeatChord[]): readonly BeatChord[] => {
   const heads = pipe(
     beats,
     Arr.filter((beat, index) =>
-      Option.match(Arr.get(beats, index - FIRST), {
+      Option.match(Arr.get(beats, index - BEAT_STEP), {
         onNone: () => true,
         onSome: (before) => !isHeldOver(before, beat),
       }),
@@ -181,7 +182,7 @@ const spansOf = (beats: readonly BeatChord[]): readonly BeatChord[] => {
   const lasts = pipe(
     beats,
     Arr.filter((beat, index) =>
-      Option.match(Arr.get(beats, index + FIRST), {
+      Option.match(Arr.get(beats, index + BEAT_STEP), {
         onNone: () => true,
         onSome: (after) => !isHeldOver(beat, after),
       }),

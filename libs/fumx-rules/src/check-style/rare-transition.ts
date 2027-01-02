@@ -22,8 +22,8 @@ const PERCENT = 100;
 /** @hime5 fumx-rules.rare-transition.suggestions */
 const SUGGESTIONS = 3;
 
-/** @hime5 fumx-rules.rare-transition.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.rare-transition.opening-chords */
+const OPENING_CHORDS = 1;
 
 /** @hime5 fumx-rules.rare-transition.never */
 const NEVER = 0;
@@ -74,7 +74,7 @@ export const rareTransitionOf = (table: StyleTable): Rule =>
       const steps = progressionOf(context.soundings)(context.song);
       const check = checkStep(reporterOf(context), table, context.options);
       const indices = Arr.makeBy(steps.length, (at) => at);
-      for (const index of Arr.drop(indices, FIRST)) {
+      for (const index of Arr.drop(indices, OPENING_CHORDS)) {
         check(steps, index);
       }
     },

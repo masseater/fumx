@@ -6,8 +6,11 @@ import { firstIndexIn } from "#/first-index.ts";
 import type { Note, Role, Song } from "#/song/index.ts";
 import { fractionOf } from "#/ticks.ts";
 
-/** @hime5 fumx.sounding.first-bar */
-const FIRST = 1;
+/** @hime5 fumx.sounding.bar-step */
+const BAR_STEP = 1;
+
+/** @hime5 fumx.sounding.opening-bar */
+const OPENING_BAR = 1;
 
 /** @hime5 fumx.sounding.span */
 export interface Span {
@@ -99,7 +102,7 @@ export const heardIn =
     const beyondOf = startingFrom(windows);
     for (const note of notes) {
       const beyond = beyondOf(note.end);
-      for (let index = firstOf(note.start); index < beyond; index += FIRST) {
+      for (let index = firstOf(note.start); index < beyond; index += BAR_STEP) {
         Arr.getUnsafe(heard, index).push(note);
       }
     }
@@ -116,9 +119,9 @@ export const positionOf = (song: Song): ((tick: number) => Position) => {
   const nextOf = firstIndexIn(song.bars);
   return (tick) =>
     pipe(
-      Arr.get(song.bars, nextOf((bar) => bar.start > tick) - FIRST),
+      Arr.get(song.bars, nextOf((bar) => bar.start > tick) - BAR_STEP),
       Option.match({
-        onNone: () => ({ bar: FIRST, offset: fractionOf(tick) }),
+        onNone: () => ({ bar: OPENING_BAR, offset: fractionOf(tick) }),
         onSome: (bar) => ({ bar: bar.index, offset: fractionOf(tick - bar.start) }),
       }),
     );

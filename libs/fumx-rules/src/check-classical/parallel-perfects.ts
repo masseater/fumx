@@ -12,8 +12,8 @@ import type { OuterPair } from "./outer-voices.ts";
 /** @hime5 fumx-rules.parallel-perfects.unison */
 const UNISON = 0;
 
-/** @hime5 fumx-rules.parallel-perfects.fifth */
-const FIFTH = 7;
+/** @hime5 fumx-rules.parallel-perfects.perfect-fifth */
+const PERFECT_FIFTH = 7;
 
 /** @hime5 fumx-rules.parallel-perfects.still */
 const STILL = 0;
@@ -21,7 +21,7 @@ const STILL = 0;
 const perfectName = (interval: number): Option.Option<string> =>
   Match.value(interval).pipe(
     Match.when(UNISON, () => Option.some("octaves")),
-    Match.when(FIFTH, () => Option.some("fifths")),
+    Match.when(PERFECT_FIFTH, () => Option.some("fifths")),
     Match.orElse(() => Option.none()),
   );
 

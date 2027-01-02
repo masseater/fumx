@@ -97,12 +97,6 @@ interface Reading {
 const readOnce = (symbol: string): Option.Option<Reading> =>
   Option.map(rootOf(symbol), (root) => ({ root, chord: chordOf(symbol) }));
 
-/** @hime5 fumx-rules.chordonomicon.readings-cache */
-const readings = new Map<string, Option.Option<Reading>>();
-
-const read = (symbol: string): Option.Option<Reading> =>
-  readings.getOrInsertComputed(symbol, readOnce);
-
 /** @hime5 fumx-rules.chordonomicon.major-key */
 interface MajorKey {
   readonly pitchClass: number;
@@ -129,7 +123,7 @@ const tokensIn =
 const fitOf = (tokens: readonly string[]): number =>
   Arr.countBy(tokens, (token) => DIATONIC.has(token));
 
-export const tokensOf = (chords: string): readonly string[] => {
+const tokensAmong = (read: typeof readOnce, chords: string): readonly string[] => {
   const symbols = pipe(
     chords,
     Str.split(" "),
@@ -161,4 +155,11 @@ export const tokensOf = (chords: string): readonly string[] => {
     Option.getOrElse((): readonly string[] => []),
     Arr.dedupeAdjacent,
   );
+};
+
+export const tokenReader = (): ((chords: string) => readonly string[]) => {
+  const readings = new Map<string, Option.Option<Reading>>();
+  const read = (symbol: string): Option.Option<Reading> =>
+    readings.getOrInsertComputed(symbol, readOnce);
+  return (chords) => tokensAmong(read, chords);
 };

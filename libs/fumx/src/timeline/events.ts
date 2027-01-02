@@ -63,9 +63,6 @@ export interface TrackSend {
   readonly amount: number;
 }
 
-/** @hime5 fumx.events.mix-parameter */
-export type MixParameter = MixerParameter;
-
 /** @hime5 fumx.events.mix-point */
 export interface MixPoint extends Timed {
   readonly value: number;
@@ -73,7 +70,7 @@ export interface MixPoint extends Timed {
 
 /** @hime5 fumx.events.envelope */
 export interface Envelope {
-  readonly parameter: MixParameter;
+  readonly parameter: MixerParameter;
   readonly points: readonly MixPoint[];
 }
 

@@ -1,10 +1,10 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { Amount, Automation } from "#/song/index.ts";
-import { barsOf, decibelsOf, hertzOf, millisecondsOf, semitonesOf, shareOf } from "#/units.ts";
 import type { Amount as AmountNode, Automation as AutomationNode } from "#generated/langium/ast.ts";
 
 import type { From } from "./problem.ts";
+import { barsOf, decibelsOf, hertzOf, millisecondsOf, semitonesOf, shareOf } from "./units.ts";
 
 /** @hime5 fumx.automation.units */
 const UNITS = [

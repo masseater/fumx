@@ -15,20 +15,29 @@ import type {
 
 import { channelReadOf } from "./channel.ts";
 import type { ChannelRead } from "./channel.ts";
-import { isPlayableMeter } from "./check-events.ts";
 import { handedTo } from "./lyrics.ts";
 import type { Handed } from "./lyrics.ts";
 import { isChannelEvent, placedOf } from "./placed.ts";
 import type { Placed, PlacedEvent } from "./placed.ts";
+import { isPlayableMeter } from "./playable-meter.ts";
 import { textsIn, textsOf } from "./texts.ts";
 import type { Texts } from "./texts.ts";
 import { replacedIn, unwrittenIn } from "./unwritten.ts";
 
-/** @hime5 fumx.midi-timeline.none */
-const NONE = 0;
+/** @hime5 fumx.midi-timeline.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.midi-timeline.next */
-const NEXT = 1;
+/** @hime5 fumx.midi-timeline.no-ticks */
+const NO_TICKS = 0;
+
+/** @hime5 fumx.midi-timeline.no-duration */
+const NO_DURATION = 0;
+
+/** @hime5 fumx.midi-timeline.all-on-grid */
+const ALL_ON_GRID = 0;
+
+/** @hime5 fumx.midi-timeline.one-tick */
+const ONE_TICK = 1;
 
 const channelEventOf: From<Placed, Option.Option<PlacedEvent>> = ({ tick, event }) => {
   if (isChannelEvent(event)) {
@@ -50,7 +59,7 @@ interface TrackRead {
 }
 
 const tempoOf: From<Placed, Option.Option<TempoChange>> = ({ tick, event }) => {
-  if (event.type !== "setTempo" || event.microsecondsPerBeat === NONE) {
+  if (event.type !== "setTempo" || event.microsecondsPerBeat === NO_DURATION) {
     return Option.none();
   }
   return Option.some({ tick, microseconds: event.microsecondsPerBeat, target: Option.none() });
@@ -91,7 +100,7 @@ const readTrack =
     const placed = placedOf(ppq)(events);
     const end = pipe(
       Arr.last(placed),
-      Option.match({ onNone: () => NONE, onSome: (last) => last.tick }),
+      Option.match({ onNone: () => SONG_START, onSome: (last) => last.tick }),
     );
     const texts = textsOf(placed);
     const channels = channelsOf(end)(placed);
@@ -171,12 +180,12 @@ const endsOf: From<TrackRead, readonly number[]> = (read) => [
   read.end,
   ...pipe(
     pointsOf(read),
-    Arr.map((point) => point.tick + NEXT),
+    Arr.map((point) => point.tick + ONE_TICK),
   ),
   ...pipe(
     read.channels,
     Arr.flatMap((channel) => channel.notes),
-    Arr.map((note) => Math.max(note.end, note.tick + NEXT)),
+    Arr.map((note) => Math.max(note.end, note.tick + ONE_TICK)),
   ),
 ];
 
@@ -188,14 +197,14 @@ const sortedFrom =
     sortedByTick(pipe(reads, Arr.flatMap(pick)));
 
 export const timelineOf: From<MidiData, Timeline> = (midi) => {
-  const reads = pipe(midi.tracks, Arr.map(readTrack(midi.header.ticksPerBeat ?? NONE)));
+  const reads = pipe(midi.tracks, Arr.map(readTrack(midi.header.ticksPerBeat ?? NO_TICKS)));
   const sung = sungPartsOf(reads);
   return {
     title: titleOf(reads),
-    end: Arr.reduce(pipe(reads, Arr.flatMap(endsOf)), NONE, (latest, tick) =>
+    end: Arr.reduce(pipe(reads, Arr.flatMap(endsOf)), SONG_START, (latest, tick) =>
       Math.max(latest, tick),
     ),
-    offGrid: Arr.reduce(reads, NONE, (total, read) => total + read.offGrid),
+    offGrid: Arr.reduce(reads, ALL_ON_GRID, (total, read) => total + read.offGrid),
     unwritten: summedOf([
       ...pipe(
         reads,

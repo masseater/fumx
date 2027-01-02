@@ -24,3 +24,20 @@ export const COMMON_CHORDS: Readonly<Record<string, string>> = {
   majorNinth: "x.x.x..x...x",
   minorNinth: "x.xx...x..x.",
 };
+
+/** @hime5 fumx-rules.chords-test-fixture.lowest-notes */
+export const LOWEST_NOTES: Readonly<Record<string, string>> = {
+  "1": "E3",
+  "2": "Eb3",
+  "3": "C3",
+  "4": "Bb2",
+  "5": "Bb2",
+  "6": "Bb2",
+  "7": "Bb1",
+  "8": "G2",
+  "9": "F2",
+  "10": "F2",
+  "11": "F2",
+  "13": "E2",
+  "14": "Eb2",
+};

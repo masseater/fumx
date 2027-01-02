@@ -1,12 +1,10 @@
 import { Array as Arr, Effect, pipe } from "effect";
 import { URI } from "langium";
 
-import { builtOf } from "./build.ts";
 import { TOO_DEEP } from "./checks.ts";
-import { createFumxServices } from "./fumx-module.ts";
 import type { SourceIssue } from "./issue.ts";
-import { loader } from "./load.ts";
-import type { Reader, TooDeep } from "./load.ts";
+import { builtOf, createFumxServices, loader } from "./parse-song/index.ts";
+import type { Reader, TooDeep } from "./parse-song/index.ts";
 import type { From } from "./problem.ts";
 import { invalidAtTop } from "./song-source.ts";
 import type { SongSource } from "./song-source.ts";

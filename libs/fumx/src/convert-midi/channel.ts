@@ -6,11 +6,17 @@ import type { TimelineControl, TimelineNote } from "#/timeline/index.ts";
 
 import type { ChannelEvent, PlacedEvent } from "./placed.ts";
 
-/** @hime5 fumx.channel.none */
-const NONE = 0;
+/** @hime5 fumx.channel.silent-velocity */
+const SILENT_VELOCITY = 0;
 
-/** @hime5 fumx.channel.next */
-const NEXT = 1;
+/** @hime5 fumx.channel.no-notes */
+const NO_NOTES = 0;
+
+/** @hime5 fumx.channel.no-cents */
+const NO_CENTS = 0;
+
+/** @hime5 fumx.channel.one-note */
+const ONE_NOTE = 1;
 
 /** @hime5 fumx.channel.default-release */
 const DEFAULT_RELEASE = 64;
@@ -58,7 +64,7 @@ const edgeIn = Match.type<ChannelEvent>().pipe(
   Match.withReturnType<Option.Option<Edge>>(),
   Match.discriminators("type")({
     noteOn: ({ noteNumber, velocity }) =>
-      Option.some({ midi: noteNumber, on: velocity > NONE, velocity }),
+      Option.some({ midi: noteNumber, on: velocity > SILENT_VELOCITY, velocity }),
     noteOff: ({ noteNumber, velocity }) => Option.some({ midi: noteNumber, on: false, velocity }),
   }),
   Match.orElse(() => Option.none()),
@@ -71,23 +77,23 @@ const edgeOf: From<PlacedEvent, Option.Option<PlacedEdge>> = ({ tick, event }) =
   );
 
 const releaseOf: From<Edge, number> = (edge) => {
-  if (edge.velocity === NONE) {
+  if (edge.velocity === SILENT_VELOCITY) {
     return DEFAULT_RELEASE;
   }
   return edge.velocity;
 };
 
 const endingsIn: From<readonly PlacedEdge[], readonly PlacedEdge[]> = (edges) => {
-  let open = NONE;
+  let open = NO_NOTES;
   return pipe(
     edges,
     Arr.filter((edge) => {
       if (edge.on) {
-        open += NEXT;
+        open += ONE_NOTE;
         return false;
       }
-      const ends = open > NONE;
-      open = Math.max(NONE, open - NEXT);
+      const ends = open > NO_NOTES;
+      open = Math.max(NO_NOTES, open - ONE_NOTE);
       return ends;
     }),
   );
@@ -136,7 +142,7 @@ interface Rpn {
 }
 
 /** @hime5 fumx.channel.start-rpn */
-const START_RPN: Rpn = { msb: UNSET, lsb: UNSET, semitones: DEFAULT_BEND_RANGE, cents: NONE };
+const START_RPN: Rpn = { msb: UNSET, lsb: UNSET, semitones: DEFAULT_BEND_RANGE, cents: NO_CENTS };
 
 const isBendRange: From<Rpn, boolean> = (rpn) =>
   rpn.msb === PITCH_BEND_RPN && rpn.lsb === PITCH_BEND_RPN;

@@ -5,7 +5,7 @@ import type { installAll, defineTool } from "@r_masseater/vpa";
 import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { FumxSettings } from "#/song-types.ts";
+import type { FumxSettings } from "#/settings-types.ts";
 import type { StyleRules } from "#/style-rules.ts";
 
 import { bach, progressions, styleRules } from "./index.ts";

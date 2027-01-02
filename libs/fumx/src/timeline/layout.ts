@@ -7,17 +7,20 @@ import { TICKS_PER_WHOLE, fractionOf } from "#/ticks.ts";
 import type { Meter, TempoChange, Text, Timed, Timeline } from "./events.ts";
 import { bpmOf, microsecondsOf } from "./tempo-units.ts";
 
-/** @hime5 fumx.layout.none */
-const NONE = 0;
+/** @hime5 fumx.layout.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.layout.next */
-const NEXT = 1;
+/** @hime5 fumx.layout.fewest-decimals */
+const FEWEST_DECIMALS = 0;
 
-/** @hime5 fumx.layout.quarter */
-const QUARTER = 4;
+/** @hime5 fumx.layout.item-step */
+const ITEM_STEP = 1;
+
+/** @hime5 fumx.layout.common-time-beats */
+const COMMON_TIME_BEATS = 4;
 
 /** @hime5 fumx.layout.default-meter */
-const DEFAULT_METER = { numerator: QUARTER, denominator: QUARTER };
+const DEFAULT_METER = { numerator: COMMON_TIME_BEATS, denominator: COMMON_TIME_BEATS };
 
 /** @hime5 fumx.layout.default-microseconds */
 const DEFAULT_MICROSECONDS = 500_000;
@@ -63,7 +66,7 @@ const nextAfter =
 const latestAt =
   (tick: number) =>
   <Item extends Timed>(items: readonly Item[]): Option.Option<Item> =>
-    Arr.get(items, nextAfter(tick)(items) - NEXT);
+    Arr.get(items, nextAfter(tick)(items) - ITEM_STEP);
 
 const firstAfter =
   (tick: number) =>
@@ -167,7 +170,7 @@ const tempoStepsOf =
     return pipe(
       points,
       Arr.map((tick, index) => {
-        const stepEnd = Option.getOrElse(Arr.get(points, index + NEXT), () => end);
+        const stepEnd = Option.getOrElse(Arr.get(points, index + ITEM_STEP), () => end);
         return {
           offset: tick - bar.start,
           length: stepEnd - tick,
@@ -204,7 +207,7 @@ const spanAt =
   };
 
 export const barsOf: From<Timeline, readonly LaidBar[]> = (timeline) =>
-  Arr.unfold({ start: NONE, first: true }, (cursor) => {
+  Arr.unfold({ start: SONG_START, first: true }, (cursor) => {
     if (!cursor.first && cursor.start >= timeline.end) {
       return Option.none();
     }
@@ -222,7 +225,7 @@ export const barsOf: From<Timeline, readonly LaidBar[]> = (timeline) =>
 export const bpmText: From<number, string> = (microseconds) => {
   const exact = bpmOf(microseconds);
   const text = pipe(
-    Arr.range(NONE, MAX_DECIMALS),
+    Arr.range(FEWEST_DECIMALS, MAX_DECIMALS),
     Arr.map((decimals) => String(Number(exact.toFixed(decimals)))),
     Arr.findFirst((candidate) => microsecondsOf(Number(candidate)) === microseconds),
     Option.getOrElse(() => String(exact)),

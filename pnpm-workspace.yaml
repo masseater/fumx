@@ -12,12 +12,12 @@ catalogMode: prefer
 catalog:
   "@r_masseater/content-modules": 0.1.2
   "@tanstack/oracles": 0.0.11
-  fast-check: 4.11.1
+  fast-check: 5.0.1
   publint: 0.3.25
   string-width: 9.0.0
-  "@r_masseater/msch": 0.221.1
+  "@r_masseater/msch": 0.226.2
   "@r_masseater/vpa": 0.11.3
-  "@r_masseater/vpa-lintframe": 0.17.1
+  "@r_masseater/vpa-lintframe": 0.18.2
   ableton-als: 0.5.2
   fast-xml-parser: 5.12.2
   langium: 4.5.0
@@ -39,14 +39,18 @@ catalogs:
   stack:
     "@effect/tsgo": 0.81.1
     effect: 4.2.3
-    fallow: 4.1.0
-    fallow-type-aware: 4.1.0
-    tsrs: 7.1.0
+    fallow: 4.2.0
+    fallow-type-aware: 4.2.0
+    tsrs: 7.1.2
     typescript: 7.1.2
     vite-plus: 1.12.0
 overrides:
   vite@*: "catalog:" # exit: unused
   glob@>=9.2.0 <15.0.14: ^15.0.14 # exit: unused
+patchedDependencies:
+  "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
+  "@effect/tsgo@>=0.81.1 <1": patches/effect-tsgo.patch # exit: npm:@effect/tsgo@>0.81.1
+  "@tanstack/oracles@>=0.0.11 <1": patches/tanstack-oracles.patch # exit: npm:@tanstack/oracles@>0.0.11
 permissions:
   "@r_masseater/content-modules":
     skills: true

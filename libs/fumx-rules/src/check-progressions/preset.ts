@@ -1,6 +1,6 @@
 import { definePlugin } from "@r_masseater/fumx";
 
-import type { FumxSettings, Plugin } from "#/song-types.ts";
+import type { FumxSettings, Plugin } from "#/settings-types.ts";
 
 import { namedProgression } from "./named.ts";
 

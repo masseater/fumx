@@ -17,14 +17,44 @@ const PATH = "/song.fumx";
 /** @hime5 fumx.analyze-song.analysis-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.analyze-song.analysis-test.none */
-const NONE = 0;
+/** @hime5 fumx.analyze-song.analysis-test.no-bars */
+const NO_BARS = 0;
 
-/** @hime5 fumx.analyze-song.analysis-test.one */
-const ONE = 1;
+/** @hime5 fumx.analyze-song.analysis-test.silent-pitch */
+const SILENT_PITCH = 0;
+
+/** @hime5 fumx.analyze-song.analysis-test.root-note */
+const ROOT_NOTE = 0;
+
+/** @hime5 fumx.analyze-song.analysis-test.no-parts */
+const NO_PARTS = 0;
+
+/** @hime5 fumx.analyze-song.analysis-test.no-beats */
+const NO_BEATS = 0;
+
+/** @hime5 fumx.analyze-song.analysis-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.step-back */
+const STEP_BACK = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.opening-bar */
+const OPENING_BAR = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.next-phrase */
+const NEXT_PHRASE = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.lone-key */
+const LONE_KEY = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.last-span */
+const LAST_SPAN = 1;
+
+/** @hime5 fumx.analyze-song.analysis-test.fewest-patterns */
+const FEWEST_PATTERNS = 1;
 
 /** @hime5 fumx.analyze-song.analysis-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.analyze-song.analysis-test.most */
 const MOST = { bars: 6, phrases: 3, repeats: 9 };
@@ -73,15 +103,14 @@ const songText = (bars: readonly BarText[]): string => {
   return Arr.join([HEADER, ...written], "");
 };
 
-const songFrom = (bars: readonly BarText[]): Effect.Effect<Song> =>
-  Effect.gen(function* read() {
-    const text = songText(bars);
-    const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
-    if (source.status === "invalid") {
-      return yield* Effect.die({ text, issues: source.issues });
-    }
-    return source.song;
-  });
+const songFrom = Effect.fn(function* songFrom(bars: readonly BarText[]): Effect.fn.Return<Song> {
+  const text = songText(bars);
+  const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+  if (source.status === "invalid") {
+    return yield* Effect.die({ text, issues: source.issues });
+  }
+  return source.song;
+});
 
 const statesOf = (states: Readonly<Record<string, boolean>>): readonly string[] =>
   pipe(states, Rec.filter(Boolean), Rec.keys);
@@ -202,10 +231,10 @@ const namedOf = ({ root, quality, inversion, isDoubled }: Stack): Named => {
   );
   const lowest = (inversion % notes.length) * Number(!quality.isAmbiguous);
   const [bass = "", ...others] = [...Arr.drop(notes, lowest), ...Arr.take(notes, lowest)];
-  const name = `${notes[NONE] ?? ""}${quality.symbol}`;
+  const name = `${notes[ROOT_NOTE] ?? ""}${quality.symbol}`;
   const slash = pipe(
     [`/${bass}`],
-    Arr.filter(() => lowest > NONE),
+    Arr.filter(() => lowest > SILENT_PITCH),
   );
   const doubled = pipe(
     [bass],
@@ -228,13 +257,13 @@ const partsOf = ({ first, second, split, isSilent }: ChordBar): readonly Part[] 
       { named: namedOf(first), beats: BEATS - split },
       { named: namedOf(second), beats: split },
     ],
-    Arr.filter(({ beats }) => beats > NONE && !isSilent),
+    Arr.filter(({ beats }) => beats > NO_BEATS && !isSilent),
   );
 
 const lineOf = (track: string, parts: readonly string[]): readonly string[] =>
   pipe(
     [`  ${track}: ${Arr.join(parts, ", ")}`],
-    Arr.filter(() => parts.length > NONE),
+    Arr.filter(() => parts.length > NO_PARTS),
   );
 
 const atOctave =
@@ -257,7 +286,7 @@ const chordLines = (bar: ChordBar): string => {
   );
   const tune = pipe(
     ["D#5 1/4", "F6 3/4"],
-    Arr.filter(() => parts.length > NONE),
+    Arr.filter(() => parts.length > NO_PARTS),
   );
   const muted = pipe(
     ["C#1 1/1"],
@@ -285,7 +314,7 @@ const joined = (spans: readonly ChordSpan[]): readonly ChordSpan[] =>
   pipe(
     spans,
     Arr.filter((span, index) => {
-      const before = Arr.get(spans, index - ONE);
+      const before = Arr.get(spans, index - STEP_BACK);
       return !Option.exists(
         before,
         ({ end, symbol }) => end === span.start && symbol === span.symbol,
@@ -302,13 +331,13 @@ const joined = (spans: readonly ChordSpan[]): readonly ChordSpan[] =>
           ({ symbol, start }, index) =>
             symbol === span.symbol &&
             pipe(
-              Arr.get(later, index - ONE),
+              Arr.get(later, index - STEP_BACK),
               Option.map(({ end }) => end),
               Option.getOrElse(() => start),
             ) === start,
         ),
       );
-      const [last = span] = Arr.takeRight(same, ONE);
+      const [last = span] = Arr.takeRight(same, LAST_SPAN);
       return { ...span, end: last.end };
     }),
   );
@@ -345,7 +374,7 @@ const spelledIn = (bars: readonly ChordBar[]): readonly string[] =>
       );
       const tune = pipe(
         ["D#5", "F6"],
-        Arr.filter(() => parts.length > NONE),
+        Arr.filter(() => parts.length > NO_PARTS),
       );
       return [...low, ...high, ...tune];
     }),
@@ -383,7 +412,7 @@ const chordBars = array(
 
 /** @hime5 fumx.analyze-song.analysis-test.held-bars */
 const heldBars = chordBars.chain((bars) => {
-  const index = integer({ min: 0, max: Math.max(bars.length - ONE, NONE) });
+  const index = integer({ min: 0, max: Math.max(bars.length - STEP_BACK, NO_BARS) });
   const turns = record({ index, times: integer({ min: 1, max: 2 }) });
   return array(turns, { maxLength: MOST.bars }).map((order) =>
     pipe(
@@ -426,7 +455,7 @@ oracleProperty({
         chords,
         Arr.some(
           ({ start, end }) =>
-            Math.floor(start / (BEATS * BEAT)) < Math.ceil(end / (BEATS * BEAT)) - ONE,
+            Math.floor(start / (BEATS * BEAT)) < Math.ceil(end / (BEATS * BEAT)) - STEP_BACK,
         ),
       ),
       "a silent bar": pipe(
@@ -570,8 +599,8 @@ const keysOf = ({ phrases }: Written): readonly Key[] =>
     Arr.map((four, index) => ({ ...four, index })),
     Arr.filter(({ isSilent }) => !isSilent),
     Arr.map(({ tonic, cadence, index }) => ({
-      fromBar: index * PHRASE + ONE,
-      toBar: (index + ONE) * PHRASE,
+      fromBar: index * PHRASE + OPENING_BAR,
+      toBar: (index + NEXT_PHRASE) * PHRASE,
       tonic,
       mode: cadence.mode,
       isNamed: true,
@@ -583,7 +612,7 @@ const changesKey = (song: Written): boolean =>
     keysOf(song),
     Arr.map(({ tonic, mode }) => `${String(tonic)} ${mode}`),
     Arr.dedupe,
-  ).length > ONE;
+  ).length > LONE_KEY;
 
 oracleProperty({
   id: "fumx.analyze-song.keys",
@@ -603,11 +632,11 @@ oracleProperty({
   model: (song): Readonly<Record<string, readonly Key[]>> => {
     const keys = keysOf(song);
     const whole = pipe(
-      Arr.take(keys, ONE),
+      Arr.take(keys, LONE_KEY),
       Arr.filter(() => !changesKey(song)),
       Arr.map((key) => ({
         ...key,
-        fromBar: ONE,
+        fromBar: OPENING_BAR,
         toBar: song.phrases.length * PHRASE + song.trailing,
       })),
     );
@@ -620,14 +649,14 @@ oracleProperty({
         Arr.some(({ isSilent }) => isSilent),
       ),
       "a song that changes key": changesKey(song),
-      "a song of one key": !changesKey(song) && keysOf(song).length > ONE,
+      "a song of one key": !changesKey(song) && keysOf(song).length > LONE_KEY,
     }),
   driver: (song, observe) =>
     Effect.runPromise(
       Effect.gen(function* observed() {
         const empty = pipe(
           Arr.replicate("", song.trailing),
-          Arr.filter(() => song.trailing > NONE),
+          Arr.filter(() => song.trailing > NO_BEATS),
         );
         const bars = [...pipe(song.phrases, Arr.flatMap(phraseLines)), ...empty];
         const sung = yield* songFrom(pipe(bars, Arr.map(inFour)));
@@ -683,8 +712,8 @@ oracleProperty({
     limits: "bars of one meter",
   },
   histories: {
-    arbitrary: subarray(Rec.keys(PATTERNS), { minLength: ONE, maxLength: BEATS }).chain((names) =>
-      array(constantFrom(...names), { maxLength: MOST.repeats }),
+    arbitrary: subarray(Rec.keys(PATTERNS), { minLength: FEWEST_PATTERNS, maxLength: BEATS }).chain(
+      (names) => array(constantFrom(...names), { maxLength: MOST.repeats }),
     ),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -696,7 +725,7 @@ oracleProperty({
       sounds,
       Arr.map((sound, index) => ({
         sound,
-        fromBar: index + ONE,
+        fromBar: index + OPENING_BAR,
         toBar:
           index +
           pipe(
@@ -708,7 +737,7 @@ oracleProperty({
         ({ sound, fromBar, toBar }) =>
           sound !== "silent" &&
           toBar > fromBar &&
-          !Option.contains(sound)(Arr.get(sounds, fromBar - ONE - ONE)),
+          !Option.contains(sound)(Arr.get(sounds, fromBar - STEP_BACK - STEP_BACK)),
       ),
       Arr.map(({ fromBar, toBar }) => ({ fromBar, toBar })),
     );
@@ -716,10 +745,10 @@ oracleProperty({
   },
   reached: (names, _trace, { repeats }) =>
     statesOf({
-      "a song without bars": names.length === NONE,
+      "a song without bars": names.length === NO_BARS,
       "a run of three bars": pipe(
         repeats,
-        Arr.some(({ fromBar, toBar }) => toBar - fromBar > ONE),
+        Arr.some(({ fromBar, toBar }) => toBar - fromBar > LONE_KEY),
       ),
       "a run of silent bars": Str.includes("silent silent")(Arr.join(names, " ")),
     }),

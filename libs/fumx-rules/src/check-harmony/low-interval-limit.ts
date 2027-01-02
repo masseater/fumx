@@ -4,7 +4,7 @@ import { Option, Record as Rec, pipe } from "effect";
 import { nameOf } from "#/pitch.ts";
 import type { Rule } from "#/song-types.ts";
 import { pitchedPairsOf, reporterOf } from "#/voices.ts";
-import type { Pair, Reporter } from "#/voices.ts";
+import type { SoundingPair, Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.low-interval-limit.limits */
 const LIMITS: Readonly<Record<string, number>> = {
@@ -25,7 +25,7 @@ const LIMITS: Readonly<Record<string, number>> = {
 
 const checkPair =
   (report: Reporter) =>
-  (pair: Pair): void => {
+  (pair: SoundingPair): void => {
     const [first, second] = pair;
     const low = Math.min(first.midi, second.midi);
     const gap = Math.abs(first.midi - second.midi);

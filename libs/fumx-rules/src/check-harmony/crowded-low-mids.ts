@@ -1,5 +1,5 @@
 import { defineRule } from "@r_masseater/fumx";
-import { firstIndexIn, ticksPerWhole } from "@r_masseater/fumx/song";
+import { firstIndexIn, roles, ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Order, Schema, pipe } from "effect";
 
 import { numberOr } from "#/rule-options.ts";
@@ -32,7 +32,7 @@ const DEFAULT_MAX = 3;
 const Options = Schema.Struct({ max: numberOr(DEFAULT_MAX) });
 
 const floorOf = (sounding: Sounding): number => {
-  if (hasRole(["bass"])(sounding)) {
+  if (hasRole([roles().bass])(sounding)) {
     return BASS_FLOOR;
   }
   return LOW_MID_FLOOR;

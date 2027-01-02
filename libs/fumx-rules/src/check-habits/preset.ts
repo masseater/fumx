@@ -1,6 +1,6 @@
 import { definePlugin } from "@r_masseater/fumx";
 
-import type { FumxSettings, Plugin } from "#/song-types.ts";
+import type { FumxSettings, Plugin } from "#/settings-types.ts";
 import { HABIT_KIND } from "#/style-rules.ts";
 import type { StyleRules } from "#/style-rules.ts";
 

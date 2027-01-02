@@ -9,20 +9,35 @@ import type { Point, TempoSegment } from "./tempo-map.ts";
 /** @hime5 fumx.convert-als.tempo-map-test.runs */
 const RUNS = 200;
 
-/** @hime5 fumx.convert-als.tempo-map-test.none */
-const NONE = 0;
+/** @hime5 fumx.convert-als.tempo-map-test.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.convert-als.tempo-map-test.one */
-const ONE = 1;
+/** @hime5 fumx.convert-als.tempo-map-test.no-points */
+const NO_POINTS = 0;
+
+/** @hime5 fumx.convert-als.tempo-map-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.convert-als.tempo-map-test.whole-part */
+const WHOLE_PART = 1;
+
+/** @hime5 fumx.convert-als.tempo-map-test.point-step */
+const POINT_STEP = 1;
+
+/** @hime5 fumx.convert-als.tempo-map-test.lone-round */
+const LONE_ROUND = 1;
+
+/** @hime5 fumx.convert-als.tempo-map-test.last-points */
+const LAST_POINTS = 1;
 
 /** @hime5 fumx.convert-als.tempo-map-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.convert-als.tempo-map-test.most */
 const MOST = { points: 8, rounds: 50_000, samples: 80 };
 
-/** @hime5 fumx.convert-als.tempo-map-test.half */
-const HALF = 0.5;
+/** @hime5 fumx.convert-als.tempo-map-test.finest-sample */
+const FINEST_SAMPLE = 0.5;
 
 /** @hime5 fumx.convert-als.tempo-map-test.decimals */
 const DECIMALS = 6;
@@ -57,7 +72,7 @@ const step: Arbitrary<Step> = record({
 const drawings: Arbitrary<Drawing> = record({
   first: integer({ min: -6, max: 6 }),
   steps: array(step, { maxLength: MOST.points }),
-  rounds: oneof({ arbitrary: constantFrom(ONE), weight: 60 }, constantFrom(MOST.rounds)),
+  rounds: oneof({ arbitrary: constantFrom(LONE_ROUND), weight: 60 }, constantFrom(MOST.rounds)),
 });
 
 const envelopeOf = ({ first, steps, rounds }: Drawing): Envelope => {
@@ -70,10 +85,10 @@ const envelopeOf = ({ first, steps, rounds }: Drawing): Envelope => {
     Arr.mapAccum(first, (beat, { gap, value }) => [beat + gap, { beat: beat + gap, value }]),
   );
   const start = Option.match(Arr.head(points), {
-    onNone: () => NONE,
-    onSome: ({ beat }) => Math.max(beat, NONE),
+    onNone: () => SONG_START,
+    onSome: ({ beat }) => Math.max(beat, SONG_START),
   });
-  const every = Math.max(Math.ceil((last - start) / MOST.samples), HALF);
+  const every = Math.max(Math.ceil((last - start) / MOST.samples), FINEST_SAMPLE);
   return { points, beats: Arr.makeBy(MOST.samples, (index) => start + index * every) };
 };
 
@@ -97,7 +112,7 @@ const tempoAt =
           onNone: () => from.value,
           onSome: (to) => {
             const part = (beat - from.beat) / (to.beat - from.beat);
-            return rounded(from.value * (ONE - part) + to.value * part);
+            return rounded(from.value * (WHOLE_PART - part) + to.value * part);
           },
         }),
       ),
@@ -105,12 +120,12 @@ const tempoAt =
   };
 
 const pairsOf = <Value>(values: readonly Value[]): readonly (readonly [Value, Value])[] =>
-  pipe(values, Arr.zip(Arr.drop(values, ONE)));
+  pipe(values, Arr.zip(Arr.drop(values, POINT_STEP)));
 
 const endOf = (segments: readonly TempoSegment[], index: number): number =>
   pipe(
     segments,
-    Arr.drop(index + ONE),
+    Arr.drop(index + POINT_STEP),
     Arr.head,
     Option.match({ onNone: () => Number.POSITIVE_INFINITY, onSome: ({ beat }) => beat }),
   );
@@ -122,7 +137,7 @@ const playedAt =
       segments,
       Arr.map((segment, index) => ({ ...segment, index })),
       Arr.filter((segment) => segment.beat <= beat),
-      Arr.takeRight(ONE),
+      Arr.takeRight(LAST_POINTS),
       Arr.map(({ beat: start, bpm, target, index }) => {
         const goal = Option.getOrElse(target, () => bpm);
         const part = (beat - start) / (endOf(segments, index) - start);
@@ -172,10 +187,13 @@ oracleProperty({
     const pairs = pairsOf(points);
     return pipe(
       {
-        "an envelope without points": points.length === NONE,
+        "an envelope without points": points.length === NO_POINTS,
         "a song that starts in a ramp": pipe(
           pairs,
-          Arr.some(([from, to]) => from.beat < NONE && to.beat > NONE && from.value !== to.value),
+          Arr.some(
+            ([from, to]) =>
+              from.beat < SONG_START && to.beat > SONG_START && from.value !== to.value,
+          ),
         ),
         "a jump": pipe(
           pairs,

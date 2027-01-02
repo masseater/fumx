@@ -8,11 +8,17 @@ import type { SongSource } from "./song-source.ts";
 /** @hime5 fumx.read-song.many-songs-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.many-songs-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.many-songs-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.many-songs-test.song-step */
+const SONG_STEP = 1;
+
+/** @hime5 fumx.read-song.many-songs-test.lone-song */
+const LONE_SONG = 1;
 
 /** @hime5 fumx.read-song.many-songs-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.many-songs-test.most-songs */
 const MOST = 6;
@@ -100,7 +106,7 @@ const askedSongs = array(asked, { minLength: 1, maxLength: MOST });
 
 oracleProperty({
   id: "fumx.read-song.many-songs",
-  owns: ["src/read-song/shared-parser.ts#parsedWith"],
+  owns: ["src/read-song/parse-song/shared-parser.ts#parsedWith"],
   law: {
     statement:
       "A song reads as the same value or the same messages whatever was read before it, whatever is read at the same time, and whether or not those songs could be read",
@@ -108,7 +114,7 @@ oracleProperty({
     limits: "up to six short songs, one of which may import another file",
   },
   histories: {
-    arbitrary: record({ songs: askedSongs, atOnce: constantFrom(ONE, MOST) }),
+    arbitrary: record({ songs: askedSongs, atOnce: constantFrom(LONE_SONG, MOST) }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
     measured: ["a song after one that is too deep", "songs read at once"],
@@ -119,14 +125,14 @@ oracleProperty({
       Arr.map((song) => writtenAs(song).says),
     ),
   reached: ({ songs, atOnce }) => {
-    const followed = Arr.zip(songs, Arr.drop(songs, ONE));
+    const followed = Arr.zip(songs, Arr.drop(songs, SONG_STEP));
     return pipe(
       {
         "a song after one that is too deep": pipe(
           followed,
           Arr.some(([before, after]) => before.kind === "too deep" && after.kind !== "too deep"),
         ),
-        "songs read at once": atOnce > ONE && songs.length > ONE,
+        "songs read at once": atOnce > LONE_SONG && songs.length > LONE_SONG,
       },
       Rec.filter(Boolean),
       Rec.keys,

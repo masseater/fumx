@@ -42,14 +42,19 @@ const parser = new XMLParser({
   isArray: (name: string): boolean => REPEATED.has(name),
 });
 
-/** @hime5 fumx.live-set.num-schema */
-const Num = Schema.Struct({ Value: Schema.FiniteFromString });
+/** @hime5 fumx.live-set.amount */
+const Amount = Schema.Struct({ Value: Schema.FiniteFromString });
 
 /** @hime5 fumx.live-set.text-schema */
 const Text = Schema.Struct({ Value: Schema.String });
 
 /** @hime5 fumx.live-set.flag-schema */
-const Flag = Schema.Struct({ Value: Schema.Literals(["true", "false"]) });
+const FlagSchema = Schema.Enum({ on: "true", off: "false" } as const);
+
+export const flags = (): typeof FlagSchema.enums => FlagSchema.enums;
+
+/** @hime5 fumx.live-set.switch-value */
+const SwitchValue = Schema.Struct({ Value: FlagSchema });
 
 /** @hime5 fumx.live-set.event-schema */
 const EventSchema = Schema.Struct({ Time: Schema.FiniteFromString, Value: Schema.String });
@@ -65,7 +70,7 @@ const EventsSchema = Schema.Struct({
 
 /** @hime5 fumx.live-set.envelope-schema */
 const EnvelopeSchema = Schema.Struct({
-  EnvelopeTarget: Schema.Struct({ PointeeId: Num }),
+  EnvelopeTarget: Schema.Struct({ PointeeId: Amount }),
   Automation: Schema.Struct({ Events: EventsSchema }),
 });
 
@@ -84,7 +89,7 @@ const TargetSchema = Schema.Struct({ Id: Schema.FiniteFromString });
 
 /** @hime5 fumx.live-set.parameter-schema */
 const ParameterSchema = Schema.Struct({
-  Manual: Schema.optionalKey(Num),
+  Manual: Schema.optionalKey(Amount),
   AutomationTarget: Schema.optionalKey(TargetSchema),
   ArrangerAutomation: Schema.optionalKey(Schema.Struct({ Events: EventsSchema })),
 });
@@ -97,7 +102,7 @@ const NoteSchema = Schema.Struct({
   Duration: Schema.FiniteFromString,
   Velocity: Schema.FiniteFromString,
   OffVelocity: Schema.optionalKey(Schema.FiniteFromString),
-  IsEnabled: Schema.optionalKey(Schema.Literals(["true", "false"])),
+  IsEnabled: Schema.optionalKey(FlagSchema),
   Probability: Schema.optionalKey(Schema.FiniteFromString),
   VelocityDeviation: Schema.optionalKey(Schema.FiniteFromString),
 });
@@ -108,14 +113,14 @@ const NoteListSchema = Schema.Struct({
 });
 
 /** @hime5 fumx.live-set.key-track-schema */
-const KeyTrackSchema = Schema.Struct({ Notes: NoteListSchema, MidiKey: Num });
+const KeyTrackSchema = Schema.Struct({ Notes: NoteListSchema, MidiKey: Amount });
 
 /** @hime5 fumx.live-set.loop-schema */
 const LoopSchema = Schema.Struct({
-  LoopStart: Num,
-  LoopEnd: Num,
-  StartRelative: Num,
-  LoopOn: Flag,
+  LoopStart: Amount,
+  LoopEnd: Amount,
+  StartRelative: Amount,
+  LoopOn: SwitchValue,
 });
 
 /** @hime5 fumx.live-set.key-tracks-schema */
@@ -125,10 +130,10 @@ const KeyTracksSchema = Schema.Struct({
 
 /** @hime5 fumx.live-set.clip-schema */
 const ClipSchema = Schema.Struct({
-  CurrentStart: Num,
-  CurrentEnd: Num,
+  CurrentStart: Amount,
+  CurrentEnd: Amount,
   Loop: LoopSchema,
-  Disabled: Schema.optionalKey(Flag),
+  Disabled: Schema.optionalKey(SwitchValue),
   Notes: Schema.Struct({ KeyTracks: KeyTracksSchema }),
 });
 
@@ -165,7 +170,7 @@ const SendsSchema = Schema.Struct({
 });
 
 /** @hime5 fumx.live-set.speaker-schema */
-const SpeakerSchema = Schema.Struct({ Manual: Schema.optionalKey(Flag) });
+const SpeakerSchema = Schema.Struct({ Manual: Schema.optionalKey(SwitchValue) });
 
 /** @hime5 fumx.live-set.track-mixer-schema */
 const TrackMixerSchema = Schema.Struct({
@@ -215,7 +220,7 @@ const MasterSchema = Schema.Struct({
 export type AlsMaster = typeof MasterSchema.Type;
 
 /** @hime5 fumx.live-set.locator-schema */
-const LocatorSchema = Schema.Struct({ Time: Num, Name: Text });
+const LocatorSchema = Schema.Struct({ Time: Amount, Name: Text });
 
 export type AlsLocator = typeof LocatorSchema.Type;
 

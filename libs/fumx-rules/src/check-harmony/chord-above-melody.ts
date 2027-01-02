@@ -1,10 +1,11 @@
 import { defineRule } from "@r_masseater/fumx";
+import { roles } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Schema, pipe } from "effect";
 
 import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, overlappingPairs, reporterOf } from "#/voices.ts";
-import type { Pair, Reporter } from "#/voices.ts";
+import type { SoundingPair, Reporter } from "#/voices.ts";
 
 /** @hime5 fumx-rules.chord-above-melody.unison */
 const UNISON = 0;
@@ -12,9 +13,9 @@ const UNISON = 0;
 /** @hime5 fumx-rules.chord-above-melody.options */
 const Options = Schema.Struct({ within: numberOr(UNISON) });
 
-const isMelody = hasRole(["melody"]);
+const isMelody = hasRole([roles().melody]);
 
-const isHarmony = hasRole(["harmony"]);
+const isHarmony = hasRole([roles().harmony]);
 
 const placementOf = (distance: number, room: number): Option.Option<string> => {
   if (distance < UNISON) {
@@ -28,7 +29,7 @@ const placementOf = (distance: number, room: number): Option.Option<string> => {
 
 const checkPair =
   (report: Reporter, room: number) =>
-  (pair: Pair): void => {
+  (pair: SoundingPair): void => {
     const parts = Option.all({
       melody: pipe(pair, Arr.findFirst(isMelody)),
       chord: pipe(pair, Arr.findFirst(isHarmony)),

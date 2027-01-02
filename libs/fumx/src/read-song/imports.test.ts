@@ -9,14 +9,26 @@ import { readSong } from "./read-song.ts";
 /** @hime5 fumx.read-song.imports-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.imports-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.imports-test.no-names */
+const NO_NAMES = 0;
 
-/** @hime5 fumx.read-song.imports-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.imports-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.imports-test.semitone */
+const SEMITONE = 1;
+
+/** @hime5 fumx.read-song.imports-test.own-folder */
+const OWN_FOLDER = 1;
+
+/** @hime5 fumx.read-song.imports-test.lone-folder */
+const LONE_FOLDER = 1;
+
+/** @hime5 fumx.read-song.imports-test.first-bar */
+const FIRST_BAR = 1;
 
 /** @hime5 fumx.read-song.imports-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.imports-test.middle */
 const MIDDLE = 60;
@@ -143,8 +155,8 @@ const climbed = (segments: readonly string[]): readonly string[] => {
   if (Option.isNone(at)) {
     return segments;
   }
-  const before = pipe(segments, Arr.take(at.value), Arr.dropRight(ONE));
-  return climbed([...before, ...Arr.drop(segments, at.value + ONE)]);
+  const before = pipe(segments, Arr.take(at.value), Arr.dropRight(OWN_FOLDER));
+  return climbed([...before, ...Arr.drop(segments, at.value + OWN_FOLDER)]);
 };
 
 const resolved = (folder: string, path: string): string => {
@@ -158,7 +170,7 @@ const resolved = (folder: string, path: string): string => {
 const importLine = (names: readonly string[], path: string): readonly string[] =>
   pipe(
     [`import { ${Arr.join(names, ", ")} } from "${path}"`],
-    Arr.filter(() => names.length > NONE),
+    Arr.filter(() => names.length > NO_NAMES),
   );
 
 const wordIn = (names: readonly string[], word: string, line: string): readonly string[] =>
@@ -246,7 +258,7 @@ const expectedOf = (history: History): Facts => {
         pipe(
           pitches,
           Arr.filter(() => Str.startsWith(word)(line)),
-          Arr.map((pitch) => noteText(track, index + ONE, pitch)),
+          Arr.map((pitch) => noteText(track, index + FIRST_BAR, pitch)),
         ),
       ),
     );
@@ -277,7 +289,7 @@ const expectedOf = (history: History): Facts => {
       ...notesAt("bar meter", "lead", [midi]),
       ...notesAt("verse", "keys", [MIDDLE, MIDDLE + OCTAVE]),
       ...notesAt("chorus", "keys", [MIDDLE + OCTAVE, MIDDLE + OCTAVE + OCTAVE]),
-      ...notesAt("bar { keys", "keys", [MIDDLE + ONE + ONE + ONE + ONE]),
+      ...notesAt("bar { keys", "keys", [MIDDLE + SEMITONE + SEMITONE + SEMITONE + SEMITONE]),
     ],
   };
 };
@@ -368,7 +380,7 @@ const folder = constantFrom(...FOLDERS);
 
 oracleProperty({
   id: "fumx.read-song.imports",
-  owns: ["src/read-song/imports.ts#importedOf"],
+  owns: ["src/read-song/resolve-names/imports.ts#importedOf"],
   law: {
     statement:
       "An import brings the names it lists and everything those need, and nothing else; each file they name is still the one beside the song that names it, and what an imported function plays stands at its call",
@@ -398,8 +410,8 @@ oracleProperty({
     const folders = Arr.dedupe([home, parts, sounds]);
     return pipe(
       {
-        "files in three folders": folders.length > ONE + ONE,
-        "files in one folder": folders.length === ONE,
+        "files in three folders": folders.length > LONE_FOLDER + LONE_FOLDER,
+        "files in one folder": folders.length === LONE_FOLDER,
         "a name that needs others": withNeeds(fromSounds).length > fromSounds.length,
         "a function that needs a track":
           Arr.contains(fromParts, "chorus") && !Arr.contains(fromParts, "keys"),

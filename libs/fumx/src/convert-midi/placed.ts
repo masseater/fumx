@@ -7,11 +7,11 @@ import { TICKS_PER_WHOLE } from "#/ticks.ts";
 /** @hime5 fumx.placed.quarters-per-whole */
 const QUARTERS_PER_WHOLE = 4;
 
-/** @hime5 fumx.placed.none */
-const NONE = 0;
+/** @hime5 fumx.placed.track-start */
+const TRACK_START = 0;
 
-/** @hime5 fumx.placed.next */
-const NEXT = 1;
+/** @hime5 fumx.placed.starting-ticks */
+const STARTING_TICKS = 1;
 
 export type ChannelEvent = Exclude<
   Extract<MidiEvent, { readonly channel: number }>,
@@ -37,11 +37,11 @@ export const isChannelEvent = (event: MidiEvent): event is ChannelEvent =>
 export const placedOf =
   (ppq: number): From<readonly MidiEvent[], readonly Placed[]> =>
   (events) => {
-    const raw = Arr.scan(events, NONE, (tick, event) => tick + event.deltaTime);
+    const raw = Arr.scan(events, TRACK_START, (tick, event) => tick + event.deltaTime);
     return pipe(
       events,
       Arr.map((event, index) => {
-        const absolute = Option.getOrElse(Arr.get(raw, index + NEXT), () => NONE);
+        const absolute = Option.getOrElse(Arr.get(raw, index + STARTING_TICKS), () => TRACK_START);
         const exact = (absolute * TICKS_PER_WHOLE) / (ppq * QUARTERS_PER_WHOLE);
         return { tick: Math.round(exact), exact: Number.isInteger(exact), event };
       }),

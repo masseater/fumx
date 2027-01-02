@@ -9,11 +9,14 @@ import { controllerKeyOf } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { microsecondsOf } from "./tempo-units.ts";
 
-/** @hime5 fumx.compare.none */
-const NONE = 0;
+/** @hime5 fumx.compare.unseen */
+const UNSEEN = 0;
 
-/** @hime5 fumx.compare.next */
-const NEXT = 1;
+/** @hime5 fumx.compare.one-more */
+const ONE_MORE = 1;
+
+/** @hime5 fumx.compare.point-step */
+const POINT_STEP = 1;
 
 /** @hime5 fumx.compare.unknown-voice */
 const UNKNOWN = -1;
@@ -51,7 +54,7 @@ type Counts = ReadonlyMap<string, number>;
 const countsOf: From<readonly string[], Counts> = (keys) => {
   const counts = new Map<string, number>();
   for (const key of keys) {
-    counts.set(key, (counts.get(key) ?? NONE) + NEXT);
+    counts.set(key, (counts.get(key) ?? UNSEEN) + ONE_MORE);
   }
   return counts;
 };
@@ -62,8 +65,8 @@ const surplusOf =
     pipe(
       Arr.fromIterable(over),
       Arr.flatMap(([key, count]) => {
-        const left = count - (under.get(key) ?? NONE);
-        if (left > NONE) {
+        const left = count - (under.get(key) ?? UNSEEN);
+        if (left > UNSEEN) {
           return Arr.makeBy(left, () => key);
         }
         return [];
@@ -197,7 +200,7 @@ const changesOf: From<readonly TempoPoint[], readonly string[]> = (points) =>
     points,
     Arr.filter((point, index) =>
       pipe(
-        Arr.get(points, index - NEXT),
+        Arr.get(points, index - POINT_STEP),
         Option.match({
           onNone: () => true,
           onSome: (previous) => !isFlatRepeat(point, previous),

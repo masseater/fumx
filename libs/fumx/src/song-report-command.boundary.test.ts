@@ -71,13 +71,12 @@ const CUT_BAR = Uint8Array.from(
   }),
 );
 
-const printed = (
+const printed = Effect.fn(function* printed(
   ...given: readonly string[]
-): Effect.Effect<string, PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner> =>
-  Effect.gen(function* running() {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    return yield* spawner.string(ChildProcess.make(process.execPath, [COMMAND, ...given]));
-  });
+): Effect.fn.Return<string, PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner> {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  return yield* spawner.string(ChildProcess.make(process.execPath, [COMMAND, ...given]));
+});
 
 const chordsIn = Effect.fnUntraced(function* chordsIn(report: string) {
   const { chords } = yield* Schema.decodeEffect(Schema.fromJsonString(AnalysisSchema))(report);

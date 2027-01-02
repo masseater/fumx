@@ -183,6 +183,3 @@ export const DRUMS = [
   "mute-triangle",
   "open-triangle",
 ] as const;
-
-/** @hime5 fumx.general-midi.drum-channel */
-export const DRUM_CHANNEL = 9;

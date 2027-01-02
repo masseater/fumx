@@ -13,8 +13,8 @@ import type { MixFact } from "#/mix-facts.ts";
 import { longestContext } from "#/style-table.ts";
 import type { StyleTable } from "#/style-table.ts";
 
-/** @hime5 fumx-rules.habits.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.habits.opening-chords */
+const OPENING_CHORDS = 1;
 
 /** @hime5 fumx-rules.habits.never */
 const NEVER = 0;
@@ -79,7 +79,7 @@ const occurrencesIn =
     pipe(
       Arr.drop(
         Arr.makeBy(song.steps.length, (index) => index),
-        FIRST,
+        OPENING_CHORDS,
       ),
       Arr.flatMap((index) => {
         const step = Arr.getUnsafe(song.steps, index);
