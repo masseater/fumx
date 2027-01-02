@@ -15,17 +15,26 @@ import { array, constantFrom, record } from "fast-check";
 
 import type { Transitions } from "#/style-table.ts";
 
-import { tokensOf } from "./chordonomicon.ts";
+import { tokenReader } from "./chordonomicon.ts";
 import { genreTablesOf } from "./genre-tables.ts";
 
 /** @hime5 fumx-rules.build-style-table.genre-tables-test.runs */
 const RUNS = 200;
 
-/** @hime5 fumx-rules.build-style-table.genre-tables-test.one */
-const ONE = 1;
+/** @hime5 fumx-rules.build-style-table.genre-tables-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx-rules.build-style-table.genre-tables-test.shortest-context */
+const SHORTEST_CONTEXT = 1;
+
+/** @hime5 fumx-rules.build-style-table.genre-tables-test.lone-change */
+const LONE_CHANGE = 1;
+
+/** @hime5 fumx-rules.build-style-table.genre-tables-test.all-genres-table */
+const ALL_GENRES_TABLE = 1;
 
 /** @hime5 fumx-rules.build-style-table.genre-tables-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx-rules.build-style-table.genre-tables-test.most */
 const MOST = { songs: 5, chords: 7 };
@@ -92,7 +101,7 @@ const changesIn =
   (order: number) =>
   (tokens: readonly string[]): readonly Change[] =>
     pipe(
-      Arr.range(ONE, order),
+      Arr.range(SHORTEST_CONTEXT, order),
       Arr.flatMap((length) =>
         pipe(
           tokens,
@@ -228,10 +237,10 @@ oracleProperty({
         name: "a counted change",
         isEntered: pipe(
           tables,
-          Arr.some(({ changes }) => changes.length > ONE),
+          Arr.some(({ changes }) => changes.length > LONE_CHANGE),
         ),
       },
-      { name: "a genre", isEntered: tables.length > ONE },
+      { name: "a genre", isEntered: tables.length > ALL_GENRES_TABLE },
     ];
     return pipe(
       states,
@@ -244,7 +253,7 @@ oracleProperty({
       Effect.gen(function* observed() {
         const tokens = pipe(
           plan.songs,
-          Arr.map(({ chords }) => tokensOf(Arr.join(chords, " "))),
+          Arr.map(({ chords }) => tokenReader()(Arr.join(chords, " "))),
         );
         observe("tokens", tokens);
         const built = yield* genreTablesOf(Stream.fromIterable(bytesOf(plan)), plan);

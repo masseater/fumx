@@ -8,11 +8,17 @@ import { groupsOf, isDrumPart, linesOf } from "./groups.ts";
 import type { Line } from "./groups.ts";
 import { nameFrom, uniqueAmong } from "./names.ts";
 
-/** @hime5 fumx.plan.none */
-const NONE = 0;
+/** @hime5 fumx.plan.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.plan.next */
-const NEXT = 1;
+/** @hime5 fumx.plan.neutral-level */
+const NEUTRAL_LEVEL = 0;
+
+/** @hime5 fumx.plan.change-step */
+const CHANGE_STEP = 1;
+
+/** @hime5 fumx.plan.lowest-label */
+const LOWEST_LABEL = 1;
 
 /** @hime5 fumx.plan.shared */
 const SHARED = 1;
@@ -92,7 +98,7 @@ const controlsOf: From<Part, readonly TimelineControl[]> = (part) => {
     part.program,
     Option.filter(() => isDrumPart(part)),
     Option.map((value): TimelineControl => ({
-      tick: NONE,
+      tick: SONG_START,
       controller: { kind: "program" },
       value,
     })),
@@ -106,7 +112,8 @@ const controlsOf: From<Part, readonly TimelineControl[]> = (part) => {
   return pipe(
     sorted,
     Arr.filter(
-      (each, index) => !pipe(Arr.get(sorted, index + NEXT), Option.exists(isReplacedBy(each))),
+      (each, index) =>
+        !pipe(Arr.get(sorted, index + CHANGE_STEP), Option.exists(isReplacedBy(each))),
     ),
     Arr.map(({ control }) => control),
   );
@@ -147,7 +154,7 @@ const drumVoicesOf: From<readonly Part[], ReadonlyMap<number, string>> = (parts)
 const channelledOf: From<ReadonlySet<string>, From<Part, string>> = (shared) => (part) => {
   const label = labelOf(part);
   if (shared.has(label)) {
-    return `${label} ch${String(part.channel + NEXT)}`;
+    return `${label} ch${String(part.channel + LOWEST_LABEL)}`;
   }
   return label;
 };
@@ -201,7 +208,7 @@ interface Naming {
 
 /** @hime5 fumx.plan.unmixed */
 const UNMIXED: TrackMix = {
-  level: { decibels: NONE, pan: NONE, muted: false },
+  level: { decibels: NEUTRAL_LEVEL, pan: NEUTRAL_LEVEL, muted: false },
   sends: [],
   envelopes: [],
 };
@@ -232,7 +239,7 @@ const busesOf: From<BusNaming, readonly PlannedBus[]> = ({ taken, buses }) => {
   const named: PlannedBus[] = [];
   for (const [index, bus] of buses.entries()) {
     const name = uniqueAmong(used)(
-      nameFrom([...Option.toArray(bus.name), `bus ${String(index + NEXT)}`]),
+      nameFrom([...Option.toArray(bus.name), `bus ${String(index + LOWEST_LABEL)}`]),
     );
     used.add(name);
     named.push({ name, label: bus.name, level: bus.level });

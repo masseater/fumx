@@ -6,9 +6,25 @@ import { PluginSchema, PluginUseSchema } from "./plugin.ts";
 import { EffectSchema, PlayParamSchema, SendSchema } from "./sound.ts";
 
 /** @hime5 fumx.song.roles */
-const ROLES = ["melody", "countermelody", "bass", "harmony", "drums", "texture"] as const;
+const ROLE = {
+  melody: "melody",
+  countermelody: "countermelody",
+  bass: "bass",
+  harmony: "harmony",
+  drums: "drums",
+  texture: "texture",
+} as const;
 
-const RoleSchema = Schema.Literals(ROLES);
+export const roles = (): typeof ROLE => ROLE;
+
+const RoleSchema = Schema.Literals([
+  ROLE.melody,
+  ROLE.countermelody,
+  ROLE.bass,
+  ROLE.harmony,
+  ROLE.drums,
+  ROLE.texture,
+]);
 
 export type Role = typeof RoleSchema.Type;
 

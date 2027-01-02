@@ -206,7 +206,7 @@ for (const note of context.song.notes) {
 }
 ```
 
-`note.line` counts the lines inside a bar from 0, so the finding points at the top of the file and a `fumx-ignore` on the note's line does not match it. Use `context.soundings` (`line`, `column`) or `note.sourceLine` and `note.sourceColumn`. Iterating `song.notes` also includes muted tracks, which `soundings` leave out.
+`note.line` counts the lines inside a bar from 0, so the finding points at the top of the file. Use `context.soundings` (`line`, `column`) or `note.sourceLine` and `note.sourceColumn`. Iterating `song.notes` also includes muted tracks, which `soundings` leave out.
 
 ### HIGH: registering the plugin without turning the rule on
 

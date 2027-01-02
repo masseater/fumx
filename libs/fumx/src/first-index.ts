@@ -4,8 +4,8 @@ import type { Predicate } from "effect";
 /** @hime5 fumx.first-index.start */
 const START = 0;
 
-/** @hime5 fumx.first-index.next */
-const NEXT = 1;
+/** @hime5 fumx.first-index.index-step */
+const INDEX_STEP = 1;
 
 /** @hime5 fumx.first-index.halves */
 const HALVES = 2;
@@ -20,7 +20,7 @@ export const firstIndexIn =
       if (reached(Arr.getUnsafe(values, middle))) {
         high = middle;
       } else {
-        low = middle + NEXT;
+        low = middle + INDEX_STEP;
       }
     }
     return low;

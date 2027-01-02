@@ -19,14 +19,41 @@ const PATH = "/song.fumx";
 /** @hime5 fumx.read-song.language-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.language-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.language-test.no-value */
+const NO_VALUE = 0;
 
-/** @hime5 fumx.read-song.language-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.language-test.no-turns */
+const NO_TURNS = 0;
+
+/** @hime5 fumx.read-song.language-test.no-length */
+const NO_LENGTH = 0;
+
+/** @hime5 fumx.read-song.language-test.first-part */
+const FIRST_PART = 0;
+
+/** @hime5 fumx.read-song.language-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.language-test.true-value */
+const TRUE_VALUE = 1;
+
+/** @hime5 fumx.read-song.language-test.second-part */
+const SECOND_PART = 1;
+
+/** @hime5 fumx.read-song.language-test.opening-bars */
+const OPENING_BARS = 1;
+
+/** @hime5 fumx.read-song.language-test.lone-step */
+const LONE_STEP = 1;
+
+/** @hime5 fumx.read-song.language-test.level-step */
+const LEVEL_STEP = 1;
+
+/** @hime5 fumx.read-song.language-test.count-step */
+const COUNT_STEP = 1;
 
 /** @hime5 fumx.read-song.language-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.language-test.most */
 const MOST = { depth: 3, steps: 3, literal: 9, few: 3 };
@@ -141,12 +168,12 @@ interface Scope {
 const LEVELS = { or: 1, and: 2, compare: 3, add: 4, scale: 5, prefix: 6, postfix: 7, whole: 8 };
 
 /** @hime5 fumx.read-song.language-test.any */
-const ANY = NONE;
+const ANY = NO_VALUE;
 
 const partsOf = <Part>(parts: readonly Part[], other: Part): readonly [Part, Part, Part, Part] => [
   Option.getOrElse(Arr.head(parts), () => other),
-  Option.getOrElse(Arr.get(parts, ONE), () => other),
-  Option.getOrElse(Arr.get(parts, ONE + ONE), () => other),
+  Option.getOrElse(Arr.get(parts, SECOND_PART), () => other),
+  Option.getOrElse(Arr.get(parts, SECOND_PART + SECOND_PART), () => other),
   Option.getOrElse(Arr.get(parts, MOST.few), () => other),
 ];
 
@@ -155,10 +182,10 @@ type Pairing = (left: number, right: number) => number;
 
 const infix = (word: string, level: number, made: Pairing): Form => ({
   level,
-  needs: [level, level + ONE],
+  needs: [level, level + LEVEL_STEP],
   shown: Arr.join(` ${word} `),
   made: (parts): number => {
-    const [left, right] = partsOf(parts, NONE);
+    const [left, right] = partsOf(parts, FIRST_PART);
     return made(left, right);
   },
 });
@@ -173,7 +200,7 @@ const prefixed = (word: string, made: (value: number) => number): Form => ({
   needs: [LEVELS.prefix],
   shown: ([inner = ""]): string => `${word}${inner}`,
   made: (parts): number => {
-    const [value] = partsOf(parts, NONE);
+    const [value] = partsOf(parts, FIRST_PART);
     return made(value);
   },
 });
@@ -183,12 +210,12 @@ const called = (name: string, made: Pairing): Form => ({
   needs: [ANY, ANY],
   shown: (parts): string => `${name}(${Arr.join(parts, ", ")})`,
   made: (parts): number => {
-    const [left, right] = partsOf(parts, NONE);
+    const [left, right] = partsOf(parts, FIRST_PART);
     return made(left, right);
   },
 });
 
-const few = (count: number): number => Num.clamp(count, { minimum: NONE, maximum: MOST.few });
+const few = (count: number): number => Num.clamp(count, { minimum: NO_VALUE, maximum: MOST.few });
 
 const NUMBERS: Readonly<Record<string, Form>> = {
   sum: infix("+", LEVELS.add, (left, right) => left + right),
@@ -202,14 +229,17 @@ const NUMBERS: Readonly<Record<string, Form>> = {
       return `[${first}, ${second}, ${third}][few(${place}) mod 3]`;
     },
     made: (parts) => {
-      const [first, second, third, place] = partsOf(parts, NONE);
-      const [picked] = partsOf([first, second, third, first].slice(few(place)), NONE);
+      const [first, second, third, place] = partsOf(parts, FIRST_PART);
+      const [picked] = partsOf([first, second, third, first].slice(few(place)), FIRST_PART);
       return picked;
     },
   },
   larger: called("larger", (left, right) => Math.max(left, right)),
   triangle: {
-    ...called("triangle", (count) => (few(count) * (few(count) + ONE)) / (ONE + ONE)),
+    ...called(
+      "triangle",
+      (count) => (few(count) * (few(count) + COUNT_STEP)) / (COUNT_STEP + COUNT_STEP),
+    ),
     needs: [ANY],
     shown: ([count = ""]) => `triangle(few(${count}))`,
   },
@@ -256,14 +286,14 @@ const DIVIDES: Form = {
     const [guarded, divisor] = partsOf(parts, "");
     return `${guarded} != 0 and 12 mod ${divisor} == 0`;
   },
-  made: ([value = NONE]) => Number(value !== NONE && Math.abs(DOZEN % value) === NONE),
+  made: ([value = NO_VALUE]) => Number(value !== NO_VALUE && Math.abs(DOZEN % value) === NO_VALUE),
 };
 
 const TRUTHS: Readonly<Record<string, Form>> = {
   both: infix("and", LEVELS.and, (left, right) => left * right),
   either: infix("or", LEVELS.or, (left, right) => Math.max(left, right)),
   agree: compared("==", (left, right) => left === right),
-  denied: prefixed("not ", (value) => ONE - value),
+  denied: prefixed("not ", (value) => TRUE_VALUE - value),
 };
 
 const FORMS: Readonly<Record<string, Form>> = {
@@ -287,16 +317,16 @@ const TURN = "turn";
 const TRUTH = "truth";
 
 const turnOf = <Content>(turns: readonly Content[], node: Node): Option.Option<Content> =>
-  Arr.get(turns, turns.length - ONE - node.count);
+  Arr.get(turns, turns.length - COUNT_STEP - node.count);
 
 const valueOf =
   (state: State) =>
   (node: Node): number => {
     if (node.kind === NAME) {
-      return Option.getOrElse(Rec.get(state.values, node.name), () => NONE);
+      return Option.getOrElse(Rec.get(state.values, node.name), () => NO_VALUE);
     }
     if (node.kind === TURN) {
-      return Option.getOrElse(turnOf(state.turns, node), () => NONE);
+      return Option.getOrElse(turnOf(state.turns, node), () => NO_VALUE);
     }
     const parts = pipe(node.parts, Arr.map(valueOf(state)));
     return pipe(
@@ -310,10 +340,10 @@ const leafText = (turns: readonly string[], node: Node): string => {
     return node.name;
   }
   if (node.kind === TRUTH) {
-    return String(node.count === ONE);
+    return String(node.count === TRUE_VALUE);
   }
   if (node.kind === TURN) {
-    return Option.getOrElse(turnOf(turns, node), () => String(NONE));
+    return Option.getOrElse(turnOf(turns, node), () => String(NO_VALUE));
   }
   return String(node.count);
 };
@@ -342,22 +372,22 @@ const literal = (count: number): Node => ({ kind: LITERAL, parts: [], count, nam
 const bounded = (value: Node): Node => ({
   kind: "remainder",
   parts: [value, literal(BOUND)],
-  count: NONE,
+  count: NO_TURNS,
   name: "",
 });
 
 const toneOf = (count: number): number =>
-  Num.clamp(MIDDLE + count, { minimum: NONE, maximum: HIGHEST });
+  Num.clamp(MIDDLE + count, { minimum: NO_VALUE, maximum: HIGHEST });
 
 const inBar = (state: State, counts: readonly number[]): State => ({
   ...state,
-  bars: state.bars + ONE,
+  bars: state.bars + COUNT_STEP,
   played: [
     ...state.played,
     ...pipe(
       counts,
       Arr.map((count, index) => ({
-        bar: state.bars + ONE,
+        bar: state.bars + COUNT_STEP,
         offset: index * BEAT,
         midi: toneOf(count),
       })),
@@ -418,7 +448,7 @@ const RUN: Readonly<Record<string, Ran>> = {
     return inBar(state, notes);
   },
   branch: (state, { test, body, other }, run) => {
-    if (valueOf(state)(test) === ONE) {
+    if (valueOf(state)(test) === TRUE_VALUE) {
       return run(body, state);
     }
     return run(other, state);
@@ -427,7 +457,7 @@ const RUN: Readonly<Record<string, Ran>> = {
     folded(upTo(fewOf(start, step)), start, (state) => run(step.body, state)),
   count: turning((state, step) => upTo(fewOf(state, step))),
   each: turning((state, { value }) => {
-    const { one = NONE, two = NONE } = state.values;
+    const { one = NO_VALUE, two = NO_VALUE } = state.values;
     return [valueOf(state)(value), one, two];
   }),
   drain: turning((state, step) => Arr.reverse(upTo(fewOf(state, step)))),
@@ -441,7 +471,12 @@ const ranOver: Run = (steps, start) =>
     ),
   );
 
-const START: State = { values: { one: 1, two: 2, ready: 0 }, turns: [], bars: ONE, played: [] };
+const START: State = {
+  values: { one: 1, two: 2, ready: 0 },
+  turns: [],
+  bars: OPENING_BARS,
+  played: [],
+};
 
 /** @hime5 fumx.read-song.language-test.lines */
 type Lines = (steps: readonly Step[], scope: Scope) => readonly string[];
@@ -477,10 +512,10 @@ const elseLines: Wrote = ({ other }, scope, lines) => {
     other,
     Arr.every(({ kind }) => kind === "branch"),
   );
-  if (other.length === NONE) {
+  if (other.length === NO_LENGTH) {
     return [`${scope.indent}}`];
   }
-  if (other.length === ONE && isChained) {
+  if (other.length === LONE_STEP && isChained) {
     const [opening = "", ...rest] = lines(other, scope);
     return [`${scope.indent}} else ${Str.trimStart(opening)}`, ...rest];
   }
@@ -541,13 +576,13 @@ const textOf = (steps: readonly Step[]): string =>
 const NO_PARTS: readonly Node[] = [];
 
 /** @hime5 fumx.read-song.language-test.counts */
-const counts = constantFrom(...Arr.makeBy(OVER + ONE, (count) => count));
+const counts = constantFrom(...Arr.makeBy(OVER + COUNT_STEP, (count) => count));
 
 const nodeOf = (kinds: readonly string[], parts: Arbitrary<readonly Node[]>): Arbitrary<Node> =>
   record({
     kind: constantFrom(...kinds),
     parts,
-    count: constantFrom(NONE),
+    count: constantFrom(NO_VALUE),
     name: constantFrom(""),
   });
 
@@ -560,21 +595,21 @@ const literals = leafOf(LITERAL, counts, constantFrom(""));
 /** @hime5 fumx.read-song.language-test.divisors */
 const divisors = leafOf(
   LITERAL,
-  counts.filter((count) => count > NONE),
+  counts.filter((count) => count > NO_TURNS),
   constantFrom(""),
 );
 
 /** @hime5 fumx.read-song.language-test.number-leaf */
 const numberLeaf = oneof(
   literals,
-  leafOf(NAME, constantFrom(NONE), constantFrom("one", "two")),
-  leafOf(TURN, constantFrom(NONE, ONE), constantFrom("")),
+  leafOf(NAME, constantFrom(NO_VALUE), constantFrom("one", "two")),
+  leafOf(TURN, constantFrom(NO_TURNS, COUNT_STEP), constantFrom("")),
 );
 
 /** @hime5 fumx.read-song.language-test.truth-leaf */
 const truthLeaf = oneof(
-  leafOf(TRUTH, constantFrom(NONE, ONE), constantFrom("")),
-  leafOf(NAME, constantFrom(NONE), constantFrom("ready")),
+  leafOf(TRUTH, constantFrom(NO_VALUE, TRUE_VALUE), constantFrom("")),
+  leafOf(NAME, constantFrom(NO_VALUE), constantFrom("ready")),
 );
 
 const { number: numbers, truth: truths } = letrec<Record<"number" | "truth", Node>>((tie) => {
@@ -637,8 +672,8 @@ const blocksOf = (body: Arbitrary<Step>): Arbitrary<Step> => {
 
 /** @hime5 fumx.read-song.language-test.programs */
 const programs = array(blocksOf(blocksOf(plain)), {
-  minLength: ONE,
-  maxLength: MOST.steps + ONE,
+  minLength: LONE_STEP,
+  maxLength: MOST.steps + LONE_STEP,
 });
 
 const kindsIn = (steps: readonly Step[]): readonly string[] =>
@@ -701,7 +736,7 @@ oracleProperty({
         "a loop over a list": Arr.contains(kinds, "each"),
         "a loop with a condition": Arr.contains(kinds, "drain"),
         "a loop in a loop": loopHolds(isLoop)(steps),
-        "a loop that writes bars": loopHolds(isWritten)(steps) && bars > ONE,
+        "a loop that writes bars": loopHolds(isWritten)(steps) && bars > OPENING_BARS,
         "a parenthesis that changes the order": /(?:[=*<>+-]|not|mod|and|or) \(/u.test(text),
         "a division that is guarded": Str.includes("!= 0 and 12 mod")(text),
       },

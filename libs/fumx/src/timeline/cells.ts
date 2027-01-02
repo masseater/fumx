@@ -4,8 +4,8 @@ import { Midi } from "tonal";
 import type { From } from "#/from.ts";
 import { fractionOf } from "#/ticks.ts";
 
-/** @hime5 fumx.cells.none */
-const NONE = 0;
+/** @hime5 fumx.cells.no-length */
+const NO_LENGTH = 0;
 
 /** @hime5 fumx.cells.full-velocity */
 const FULL = 127;
@@ -24,7 +24,7 @@ export interface Cell {
 }
 
 export const durationText: From<number, string> = (length) => {
-  if (length === NONE) {
+  if (length === NO_LENGTH) {
     return "0/1";
   }
   return fractionOf(length);
@@ -33,7 +33,7 @@ export const durationText: From<number, string> = (length) => {
 const restCell: From<number, Cell> = (length) => ({ head: "rest", attributes: [], length });
 
 export const restsOf: From<number, readonly Cell[]> = (length) => {
-  if (length > NONE) {
+  if (length > NO_LENGTH) {
     return [restCell(length)];
   }
   return [];
@@ -63,7 +63,7 @@ export const writtenValueOf: From<number, number> = (value) =>
 
 export const semitoneText: From<number, string> = (value) => {
   const text = String(writtenValueOf(value));
-  if (value > NONE) {
+  if (value > NO_LENGTH) {
     return `+${text}st`;
   }
   return `${text}st`;

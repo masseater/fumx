@@ -4,12 +4,10 @@ import type { AstNode, CstNode } from "langium";
 
 import type { Song as SongNode } from "#generated/langium/ast.ts";
 
-import { commentsOf } from "./comments.ts";
-import type { SourceComment } from "./comments.ts";
-import { isNamed } from "./declarations.ts";
-import type { Named } from "./declarations.ts";
+import { isNamed } from "./declare-parts/index.ts";
+import type { Named } from "./declare-parts/index.ts";
 import type { From } from "./problem.ts";
-import { importedUriOf } from "./scope.ts";
+import { importedUriOf } from "./resolve-names/index.ts";
 
 /** @hime5 fumx.outline.span */
 export interface Span {
@@ -36,7 +34,6 @@ export interface Outline {
   readonly names: readonly NamedSpan[];
   readonly imports: readonly ImportSpan[];
   readonly files: readonly string[];
-  readonly comments: readonly SourceComment[];
 }
 
 /** @hime5 fumx.outline.empty-outline */
@@ -45,7 +42,6 @@ export const emptyOutline: Outline = {
   names: [],
   imports: [],
   files: [],
-  comments: [],
 };
 
 const spanOf: From<CstNode, Span> = (node) => ({ start: node.offset, end: node.end });
@@ -86,5 +82,4 @@ export const outlineOf: From<readonly string[], From<SongNode, Outline>> = (file
   names: namesOf(song),
   imports: importsOf(song),
   files,
-  comments: commentsOf(song),
 });

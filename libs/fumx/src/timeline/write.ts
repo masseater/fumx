@@ -13,8 +13,8 @@ import { planOf } from "./plan.ts";
 import type { Plan, PlannedPart } from "./plan.ts";
 import { voiceLinesOf } from "./voice-lines.ts";
 
-/** @hime5 fumx.write.single */
-const SINGLE = 1;
+/** @hime5 fumx.write.steady-tempos */
+const STEADY_TEMPOS = 1;
 
 /** @hime5 fumx.write.indent */
 const INDENT = "  ";
@@ -28,14 +28,14 @@ export interface Written {
   readonly straightenedPoints: number;
 }
 
-/** @hime5 fumx.write.previous */
-interface Previous {
+/** @hime5 fumx.write.carried-marks */
+interface CarriedMarks {
   readonly meter: Option.Option<string>;
   readonly microseconds: Option.Option<number>;
 }
 
 /** @hime5 fumx.write.start */
-const START: Previous = { meter: Option.none(), microseconds: Option.none() };
+const START: CarriedMarks = { meter: Option.none(), microseconds: Option.none() };
 
 const isRamp: From<LaidTempo, boolean> = (step) => Option.isSome(step.target);
 
@@ -48,7 +48,7 @@ const stepText: From<LaidTempo, string> = (step) => {
 };
 
 const isSteady: From<LaidBar, boolean> = (bar) =>
-  bar.tempo.length <= SINGLE && !pipe(bar.tempo, Arr.some(isRamp));
+  bar.tempo.length <= STEADY_TEMPOS && !pipe(bar.tempo, Arr.some(isRamp));
 
 const tempoLineOf: From<LaidBar, Option.Option<string>> = (bar) => {
   if (isSteady(bar)) {
@@ -64,7 +64,7 @@ const differs =
     Option.match(previous, { onNone: () => true, onSome: (value) => value !== current });
 
 const headerTempoOf =
-  (previous: Previous): From<LaidBar, readonly string[]> =>
+  (previous: CarriedMarks): From<LaidBar, readonly string[]> =>
   (bar) =>
     pipe(
       Arr.head(bar.tempo),
@@ -76,7 +76,7 @@ const headerTempoOf =
     );
 
 const barHeadOf =
-  (previous: Previous): From<LaidBar, string> =>
+  (previous: CarriedMarks): From<LaidBar, string> =>
   (bar) => {
     const meter = pipe(
       Option.some(bar.meter),
@@ -118,7 +118,7 @@ const barBodyOf = (parts: readonly Voiced[], bar: LaidBar, index: number): reado
   ),
 ];
 
-const afterBar: From<LaidBar, Previous> = (bar) => ({
+const afterBar: From<LaidBar, CarriedMarks> = (bar) => ({
   meter: Option.some(bar.meter),
   microseconds: pipe(
     Arr.last(bar.tempo),

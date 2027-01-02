@@ -3,10 +3,11 @@ import { Array as Arr, Number as Num, Option, Schema, pipe } from "effect";
 
 import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
-import { secondsBetween } from "#/time.ts";
-import type { SecondsBetween } from "#/time.ts";
 import { MELODIC, hasRole, reporterOf, topLineOf, tracksOf } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
+
+import { secondsBetween } from "./time.ts";
+import type { SecondsBetween } from "./time.ts";
 
 /** @hime5 fumx-rules.breath.default-seconds */
 const DEFAULT_SECONDS = 8;

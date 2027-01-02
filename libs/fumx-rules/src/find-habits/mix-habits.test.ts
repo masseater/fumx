@@ -7,14 +7,17 @@ import { mixHabitsOf } from "./mix-habits.ts";
 /** @hime5 fumx-rules.find-habits.mix-habits-test.runs */
 const RUNS = 300;
 
-/** @hime5 fumx-rules.find-habits.mix-habits-test.none */
-const NONE = 0;
+/** @hime5 fumx-rules.find-habits.mix-habits-test.no-habits */
+const NO_HABITS = 0;
 
-/** @hime5 fumx-rules.find-habits.mix-habits-test.one */
-const ONE = 1;
+/** @hime5 fumx-rules.find-habits.mix-habits-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx-rules.find-habits.mix-habits-test.lone-habit */
+const LONE_HABIT = 1;
 
 /** @hime5 fumx-rules.find-habits.mix-habits-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx-rules.find-habits.mix-habits-test.most */
 const MOST = { songs: 4, facts: 6 };
@@ -153,8 +156,8 @@ oracleProperty({
   reached: (_plan, _trace, expected) =>
     pipe(
       {
-        "a habit": expected.length > NONE,
-        "two habits": expected.length > ONE,
+        "a habit": expected.length > NO_HABITS,
+        "two habits": expected.length > LONE_HABIT,
         "no habit": Arr.isReadonlyArrayEmpty(expected),
       },
       Rec.filter(Boolean),

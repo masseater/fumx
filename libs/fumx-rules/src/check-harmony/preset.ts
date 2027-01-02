@@ -1,6 +1,6 @@
 import { definePlugin } from "@r_masseater/fumx";
 
-import type { FumxSettings, Plugin } from "#/song-types.ts";
+import type { FumxSettings, Plugin } from "#/settings-types.ts";
 
 import { chordAboveMelody } from "./chord-above-melody.ts";
 import { crowdedLowMids } from "./crowded-low-mids.ts";

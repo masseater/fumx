@@ -7,20 +7,26 @@ import { firstIndexIn } from "./first-index.ts";
 /** @hime5 fumx.first-index-test.runs */
 const RUNS = 200;
 
-/** @hime5 fumx.first-index-test.none */
-const NONE = 0;
+/** @hime5 fumx.first-index-test.nothing-passed */
+const NOTHING_PASSED = 0;
 
-/** @hime5 fumx.first-index-test.one */
-const ONE = 1;
+/** @hime5 fumx.first-index-test.no-ticks */
+const NO_TICKS = 0;
+
+/** @hime5 fumx.first-index-test.first-tick */
+const FIRST_TICK = 0;
+
+/** @hime5 fumx.first-index-test.first-seed */
+const FIRST_SEED = 1;
 
 /** @hime5 fumx.first-index-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.first-index-test.most */
 const MOST = { ticks: 40, items: 24 };
 
 /** @hime5 fumx.first-index-test.tick */
-const tick = integer({ min: NONE, max: MOST.ticks });
+const tick = integer({ min: FIRST_TICK, max: MOST.ticks });
 
 oracleProperty({
   id: "fumx.first-index",
@@ -47,10 +53,10 @@ oracleProperty({
   reached: ({ ticks }, _trace, index) =>
     pipe(
       {
-        "an empty list": ticks.length === NONE,
-        "nothing reached": index > NONE && index === ticks.length,
-        "all reached": index === NONE && ticks.length > NONE,
-        "some reached": index > NONE && index < ticks.length,
+        "an empty list": ticks.length === NO_TICKS,
+        "nothing reached": index > NOTHING_PASSED && index === ticks.length,
+        "all reached": index === NOTHING_PASSED && ticks.length > NO_TICKS,
+        "some reached": index > NOTHING_PASSED && index < ticks.length,
       },
       Rec.filter(Boolean),
       Rec.keys,

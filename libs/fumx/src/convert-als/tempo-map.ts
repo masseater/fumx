@@ -105,11 +105,14 @@ export const envelopeOf =
     );
   };
 
-/** @hime5 fumx.tempo-map.single-event */
-const SINGLE = 1;
+/** @hime5 fumx.tempo-map.resting-points */
+const RESTING_POINTS = 1;
 
-/** @hime5 fumx.tempo-map.next-offset */
-const NEXT = 1;
+/** @hime5 fumx.tempo-map.last-segments */
+const LAST_SEGMENTS = 1;
+
+/** @hime5 fumx.tempo-map.point-step */
+const POINT_STEP = 1;
 
 /** @hime5 fumx.tempo-map.automation */
 interface Automation {
@@ -171,7 +174,7 @@ const manualPointsOf = tempoFrom(({ manual }) =>
 export const tempoPointsOf: From<LiveSet, readonly Point[]> = (liveSet) => {
   const envelope = tempoEnvelopeOf(liveSet);
   const manual = manualPointsOf(liveSet);
-  if (envelope.length > SINGLE || !Arr.isReadonlyArrayNonEmpty(manual)) {
+  if (envelope.length > RESTING_POINTS || !Arr.isReadonlyArrayNonEmpty(manual)) {
     return envelope;
   }
   return manual;
@@ -207,7 +210,7 @@ const keptWith = (
   const earlier = pipe(
     Chunk.last(kept),
     Option.filter((last) => last.beat === segment.beat),
-    Option.match({ onNone: () => kept, onSome: () => Chunk.dropRight(kept, SINGLE) }),
+    Option.match({ onNone: () => kept, onSome: () => Chunk.dropRight(kept, LAST_SEGMENTS) }),
   );
   const redundant = pipe(
     Chunk.last(earlier),
@@ -233,7 +236,7 @@ const withoutRepeats = (segments: readonly TempoSegment[]): readonly TempoSegmen
 export const tempoSegmentsOf: From<readonly Point[], readonly TempoSegment[]> = (points) =>
   pipe(
     points,
-    Arr.map((point, index) => ({ point, next: Arr.get(points, index + NEXT) })),
+    Arr.map((point, index) => ({ point, next: Arr.get(points, index + POINT_STEP) })),
     Arr.filter(({ next }) =>
       Option.match(next, { onNone: () => true, onSome: (to) => to.beat > SONG_START }),
     ),
@@ -255,7 +258,7 @@ export const metersOf: From<LiveSet, readonly MeterChange[]> = (liveSet) =>
   pipe(
     automationOf((mixer) => mixer.TimeSignature)(liveSet),
     Option.map(({ events, manual }) => {
-      if (events.length > SINGLE || Option.isNone(manual)) {
+      if (events.length > RESTING_POINTS || Option.isNone(manual)) {
         return pipe(
           events,
           Arr.map((event) => meterOfId(event.Time, Number(event.Value))),

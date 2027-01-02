@@ -18,4 +18,4 @@ export type {
   TempoStep,
   Track,
 } from "./song.ts";
-export { MIXER_PARAMETERS, SongSchema, mixerParameters, songSchema } from "./song.ts";
+export { MIXER_PARAMETERS, SongSchema, mixerParameters, roles, songSchema } from "./song.ts";

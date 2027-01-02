@@ -4,13 +4,21 @@ import { Match, Schema } from "effect";
 /** @hime5 fumx-rules.mix-habit.track-schema */
 const Track = Schema.String;
 
+/** @hime5 fumx-rules.mix-habit.direction-schema */
+export const Direction = Schema.Enum({ up: "up", down: "down" } as const);
+
+export type MoveDirection = typeof Direction.Type;
+
+/** @hime5 fumx-rules.mix-habit.edge-schema */
+const Edge = Schema.Literals(["before", "after"]);
+
 /** @hime5 fumx-rules.mix-habit.move-schema */
 export const MoveSchema = Schema.Struct({
   type: Schema.Literal("move"),
   track: Track,
   parameter: Schema.Literals(mixerParameters()),
-  direction: Schema.Literals(["up", "down"]),
-  edge: Schema.Literals(["before", "after"]),
+  direction: Direction,
+  edge: Edge,
 });
 
 /** @hime5 fumx-rules.mix-habit.level-schema */

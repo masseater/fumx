@@ -1,13 +1,14 @@
 import { defineRule } from "@r_masseater/fumx";
-import { ticksPerWhole } from "@r_masseater/fumx/song";
+import { modes, roles, ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Number as Num, Option, Record as Rec, flow, pipe } from "effect";
 
-import { isCommonChord } from "#/chords.ts";
 import { keyAt, keysOf } from "#/keys.ts";
 import { pitchClassOf } from "#/pitch.ts";
 import type { KeySpan, Rule, Sounding } from "#/song-types.ts";
 import { hasRole, isPitched, reporterOf, sortByStart, soundingAt } from "#/voices.ts";
 import type { Reporter } from "#/voices.ts";
+
+import { isCommonChord } from "./chords.ts";
 
 /** @hime5 fumx-rules.out-of-key.eighths-per-whole */
 const EIGHTHS_PER_WHOLE = 8;
@@ -44,7 +45,7 @@ const MAJOR = Rec.values(MAJOR_STEPS);
 const MINOR = Rec.values(MINOR_STEPS);
 
 const stepsOf = (key: KeySpan): readonly number[] => {
-  if (key.mode === "major") {
+  if (key.mode === modes().major) {
     return MAJOR;
   }
   return MINOR;
@@ -61,8 +62,10 @@ type Fits = (sounding: Sounding) => boolean;
 /** @hime5 fumx-rules.out-of-key.key-of */
 type KeyOf = (bar: number) => Option.Option<KeySpan>;
 
+const isHarmonic = hasRole([roles().bass, roles().harmony]);
+
 const inChordOf = (soundings: readonly Sounding[]): Fits => {
-  const harmony = pipe(soundings, Arr.filter(hasRole(["bass", "harmony"])));
+  const harmony = pipe(soundings, Arr.filter(isHarmonic));
   const harmonyAt = soundingAt(harmony);
   return (sounding) => {
     const under = harmonyAt(sounding.start);
@@ -75,7 +78,7 @@ const inChordOf = (soundings: readonly Sounding[]): Fits => {
       ),
     );
     const voicesChord =
-      hasRole(["bass", "harmony"])(sounding) &&
+      isHarmonic(sounding) &&
       isCommonChord(
         pipe(
           under,
@@ -163,7 +166,8 @@ const checkNote =
           line: sounding.line,
           column: sounding.column,
           message: `${sounding.spelling} in ${sounding.track} is outside ${key.tonic} ${key.mode} and the chord under it`,
-          detail: "Move it a semitone, or ignore the line if the borrowed note is intended",
+          detail:
+            "Move it a semitone, or turn the rule off for this song in overrides if the borrowed note is intended",
         });
       }
     }

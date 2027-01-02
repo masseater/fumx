@@ -3,7 +3,8 @@ import { Array as Arr, Function as Func, Number as Num, Option, String as Str, p
 
 import type { MixerParameter, Song, Sounding } from "#/song-types.ts";
 
-import type { MixHabit } from "./mix-habit.ts";
+import { Direction } from "./mix-habit.ts";
+import type { MixHabit, MoveDirection } from "./mix-habit.ts";
 
 /** @hime5 fumx-rules.mix-facts.decibel-step */
 const DECIBEL_STEP = 3;
@@ -107,11 +108,11 @@ const isMove = (
   readonly parameter: MixerParameter;
 } => Arr.contains(mixerParameters(), automation.parameter);
 
-const directionOf = (automation: Automation): "up" | "down" => {
+const directionOf = (automation: Automation): MoveDirection => {
   if (automation.to.value > automation.from.value) {
-    return "up";
+    return Direction.enums.up;
   }
-  return "down";
+  return Direction.enums.down;
 };
 
 /** @hime5 fumx-rules.mix-facts.moved */

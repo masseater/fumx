@@ -2,19 +2,28 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 import { array, constantFrom, oneof, record } from "fast-check";
 
-import { symbolOf, tokensOf } from "./chordonomicon.ts";
+import { symbolOf, tokenReader } from "./chordonomicon.ts";
 
 /** @hime5 fumx-rules.build-style-table.chordonomicon-test.runs */
 const RUNS = 500;
 
-/** @hime5 fumx-rules.build-style-table.chordonomicon-test.none */
-const NONE = 0;
+/** @hime5 fumx-rules.build-style-table.chordonomicon-test.lowest-tonic */
+const LOWEST_TONIC = 0;
 
-/** @hime5 fumx-rules.build-style-table.chordonomicon-test.one */
-const ONE = 1;
+/** @hime5 fumx-rules.build-style-table.chordonomicon-test.common-choice */
+const COMMON_CHOICE = 0;
+
+/** @hime5 fumx-rules.build-style-table.chordonomicon-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx-rules.build-style-table.chordonomicon-test.tonic-words */
+const TONIC_WORDS = 1;
+
+/** @hime5 fumx-rules.build-style-table.chordonomicon-test.last-tonic-step */
+const LAST_TONIC_STEP = 1;
 
 /** @hime5 fumx-rules.build-style-table.chordonomicon-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx-rules.build-style-table.chordonomicon-test.octave */
 const OCTAVE = 12;
@@ -113,16 +122,16 @@ const fitOf = (words: readonly Word[], tonic: number): number =>
 const firstOf = (words: readonly Word[]): readonly number[] =>
   pipe(
     words,
-    Arr.take(ONE),
+    Arr.take(TONIC_WORDS),
     Arr.map(({ root }) => root.step),
   );
 
 const tonicOf = (words: readonly Word[]): number =>
   pipe(
-    [...firstOf(words), ...Arr.range(NONE, OCTAVE - ONE)],
+    [...firstOf(words), ...Arr.range(LOWEST_TONIC, OCTAVE - LAST_TONIC_STEP)],
     Arr.sortWith((tonic) => fitOf(words, tonic), Order.flip(Order.Number)),
     Arr.head,
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => LOWEST_TONIC),
   );
 
 /** @hime5 fumx-rules.build-style-table.chordonomicon-test.before */
@@ -157,12 +166,12 @@ const wordOf = (text: string): Word => {
     root: pipe(
       ROOTS,
       Arr.findFirst((root) => root.written === written),
-      Option.getOrElse(() => ROOTS[NONE]),
+      Option.getOrElse(() => ROOTS[COMMON_CHOICE]),
     ),
     kind: pipe(
       KINDS,
       Arr.findFirst((kind) => kind.written === shape),
-      Option.getOrElse(() => KINDS[NONE]),
+      Option.getOrElse(() => KINDS[COMMON_CHOICE]),
     ),
     bass: BASSES.none,
   };
@@ -174,7 +183,7 @@ oracleProperty({
   id: "fumx-rules.chordonomicon.tokens",
   owns: [
     "src/build-style-table/chordonomicon.ts#symbolOf",
-    "src/build-style-table/chordonomicon.ts#tokensOf",
+    "src/build-style-table/chordonomicon.ts#tokenReader",
   ],
   law: {
     statement:
@@ -228,7 +237,7 @@ oracleProperty({
         words,
         Arr.map((word) => symbolOf(writtenOf(word))),
       ),
-      degrees: tokensOf(Arr.join(texts, " ")),
+      degrees: tokenReader()(Arr.join(texts, " ")),
     });
   },
   check: (_words, observations, expected) =>

@@ -112,11 +112,7 @@ export const local = definePlugin({ rules: { "no-high-bass": noHighBass } });
 
 A rule can also be written in Rust with the `fumx-core` crate, a git dependency on this repository at the tag of the installed version (`fumx-v<version>`), and exported with `nativePlugin(import.meta.url)`; it reads the title, the tracks, the bars and the notes of the same song. [vpa-lintframe](https://github.com/masseater/vpa) loads it into the same `plugins`.
 
-When a passage breaks a rule on purpose, say so in the file, and write why after `--`. The directives follow ESLint's: `fumx-ignore`, `fumx-ignore-next-line`, `fumx-ignore-file`, and `fumx-disable` up to `fumx-enable`.
-
-```fumx
-lead: C5 1/2, F#5 1/2  // fumx-ignore pop/out-of-key -- borrowed from the parallel minor
-```
+When a song breaks a rule on purpose, turn the rule off for that song in `overrides`. No comment in a song silences a finding, so every exception stands in `vite.config.ts`.
 
 ## Agent skills
 

@@ -18,11 +18,14 @@ const MELODIC_CHANNEL = 0;
 /** @hime5 fumx.convert-als-timeline.drum-channel */
 const DRUM_CHANNEL = 9;
 
-/** @hime5 fumx.convert-als-timeline.none */
-const NONE = 0;
+/** @hime5 fumx.convert-als-timeline.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.convert-als-timeline.next-tick */
-const NEXT = 1;
+/** @hime5 fumx.convert-als-timeline.all-on-grid */
+const ALL_ON_GRID = 0;
+
+/** @hime5 fumx.convert-als-timeline.one-tick */
+const ONE_TICK = 1;
 
 const nameOf: From<AlsMidiTrack["Name"], Option.Option<string>> = (label) =>
   pipe(
@@ -113,7 +116,7 @@ const temposOf: From<LiveSet, readonly TempoChange[]> = (liveSet) =>
   );
 
 const lastOf: From<readonly number[], number> = (ticks) =>
-  Arr.reduce(ticks, NONE, (latest, tick) => Math.max(latest, tick));
+  Arr.reduce(ticks, SONG_START, (latest, tick) => Math.max(latest, tick));
 
 export const timelineOf: From<LiveSet, Timeline> = (liveSet) => {
   const reads = pipe(
@@ -147,12 +150,12 @@ export const timelineOf: From<LiveSet, Timeline> = (liveSet) => {
   );
   const pointEnds = pipe(
     [...markers, ...tempos, ...meters],
-    Arr.map((point) => point.tick + NEXT),
+    Arr.map((point) => point.tick + ONE_TICK),
   );
   return {
     title: Option.none(),
     end: lastOf([...noteEnds, ...pointEnds]),
-    offGrid: Arr.reduce(reads, NONE, (sum, read) => sum + read.offGrid),
+    offGrid: Arr.reduce(reads, ALL_ON_GRID, (sum, read) => sum + read.offGrid),
     unwritten: unwrittenIn(liveSet),
     tempos,
     meters,

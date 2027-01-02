@@ -2,8 +2,8 @@ import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 
-/** @hime5 fumx.midi-text.first */
-const FIRST = 0;
+/** @hime5 fumx.midi-text.character-start */
+const CHARACTER_START = 0;
 
 /** @hime5 fumx.midi-text.first-control */
 const FIRST_CONTROL = 128;
@@ -19,7 +19,11 @@ const decodedAs =
     Option.liftThrowable(() => new TextDecoder(encoding, { fatal: true }).decode(bytes))();
 
 export const textOf: From<string, string> = (latin) => {
-  const codes = pipe(Arr.fromIterable(latin), Arr.map(Str.codePointAt(FIRST)), Arr.getSomes);
+  const codes = pipe(
+    Arr.fromIterable(latin),
+    Arr.map(Str.codePointAt(CHARACTER_START)),
+    Arr.getSomes,
+  );
   const bytes = Uint8Array.from(codes);
   return pipe(
     decodedAs("utf8")(bytes),

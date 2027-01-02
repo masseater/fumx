@@ -10,19 +10,16 @@ import { FumxGeneratedModule, FumxGeneratedSharedModule } from "#generated/langi
 
 import type { From } from "./from.ts";
 
-const checkAgain: From<LangiumSharedCoreServices["workspace"], From<URI, void>> =
+const checkAgain: From<LangiumSharedCoreServices["workspace"], From<URI, Effect.Effect<void>>> =
   ({ WorkspaceLock, DocumentBuilder }) =>
-  (uri) => {
-    Effect.runFork(
-      Effect.promise(() =>
-        WorkspaceLock.write((token) => DocumentBuilder.update([uri], [], token)),
-      ),
-    );
-  };
+  (uri) =>
+    Effect.promise(() => WorkspaceLock.write((token) => DocumentBuilder.update([uri], [], token)));
 
 /** @hime5 fumx.start-server.start-server */
 export const startServer = Effect.gen(function* startServer() {
   const { EditorModule, FumxModule, openLanguage } = yield* editor;
+  const context = yield* Effect.context();
+  const runFork = Effect.runForkWith(context);
   const connection = createConnection(ProposedFeatures.all);
   const shared = inject(
     createDefaultSharedModule({ connection, ...NodeFileSystem }),
@@ -30,7 +27,7 @@ export const startServer = Effect.gen(function* startServer() {
     EditorModule,
   );
   const fumx = inject(createDefaultModule({ shared }), FumxGeneratedModule, FumxModule);
-  openLanguage({ shared, fumx });
+  yield* openLanguage({ shared, fumx });
   shared.workspace.DocumentBuilder.updateBuildOptions = {
     validation: {
       categories: [...ValidationCategory.defaults],
@@ -39,7 +36,7 @@ export const startServer = Effect.gen(function* startServer() {
     },
   };
   shared.workspace.TextDocuments.onDidClose(({ document }) => {
-    checkAgain(shared.workspace)(URI.parse(document.uri));
+    runFork(checkAgain(shared.workspace)(URI.parse(document.uri)));
   });
   startLanguageServer(shared);
 });

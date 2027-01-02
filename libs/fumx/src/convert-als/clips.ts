@@ -2,10 +2,17 @@ import { Array as Arr, Option, Order, pipe } from "effect";
 
 import type { From } from "#/from.ts";
 
+import { flags } from "./live-set.ts";
 import type { AlsClip } from "./live-set.ts";
 
-/** @hime5 fumx.clips.none */
-const NONE = 0;
+/** @hime5 fumx.clips.no-length */
+const NO_LENGTH = 0;
+
+/** @hime5 fumx.clips.on-grid */
+const ON_GRID = 0;
+
+/** @hime5 fumx.clips.clip-start */
+const CLIP_START = 0;
 
 /** @hime5 fumx.clips.played-note */
 export interface PlayedNote {
@@ -42,11 +49,11 @@ const passesOf: From<AlsClip, readonly Pass[]> = (clip) => {
   const length = clip.CurrentEnd.Value - start;
   const loopStart = clip.Loop.LoopStart.Value;
   const loopLength = clip.Loop.LoopEnd.Value - loopStart;
-  if (clip.Loop.LoopOn.Value === "false" || loopLength <= NONE) {
+  if (clip.Loop.LoopOn.Value === flags().off || loopLength <= NO_LENGTH) {
     return [{ at: start, from: loopStart, to: loopStart + length }];
   }
   const first = loopStart + modulo(clip.Loop.StartRelative.Value, loopLength);
-  return Arr.unfold({ elapsed: NONE, from: first }, ({ elapsed, from }) => {
+  return Arr.unfold({ elapsed: CLIP_START, from: first }, ({ elapsed, from }) => {
     if (elapsed >= length) {
       return Option.none();
     }
@@ -59,7 +66,7 @@ const passesOf: From<AlsClip, readonly Pass[]> = (clip) => {
 const releaseOf = (offVelocity: number | undefined): number =>
   pipe(
     Option.fromUndefinedOr(offVelocity),
-    Option.filter((off) => off !== NONE),
+    Option.filter((off) => off !== ON_GRID),
     Option.match({ onNone: () => DEFAULT_RELEASE, onSome: Math.round }),
   );
 
@@ -69,7 +76,7 @@ const sourceNotesOf: From<AlsClip, readonly SourceNote[]> = (clip) =>
     Arr.flatMap((keyTrack) =>
       pipe(
         keyTrack.Notes.MidiNoteEvent ?? [],
-        Arr.filter((note) => note.IsEnabled !== "false"),
+        Arr.filter((note) => note.IsEnabled !== flags().off),
         Arr.map((note): SourceNote => ({
           time: note.Time,
           end: note.Time + note.Duration,
@@ -102,7 +109,7 @@ const byStartThenPitch = Order.combine(
 );
 
 const isDisabled: From<AlsClip, boolean> = (clip) =>
-  Option.exists(Option.fromUndefinedOr(clip.Disabled), (flag) => flag.Value === "true");
+  Option.exists(Option.fromUndefinedOr(clip.Disabled), (flag) => flag.Value === flags().on);
 
 export const notesOfClip: From<AlsClip, readonly PlayedNote[]> = (clip) => {
   if (isDisabled(clip)) {

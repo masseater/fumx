@@ -14,11 +14,14 @@ import type { Song } from "#/song/index.ts";
 import { endingAfter, heardIn, overlapOf, soundingsOf, startingFrom } from "./sounding.ts";
 import type { Sounding, Span } from "./sounding.ts";
 
-/** @hime5 fumx.keys.first */
-const FIRST = 1;
+/** @hime5 fumx.keys.semitone */
+const SEMITONE = 1;
 
-/** @hime5 fumx.keys.none */
-const NONE = 0;
+/** @hime5 fumx.keys.no-weight */
+const NO_WEIGHT = 0;
+
+/** @hime5 fumx.keys.lowest-class */
+const LOWEST_CLASS = 0;
 
 /** @hime5 fumx.keys.octave */
 const OCTAVE = 12;
@@ -75,6 +78,8 @@ const ModeSchema = Schema.Enum({ major: "major", minor: "minor" } as const);
 
 type Mode = typeof ModeSchema.Type;
 
+export const modes = (): typeof ModeSchema.enums => ModeSchema.enums;
+
 /** @hime5 fumx.keys.bar-range-fields */
 const barRangeFields = { fromBar: Schema.Int, toBar: Schema.Int };
 
@@ -106,7 +111,7 @@ const pitchClassOf = (midi: number): number => ((midi % OCTAVE) + OCTAVE) % OCTA
 
 const add = (sum: number, value: number): number => sum + value;
 
-const sumOf = (values: readonly number[]): number => Arr.reduce(values, NONE, add);
+const sumOf = (values: readonly number[]): number => Arr.reduce(values, NO_WEIGHT, add);
 
 const meanOf = (values: readonly number[]): number => sumOf(values) / values.length;
 
@@ -142,8 +147,8 @@ const correlationOf =
       ),
     );
     const scale = heard.spread * profile.spread;
-    if (scale === NONE) {
-      return NONE;
+    if (scale === NO_WEIGHT) {
+      return NO_WEIGHT;
     }
     return covariance / scale;
   };
@@ -153,7 +158,7 @@ const rotated =
   (profile: Readonly<Record<string, number>>): Weights => {
     const weights = Record.values(profile);
     return weightsOf(
-      Arr.makeBy(OCTAVE, (index) => weights[(index - tonic + OCTAVE) % OCTAVE] ?? NONE),
+      Arr.makeBy(OCTAVE, (index) => weights[(index - tonic + OCTAVE) % OCTAVE] ?? NO_WEIGHT),
     );
   };
 
@@ -178,7 +183,7 @@ const scalesOn = (pitchClass: number): readonly Scale[] => [
 ];
 
 /** @hime5 fumx.keys.scales */
-const SCALES = pipe(Arr.range(NONE, OCTAVE - FIRST), Arr.flatMap(scalesOn));
+const SCALES = pipe(Arr.range(LOWEST_CLASS, OCTAVE - SEMITONE), Arr.flatMap(scalesOn));
 
 const byCorrelation = Order.flip(
   Order.mapInput(Order.Number, (candidate: Candidate) => candidate.correlation),
@@ -189,7 +194,7 @@ const spanOf = (bar: Song["bars"][number]): Span => ({
   end: bar.start + bar.length,
 });
 
-const silence = (): number[] => Arr.makeBy(OCTAVE, () => NONE);
+const silence = (): number[] => Arr.makeBy(OCTAVE, () => NO_WEIGHT);
 
 const histogramOf =
   (window: Span) =>
@@ -197,7 +202,7 @@ const histogramOf =
     const weights = silence();
     for (const note of notes) {
       const pitchClass = pitchClassOf(note.midi);
-      weights[pitchClass] = (weights[pitchClass] ?? NONE) + overlapOf(note)(window);
+      weights[pitchClass] = (weights[pitchClass] ?? NO_WEIGHT) + overlapOf(note)(window);
     }
     return weights;
   };
@@ -206,7 +211,7 @@ const totalOf = (histograms: readonly (readonly number[])[]): readonly number[] 
   const weights = silence();
   for (const histogram of histograms) {
     for (const [pitchClass, weight] of histogram.entries()) {
-      weights[pitchClass] = (weights[pitchClass] ?? NONE) + weight;
+      weights[pitchClass] = (weights[pitchClass] ?? NO_WEIGHT) + weight;
     }
   }
   return weights;
@@ -237,7 +242,7 @@ const edgeOf =
       song.bars,
       Arr.findFirst((bar) => bar.index === index),
       Option.match({
-        onNone: () => NONE,
+        onNone: () => NO_WEIGHT,
         onSome: (bar) => bar.start + Number(end) * bar.length,
       }),
     );
@@ -258,7 +263,7 @@ export const keyIn =
     const histogram = histogramIn(song)(range);
     const silent = pipe(
       histogram,
-      Arr.every((weight) => weight === NONE),
+      Arr.every((weight) => weight === NO_WEIGHT),
     );
     if (silent) {
       return Option.none();

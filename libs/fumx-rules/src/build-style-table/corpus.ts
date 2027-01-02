@@ -13,8 +13,8 @@ const BACH_NUMBERS = 371;
 /** @hime5 fumx-rules.corpus.digits */
 const DIGITS = 3;
 
-/** @hime5 fumx-rules.corpus.first */
-const FIRST = 1;
+/** @hime5 fumx-rules.corpus.first-chorale */
+const FIRST_CHORALE = 1;
 
 /** @hime5 fumx-rules.corpus.not-found */
 const NOT_FOUND = 404;
@@ -46,7 +46,7 @@ const fetchScore = Effect.fn(function* fetchScore(name: string) {
 
 /** @internal */
 export const bachChorales = Effect.fn(function* bachChorales() {
-  const names = pipe(Arr.range(FIRST, BACH_NUMBERS), Arr.map(nameOf));
+  const names = pipe(Arr.range(FIRST_CHORALE, BACH_NUMBERS), Arr.map(nameOf));
   const scores = yield* Effect.forEach(names, fetchScore, { concurrency: PARALLEL });
   return Arr.getSomes(scores);
 });

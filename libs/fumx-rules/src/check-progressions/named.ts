@@ -27,20 +27,20 @@ const START = 0;
 
 /** @hime5 fumx-rules.named.chord-families */
 const FAMILIES = [
-  ["M7", ""],
-  ["m7b5", "dim"],
-  ["m7", "m"],
-  ["dim7", "dim"],
-  ["7", ""],
+  { suffix: "M7", triad: "" },
+  { suffix: "m7b5", triad: "dim" },
+  { suffix: "m7", triad: "m" },
+  { suffix: "dim7", triad: "dim" },
+  { suffix: "7", triad: "" },
 ] as const;
 
 const familyOf = (token: string): string =>
   pipe(
     FAMILIES,
-    Arr.findFirst(([suffix]) => Str.endsWith(suffix)(token)),
+    Arr.findFirst(({ suffix }) => Str.endsWith(suffix)(token)),
     Option.match({
       onNone: () => token,
-      onSome: ([suffix, triad]) =>
+      onSome: ({ suffix, triad }) =>
         `${Str.slice(START, token.length - suffix.length)(token)}${triad}`,
     }),
   );

@@ -3,14 +3,14 @@ import { Array as Arr, Predicate, pipe } from "effect";
 import type { Song } from "#/song/index.ts";
 import type { Song as SongNode } from "#generated/langium/ast.ts";
 
-import { barsOfSong } from "./bars.ts";
-import { declarationsOf } from "./declarations.ts";
-import { clashProblemsOf, importedOf, withImported } from "./imports.ts";
-import { eventsOf } from "./placed-events.ts";
+import { staticProblemsOf } from "./check-statements/index.ts";
+import { declarationsOf } from "./declare-parts/index.ts";
+import { eventsOf } from "./place-notes/index.ts";
 import { problemAt } from "./problem.ts";
 import type { Compiled, From, Problem } from "./problem.ts";
 import { programOf } from "./program.ts";
-import { staticProblemsOf } from "./static-check.ts";
+import { barsOfSong } from "./read-bars/index.ts";
+import { clashProblemsOf, importedOf, withImported } from "./resolve-names/index.ts";
 
 const titleProblemsOf: From<SongNode, From<readonly unknown[], readonly Problem[]>> =
   (song) => (bars) => {

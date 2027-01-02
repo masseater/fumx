@@ -149,31 +149,32 @@ const entryOf = ({ max }: Case): Entry =>
     onSome: (most): Entry => ["error", { max: most }],
   });
 
-const agrees = (asked: Case): Effect.Effect<boolean, ToolError, ToolServices> =>
-  Effect.gen(function* agree() {
-    const text = textOf(asked);
-    const entry = entryOf(asked);
-    const rules = yield* linter.resolve({
-      root: "/",
-      file: "a.fumx",
-      settings: {
-        plugins: PLUGINS,
-        rules: { "typescript/bass-ceiling": entry, "rust/bass-ceiling": entry },
-      },
-    });
-    const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
-    deepStrictEqual(source.status, "valid");
-    const found = yield* findingsOf({
-      root: "/",
-      file: PATH,
-      path: PATH,
-      text,
-      source,
-      rules,
-    });
-    const answers = answersIn(found);
-    return Equal.equals(answers("rust"), answers("typescript"));
+const agrees = Effect.fn(function* agrees(
+  asked: Case,
+): Effect.fn.Return<boolean, ToolError, ToolServices> {
+  const text = textOf(asked);
+  const entry = entryOf(asked);
+  const rules = yield* linter.resolve({
+    root: "/",
+    file: "a.fumx",
+    settings: {
+      plugins: PLUGINS,
+      rules: { "typescript/bass-ceiling": entry, "rust/bass-ceiling": entry },
+    },
   });
+  const source = yield* readSong({ path: PATH, read: () => Effect.succeed(text) });
+  deepStrictEqual(source.status, "valid");
+  const found = yield* findingsOf({
+    root: "/",
+    file: PATH,
+    path: PATH,
+    text,
+    source,
+    rules,
+  });
+  const answers = answersIn(found);
+  return Equal.equals(answers("rust"), answers("typescript"));
+});
 
 /** @hime5 fumx.test.native-rules.same-answers */
 const sameAnswers = Effect.gen(function* sameAnswers() {

@@ -18,9 +18,10 @@ import { array, constantFrom, integer, oneof, record, uniqueArray } from "fast-c
 import type { Arbitrary } from "fast-check";
 import { Chord, Note as TonalNote } from "tonal";
 
-import type { FumxSettings, Report, Rule, RuleEntry, Song } from "#/song-types.ts";
+import type { FumxSettings, RuleEntry } from "#/settings-types.ts";
+import type { Report, Rule, Song } from "#/song-types.ts";
 
-import { COMMON_CHORDS } from "./chords.test.fixture.ts";
+import { COMMON_CHORDS, LOWEST_NOTES } from "./chords.test.fixture.ts";
 import { bachTable } from "./habits.ts";
 import { bach, classical, harmony, pop, progressions, styleRules } from "./index.ts";
 
@@ -53,17 +54,95 @@ const HEADER: readonly string[] = [
 /** @hime5 fumx-rules.index-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx-rules.index-test.none */
-const NONE = 0;
+/** @hime5 fumx-rules.index-test.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx-rules.index-test.one */
-const ONE = 1;
+/** @hime5 fumx-rules.index-test.unseen */
+const UNSEEN = 0;
+
+/** @hime5 fumx-rules.index-test.same-pitch */
+const SAME_PITCH = 0;
+
+/** @hime5 fumx-rules.index-test.same-class */
+const SAME_CLASS = 0;
+
+/** @hime5 fumx-rules.index-test.opening-token */
+const OPENING_TOKEN = 0;
+
+/** @hime5 fumx-rules.index-test.on-the-beat */
+const ON_THE_BEAT = 0;
+
+/** @hime5 fumx-rules.index-test.no-voices */
+const NO_VOICES = 0;
+
+/** @hime5 fumx-rules.index-test.no-steps */
+const NO_STEPS = 0;
+
+/** @hime5 fumx-rules.index-test.no-length */
+const NO_LENGTH = 0;
+
+/** @hime5 fumx-rules.index-test.lowest-step */
+const LOWEST_STEP = 0;
+
+/** @hime5 fumx-rules.index-test.lowest-class */
+const LOWEST_CLASS = 0;
+
+/** @hime5 fumx-rules.index-test.letter-start */
+const LETTER_START = 0;
+
+/** @hime5 fumx-rules.index-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx-rules.index-test.unison-classes */
+const UNISON_CLASSES = 1;
+
+/** @hime5 fumx-rules.index-test.step-back */
+const STEP_BACK = 1;
+
+/** @hime5 fumx-rules.index-test.step-ahead */
+const STEP_AHEAD = 1;
+
+/** @hime5 fumx-rules.index-test.steady-tempos */
+const STEADY_TEMPOS = 1;
+
+/** @hime5 fumx-rules.index-test.shortest-context */
+const SHORTEST_CONTEXT = 1;
+
+/** @hime5 fumx-rules.index-test.semitone */
+const SEMITONE = 1;
+
+/** @hime5 fumx-rules.index-test.one-voice */
+const ONE_VOICE = 1;
+
+/** @hime5 fumx-rules.index-test.octave-length */
+const OCTAVE_LENGTH = 1;
+
+/** @hime5 fumx-rules.index-test.octaves-below-zero */
+const OCTAVES_BELOW_ZERO = 1;
+
+/** @hime5 fumx-rules.index-test.letter-length */
+const LETTER_LENGTH = 1;
+
+/** @hime5 fumx-rules.index-test.first-place */
+const FIRST_PLACE = 1;
+
+/** @hime5 fumx-rules.index-test.fewest-parts */
+const FEWEST_PARTS = 1;
+
+/** @hime5 fumx-rules.index-test.closest-match */
+const CLOSEST_MATCH = 1;
+
+/** @hime5 fumx-rules.index-test.chord-a-bar */
+const CHORD_A_BAR = 1;
+
+/** @hime5 fumx-rules.index-test.bracket-length */
+const BRACKET_LENGTH = 1;
 
 /** @hime5 fumx-rules.index-test.halves */
 const HALVES = 2;
 
 /** @hime5 fumx-rules.index-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx-rules.index-test.whole */
 const WHOLE = 32;
@@ -156,23 +235,6 @@ const CLASHES: Readonly<Record<string, string>> = { "1": "minor 2nd", "13": "min
 
 /** @hime5 fumx-rules.index-test.dominant */
 const DOMINANT = { third: 4, seventh: 10 };
-
-/** @hime5 fumx-rules.index-test.lowest-notes */
-const LOWEST_NOTES: Readonly<Record<string, string>> = {
-  "1": "E3",
-  "2": "Eb3",
-  "3": "C3",
-  "4": "Bb2",
-  "5": "Bb2",
-  "6": "Bb2",
-  "7": "Bb1",
-  "8": "G2",
-  "9": "F2",
-  "10": "F2",
-  "11": "F2",
-  "13": "E2",
-  "14": "Eb2",
-};
 
 /** @hime5 fumx-rules.index-test.chord-voices */
 const CHORD_VOICES = 3;
@@ -292,8 +354,8 @@ const HABITS = [
 /** @hime5 fumx-rules.index-test.range */
 type Range = readonly [string, string];
 
-/** @hime5 fumx-rules.index-test.item */
-interface Item {
+/** @hime5 fumx-rules.index-test.planned-notes */
+interface PlannedNotes {
   readonly pitches: readonly string[];
   readonly length: number;
 }
@@ -301,7 +363,7 @@ interface Item {
 /** @hime5 fumx-rules.index-test.part */
 interface Part {
   readonly track: string;
-  readonly items: readonly Item[];
+  readonly items: readonly PlannedNotes[];
 }
 
 /** @hime5 fumx-rules.index-test.bar */
@@ -416,10 +478,10 @@ type Facts = typeof FactsSchema.Type;
 type Key = Facts["keys"][number];
 
 const midiOf = (name: string): number => {
-  const step = Str.indexOf(Str.slice(NONE, ONE)(name))(STEPS);
-  const octave = Number(Str.slice(-ONE)(name)) + ONE;
+  const step = Str.indexOf(Str.slice(LETTER_START, LETTER_LENGTH)(name))(STEPS);
+  const octave = Number(Str.slice(-OCTAVE_LENGTH)(name)) + OCTAVES_BELOW_ZERO;
   const shift = Number(Str.includes("#")(name)) - Number(Str.includes("b")(name));
-  return octave * OCTAVE + Option.getOrElse(step, () => NONE) + shift;
+  return octave * OCTAVE + Option.getOrElse(step, () => LOWEST_STEP) + shift;
 };
 
 const classFrom =
@@ -437,25 +499,25 @@ const runsOf = <Value>(
     Arr.fromIterable(values.keys()),
     Arr.filter((index) =>
       pipe(
-        Option.all([Arr.get(values, index - ONE), Arr.get(values, index)]),
+        Option.all([Arr.get(values, index - STEP_BACK), Arr.get(values, index)]),
         Option.match({ onNone: () => true, onSome: ([previous, next]) => breaks(previous, next) }),
       ),
     ),
   );
   return pipe(
     starts,
-    Arr.map((from, index) => values.slice(from, starts[index + ONE])),
+    Arr.map((from, index) => values.slice(from, starts[index + STEP_AHEAD])),
   );
 };
 
-const clippedTo = (whole: number, items: readonly Item[]): readonly Item[] => {
-  const [used, kept] = Arr.mapAccum(items, NONE, (start, item) => {
+const clippedTo = (whole: number, items: readonly PlannedNotes[]): readonly PlannedNotes[] => {
+  const [used, kept] = Arr.mapAccum(items, SONG_START, (start, item) => {
     const length = Math.min(item.length, whole - start);
     return [start + length, { ...item, length }];
   });
   return pipe(
     Arr.append(kept, { pitches: [], length: whole - used }),
-    Arr.filter((item) => item.length > NONE),
+    Arr.filter((item) => item.length > NO_LENGTH),
   );
 };
 
@@ -466,12 +528,12 @@ const headOf = (pitches: readonly string[]): string => {
   return `[${Arr.join(pitches, " ")}]`;
 };
 
-const textOf = ({ pitches, length }: Item): string =>
+const textOf = ({ pitches, length }: PlannedNotes): string =>
   `${headOf(pitches)} ${String(length)}/${String(WHOLE)}`;
 
-const notesOf = (track: string, item: Item, place: Place): readonly Note[] => {
-  const [, notes] = Arr.mapAccum(item.pitches, place.column + ONE, (column, name) => [
-    column + name.length + ONE,
+const notesOf = (track: string, item: PlannedNotes, place: Place): readonly Note[] => {
+  const [, notes] = Arr.mapAccum(item.pitches, place.column + BRACKET_LENGTH, (column, name) => [
+    column + name.length + BRACKET_LENGTH,
     { ...place, track, name, midi: midiOf(name), column, end: place.start + item.length },
   ]);
   return notes;
@@ -480,7 +542,7 @@ const notesOf = (track: string, item: Item, place: Place): readonly Note[] => {
 const writtenPart = ({ track, items }: Part, place: Place): readonly [string, readonly Note[]] => {
   const kept = clippedTo(lengthOf(place.meter), items);
   const prefix = `  ${track}: `;
-  const first = { ...place, column: prefix.length + ONE };
+  const first = { ...place, column: prefix.length + BRACKET_LENGTH };
   const [, notes] = Arr.mapAccum(kept, first, (at, item) => [
     { ...at, column: at.column + textOf(item).length + ", ".length, start: at.start + item.length },
     notesOf(track, item, at),
@@ -495,7 +557,7 @@ const openingOf = ({ meter, tempos, section }: Bar): readonly string[] => {
     Option.match({ onNone: () => "", onSome: (name) => ` section ${name}` }),
   );
   const [first] = tempos;
-  if (tempos.length === ONE) {
+  if (tempos.length === STEADY_TEMPOS) {
     return [`bar meter ${meter} tempo ${String(first)}bpm${named} {`];
   }
   const length = String(lengthOf(meter) / tempos.length);
@@ -507,10 +569,16 @@ const openingOf = ({ meter, tempos, section }: Bar): readonly string[] => {
 };
 
 const scoreOf = (bars: readonly Bar[]): readonly [string, readonly Note[]] => {
-  const first = { line: HEADER.length + ONE, start: NONE };
+  const first = { line: HEADER.length + FIRST_PLACE, start: SONG_START };
   const [, written] = Arr.mapAccum(bars, first, ({ line, start }, bar, index) => {
     const opening = openingOf(bar);
-    const place = { bar: index + ONE, barStart: start, meter: bar.meter, column: ONE, start };
+    const place = {
+      bar: index + FIRST_PLACE,
+      barStart: start,
+      meter: bar.meter,
+      column: FIRST_PLACE,
+      start,
+    };
     const parts = pipe(
       bar.parts,
       Arr.map((part, offset) =>
@@ -576,7 +644,7 @@ const topLineOf = (notes: readonly Note[]): readonly Note[] =>
   pipe(onsetsOf(notes), Arr.map(highestOf), Arr.getSomes);
 
 const followed = <Value>(values: readonly Value[]): readonly (readonly [Value, Value])[] =>
-  Arr.zip(values, Arr.drop(values, ONE));
+  Arr.zip(values, Arr.drop(values, STEP_AHEAD));
 
 const pairsOf = (notes: readonly Note[]): readonly (readonly [Note, Note])[] => {
   const ordered = Arr.sort(notes, byStart);
@@ -608,7 +676,7 @@ const isFlatNinth = (notes: readonly Note[], bottom: Note, top: Note): boolean =
 
 const isCluster = (bottom: Note, top: Note): boolean =>
   bottom.track === top.track &&
-  top.midi - bottom.midi === ONE &&
+  top.midi - bottom.midi === SEMITONE &&
   bottom.midi >= midiOf(CLUSTER_FLOOR);
 
 const clashesIn = (all: readonly Note[]): readonly Finding[] => {
@@ -683,10 +751,10 @@ const crowdAt =
   };
 
 const crowdsIn = ({ bars, limits }: Plan, notes: readonly Note[]): readonly Finding[] => {
-  const [, found] = Arr.mapAccum(bars, NONE, (start, { meter }, index) => {
+  const [, found] = Arr.mapAccum(bars, SONG_START, (start, { meter }, index) => {
     const length = lengthOf(meter);
     const steps = Arr.makeBy(length / LENGTHS.sixteenth, (step) => step * LENGTHS.sixteenth);
-    const crowded = crowdAt(notes, String(index + ONE), limits.crowd);
+    const crowded = crowdAt(notes, String(index + FIRST_PLACE), limits.crowd);
     return [
       start + length,
       pipe(
@@ -700,10 +768,10 @@ const crowdsIn = ({ bars, limits }: Plan, notes: readonly Note[]): readonly Find
 };
 
 const placementOf = (room: number, within: number): Option.Option<string> => {
-  if (room < NONE) {
+  if (room < NO_LENGTH) {
     return Option.some("above");
   }
-  return Option.liftPredicate("just below", () => room > NONE && room <= within);
+  return Option.liftPredicate("just below", () => room > NO_LENGTH && room <= within);
 };
 
 const coveringIn =
@@ -724,14 +792,14 @@ const coveringIn =
 type Voicing = readonly number[];
 
 const doublingsOf = (pitches: Voicing, extra: number): readonly Voicing[] => {
-  if (extra === NONE) {
+  if (extra === NO_VOICES) {
     return [[]];
   }
   return pipe(
     pitches,
     Arr.flatMap((pitch, index) =>
       pipe(
-        doublingsOf(Arr.drop(pitches, index), extra - ONE),
+        doublingsOf(Arr.drop(pitches, index), extra - ONE_VOICE),
         Arr.map((others): Voicing => [pitch, ...others]),
       ),
     ),
@@ -747,7 +815,7 @@ const voicingsOf = (notes: readonly Note[], voices: number): readonly Voicing[] 
     Order.Number,
   );
   return pipe(
-    doublingsOf(pitches, Math.max(NONE, voices - pitches.length)),
+    doublingsOf(pitches, Math.max(NO_VOICES, voices - pitches.length)),
     Arr.map((doubled) => Arr.sort([...pitches, ...doubled], Order.Number)),
   );
 };
@@ -774,7 +842,7 @@ const jumpBetween =
         movesOf(previous, next),
         Arr.filter((move) => move > max),
       ).length;
-      yield* Option.liftPredicate(leaps, () => leaps > NONE && at.start - from.start <= NEARBY);
+      yield* Option.liftPredicate(leaps, () => leaps > NO_STEPS && at.start - from.start <= NEARBY);
       return {
         key: `${String(at.line)}:${String(at.start)}`,
         at,
@@ -811,7 +879,7 @@ const breathlessIn = ({ bars, limits }: Plan, notes: readonly Note[]): readonly 
       runsOf(topLineOf(part), ({ end }, { start }) => seconds(end, start) >= limits.rest),
     ),
     Arr.flatMap((phrase) => {
-      const end = Arr.reduce(phrase, NONE, (latest, note) => Num.max(latest, note.end));
+      const end = Arr.reduce(phrase, SONG_START, (latest, note) => Num.max(latest, note.end));
       return pipe(
         Arr.head(phrase),
         Option.map((at) => ({ at, sung: seconds(at.start, end) })),
@@ -865,17 +933,17 @@ const outOfRangeIn = ({ limits }: Plan, notes: readonly Note[]): readonly Findin
 };
 
 const holdsStep = (shape: string, step: number): boolean =>
-  Str.slice(step, step + ONE)(shape) === HELD;
+  Str.slice(step, step + LETTER_LENGTH)(shape) === HELD;
 
 const isCommonChord = (midis: readonly number[]): boolean => {
-  const classes = pipe(midis, Arr.map(classFrom(NONE)), Arr.dedupe);
+  const classes = pipe(midis, Arr.map(classFrom(LOWEST_CLASS)), Arr.dedupe);
   return (
-    classes.length === ONE ||
+    classes.length === UNISON_CLASSES ||
     pipe(
       Arr.cartesian(classes, Rec.values(COMMON_CHORDS)),
       Arr.some(
         ([root, shape]) =>
-          Str.split(shape, HELD).length - ONE === classes.length &&
+          Str.split(shape, HELD).length - LETTER_LENGTH === classes.length &&
           pipe(
             classes,
             Arr.every((other) => holdsStep(shape, classFrom(root)(other))),
@@ -901,7 +969,9 @@ const belongs =
     );
     const isShared = pipe(
       under,
-      Arr.some(({ track, midi }) => track !== note.track && classFrom(note.midi)(midi) === NONE),
+      Arr.some(
+        ({ track, midi }) => track !== note.track && classFrom(note.midi)(midi) === SAME_CLASS,
+      ),
     );
     const isInScale = Option.match(keyAt(keys, note.bar), {
       onNone: () => true,
@@ -991,7 +1061,7 @@ const parallelsIn = (notes: readonly Note[]): readonly Finding[] => {
     Arr.filter(
       ([from, to]) =>
         from.gap === to.gap &&
-        (to.top.midi - from.top.midi) * (to.bass.midi - from.bass.midi) > NONE,
+        (to.top.midi - from.top.midi) * (to.bass.midi - from.bass.midi) > SAME_PITCH,
     ),
     Arr.flatMap(([from, to]) =>
       pipe(
@@ -1016,7 +1086,7 @@ const unresolvedIn = (notes: readonly Note[]): readonly Finding[] =>
         line,
         Arr.filter(
           (note) =>
-            (note.start - note.barStart) % (STRONG_BEATS[note.meter] ?? WHOLE) === NONE &&
+            (note.start - note.barStart) % (STRONG_BEATS[note.meter] ?? WHOLE) === ON_THE_BEAT &&
             Option.exists(lowestAt(notes, note.start), (bass) =>
               holdsStep(DISSONANCES, classFrom(bass.midi)(note.midi)),
             ),
@@ -1062,7 +1132,7 @@ const tableIn = (trace: readonly Observation[]): Table =>
     trace,
     Arr.map(({ value }) => value),
     Arr.findFirst(Schema.is(TableSchema)),
-    Option.getOrElse((): Table => ({ name: "", order: ONE, transitions: {} })),
+    Option.getOrElse((): Table => ({ name: "", order: SHORTEST_CONTEXT, transitions: {} })),
   );
 
 const noteFindingsOf = (plan: Plan, facts: Facts): Findings => {
@@ -1103,7 +1173,7 @@ const stepsIn = ({ keys, chords }: Facts, notes: readonly Note[]): readonly Step
           at: placeFrom(start),
         }),
         Option.map(({ key, kind, at }) => {
-          const step = classFrom(key.pitchClass + (MAJOR_TONIC[key.mode] ?? NONE))(root);
+          const step = classFrom(key.pitchClass + (MAJOR_TONIC[key.mode] ?? LOWEST_CLASS))(root);
           return { token: `${DEGREES[step] ?? ""}${kind}`, bar, at };
         }),
       ),
@@ -1112,7 +1182,7 @@ const stepsIn = ({ keys, chords }: Facts, notes: readonly Note[]): readonly Step
   );
   return pipe(
     runsOf(steps, (previous, next) => previous.token !== next.token),
-    Arr.flatMap(Arr.take(ONE)),
+    Arr.flatMap(Arr.take(CLOSEST_MATCH)),
   );
 };
 
@@ -1152,7 +1222,7 @@ const changesOf = (steps: readonly Step[], length: number): readonly Change[] =>
     Arr.map((step, index) => ({
       ...step,
       index,
-      context: tokensOf(steps.slice(Math.max(NONE, index - length), index)),
+      context: tokensOf(steps.slice(Math.max(OPENING_TOKEN, index - length), index)),
     })),
     Arr.drop(length),
   );
@@ -1160,7 +1230,7 @@ const changesOf = (steps: readonly Step[], length: number): readonly Change[] =>
 const totalOf = (counts: Counts): number => Num.sumAll(Rec.values(counts));
 
 const shareOf = (counts: Counts, token: string): number =>
-  Option.getOrElse(Rec.get(counts, token), () => NONE) / totalOf(counts);
+  Option.getOrElse(Rec.get(counts, token), () => UNSEEN) / totalOf(counts);
 
 const percentOf = (counts: Counts, token: string): string =>
   `${String(Math.round(shareOf(counts, token) * PERCENT))}%`;
@@ -1176,7 +1246,7 @@ const usualIn = (counts: Counts): string =>
 
 const rareIn = (steps: readonly Step[], table: Table): readonly Finding[] =>
   pipe(
-    Arr.range(ONE, table.order),
+    Arr.range(SHORTEST_CONTEXT, table.order),
     Arr.reverse,
     Arr.flatMap((length) => changesOf(steps, length)),
     Arr.flatMap((change) =>
@@ -1248,7 +1318,7 @@ const spansOf = (bars: readonly Bar[]): readonly Pick<Key, "fromBar" | "toBar">[
       Option.liftPredicate(section, Str.isNonEmpty),
       Option.getOrElse(() => current),
     );
-    return [name, { name, bar: index + ONE }];
+    return [name, { name, bar: index + FIRST_PLACE }];
   });
   return pipe(
     runsOf(named, (previous, next) => previous.name !== next.name),
@@ -1358,16 +1428,16 @@ const barsIn = (octaves: string): Arbitrary<readonly Bar[]> => {
   });
   const part = record({
     track: constantFrom(...Rec.keys(ROLES), "free"),
-    items: array(item, { minLength: ONE, maxLength: MOST.items }),
+    items: array(item, { minLength: FEWEST_PARTS, maxLength: MOST.items }),
   });
   const tempo = constantFrom(...Rec.values(TEMPOS));
   const bar = record({
     meter: constantFrom(...Rec.keys(METERS)),
-    tempos: array(tempo, { minLength: ONE, maxLength: MOST.tempos }),
+    tempos: array(tempo, { minLength: FEWEST_PARTS, maxLength: MOST.tempos }),
     section: constantFrom("", "verse", "chorus"),
     parts: array(part, { maxLength: MOST.parts }),
   });
-  return array(bar, { minLength: ONE, maxLength: MOST.bars });
+  return array(bar, { minLength: FEWEST_PARTS, maxLength: MOST.bars });
 };
 
 /** @hime5 fumx-rules.index-test.register-bars */
@@ -1403,14 +1473,14 @@ const DEFAULTS: Limits = {
   ranges: {},
 };
 
-const chord = (pitches: string, length: number): Item => ({
+const chord = (pitches: string, length: number): PlannedNotes => ({
   pitches: Str.split(pitches, " "),
   length,
 });
 
-const REST: Item = { pitches: [], length: LENGTHS.quarter };
+const REST: PlannedNotes = { pitches: [], length: LENGTHS.quarter };
 
-const plainBar = (parts: Readonly<Record<string, readonly Item[]>>): Bar => ({
+const plainBar = (parts: Readonly<Record<string, readonly PlannedNotes[]>>): Bar => ({
   meter: "4/4",
   tempos: [TEMPOS.fast],
   section: "",
@@ -1421,7 +1491,7 @@ const plainBar = (parts: Readonly<Record<string, readonly Item[]>>): Bar => ({
 });
 
 const pitchAt = (midi: number): string =>
-  `${PITCH_CLASSES[midi % OCTAVE] ?? ""}${String(Math.floor(midi / OCTAVE) - ONE)}`;
+  `${PITCH_CLASSES[midi % OCTAVE] ?? ""}${String(Math.floor(midi / OCTAVE) - OCTAVES_BELOW_ZERO)}`;
 
 /** @hime5 fumx-rules.index-test.lows */
 const LOWS = { min: midiOf("C2"), max: midiOf("C3") };
@@ -1453,9 +1523,9 @@ const planOf = ({ bars, limits, moves: played }: Written): Plan => ({
   limits,
 });
 
-const restOf = (length: number): Item => ({ pitches: [], length });
+const restOf = (length: number): PlannedNotes => ({ pitches: [], length });
 
-const sungAfterSlowBar = (rest: number, items: readonly Item[]): Plan => ({
+const sungAfterSlowBar = (rest: number, items: readonly PlannedNotes[]): Plan => ({
   limits: { ...DEFAULTS, seconds: SECONDS.short, rest },
   bars: [
     { ...plainBar({}), tempos: [TEMPOS.slow] },
@@ -1600,9 +1670,9 @@ oracleProperty({
 
 const barsOf = ({ tonic, phrases, perBar }: Phrases): readonly Bar[] => {
   const length = WHOLE / perBar;
-  const playedOn = (root: number, shape: string): Item => ({
+  const playedOn = (root: number, shape: string): PlannedNotes => ({
     pitches: pipe(
-      Arr.range(NONE, OCTAVE - ONE),
+      Arr.range(LOWEST_CLASS, OCTAVE - SEMITONE),
       Arr.filter((step) => holdsStep(shape, step)),
       Arr.map((step) => pitchAt(root + step)),
     ),
@@ -1680,8 +1750,8 @@ oracleProperty({
   histories: {
     arbitrary: record({
       tonic: constantFrom(...PITCH_CLASSES),
-      phrases: array(phrase, { minLength: ONE, maxLength: MOST.phrases }),
-      perBar: constantFrom(ONE, HALVES),
+      phrases: array(phrase, { minLength: FEWEST_PARTS, maxLength: MOST.phrases }),
+      perBar: constantFrom(CHORD_A_BAR, HALVES),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -1695,11 +1765,11 @@ oracleProperty({
     fixed: [
       {
         name: "a named progression in a key with flats, then its tonic",
-        history: { tonic: "Eb", phrases: ["IV V IIIm VIm", "I"], perBar: ONE },
+        history: { tonic: "Eb", phrases: ["IV V IIIm VIm", "I"], perBar: CHORD_A_BAR },
       },
       {
         name: "sevenths in the place of the triads of a named progression",
-        history: { tonic: "A", phrases: ["IIm7", "V7", "I"], perBar: ONE },
+        history: { tonic: "A", phrases: ["IIm7", "V7", "I"], perBar: CHORD_A_BAR },
       },
       {
         name: "two chords a bar that leave every habit",

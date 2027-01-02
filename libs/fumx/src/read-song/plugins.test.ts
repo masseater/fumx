@@ -12,14 +12,26 @@ const PATH = "/song.fumx";
 /** @hime5 fumx.read-song.plugins-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.plugins-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.plugins-test.no-issues */
+const NO_ISSUES = 0;
 
-/** @hime5 fumx.read-song.plugins-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.plugins-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.plugins-test.separator */
+const SEPARATOR = 1;
+
+/** @hime5 fumx.read-song.plugins-test.reported-issues */
+const REPORTED_ISSUES = 1;
+
+/** @hime5 fumx.read-song.plugins-test.first-column */
+const FIRST_COLUMN = 1;
+
+/** @hime5 fumx.read-song.plugins-test.closing-line */
+const CLOSING_LINE = 1;
 
 /** @hime5 fumx.read-song.plugins-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.plugins-test.most */
 const MOST = { params: 4 };
@@ -155,7 +167,7 @@ const declaredIssues = (params: readonly Param[]): readonly Issue[] =>
     Arr.filter(({ param }) => param.hasDefault && param.fallback.type !== param.literal.type),
     Arr.map(({ param, line }) => ({
       line,
-      column: Str.length(declared(param)) - Str.length(param.fallback.text) + ONE,
+      column: Str.length(declared(param)) - Str.length(param.fallback.text) + FIRST_COLUMN,
       message: refusal(param.name, param.literal, param.fallback),
     })),
   );
@@ -174,16 +186,16 @@ const isAmong = (given: readonly Given[], name: string): boolean =>
 
 const columnOf = (used: string): number => {
   const [before] = Str.split(lineOf(used), "USE");
-  return before.length + ONE;
+  return before.length + FIRST_COLUMN;
 };
 
 const givenIssues = ({ params, given, place }: History): readonly Issue[] => {
-  const line = FIRST_PARAM + params.length + ONE;
+  const line = FIRST_PARAM + params.length + CLOSING_LINE;
   return pipe(
     given,
     Arr.flatMap((one, index) => {
       const before = Arr.take(given, index);
-      const column = columnOf(place) + Str.length(usageOf(before)) + ONE;
+      const column = columnOf(place) + Str.length(usageOf(before)) + SEPARATOR;
       const param = paramNamed(params, one.name);
       if (Option.isNone(param) || isAmong(before, one.name)) {
         return [{ line, column, message: `tool の ${one.name} は無いか、2 回渡しています` }];
@@ -194,7 +206,7 @@ const givenIssues = ({ params, given, place }: History): readonly Issue[] => {
       return [
         {
           line,
-          column: column + Str.length(one.name) + ONE,
+          column: column + Str.length(one.name) + SEPARATOR,
           message: refusal(one.name, param.value.literal, one.literal),
         },
       ];
@@ -207,7 +219,7 @@ const missingIssues = ({ params, given, place }: History): readonly Issue[] =>
     params,
     Arr.filter(({ name, hasDefault }) => !isAmong(given, name) && !hasDefault),
     Arr.map(({ name }) => ({
-      line: FIRST_PARAM + params.length + ONE,
+      line: FIRST_PARAM + params.length + CLOSING_LINE,
       column: columnOf(place),
       message: `${name} を渡します`,
     })),
@@ -337,7 +349,7 @@ const GIVEN: Readonly<Record<string, (drawn: Drawn) => readonly Given[]>> = {
 const drawnUp = ({ params: drawn, hasStray, isReversed, place: where }: Drawing): History => {
   const stray = pipe(
     LITERALS,
-    Arr.take(ONE),
+    Arr.take(REPORTED_ISSUES),
     Arr.filter(() => hasStray),
     Arr.map((literal) => ({ name: "stray", literal })),
   );
@@ -362,7 +374,7 @@ const place = constantFrom(...Rec.keys(PLACES));
 
 oracleProperty({
   id: "fumx.read-song.plugins",
-  owns: ["src/read-song/plugins.ts#pluginUseOf"],
+  owns: ["src/read-song/declare-parts/plugins.ts#pluginUseOf"],
   law: {
     statement:
       "A plugin gets each value it declares once, as given or by default, wherever a song uses it, and a value that is missing, unknown, given twice or of another type is reported at its place",
@@ -383,7 +395,7 @@ oracleProperty({
   resolve: drawnUp,
   model: (history): object => {
     const issues = issuesOf(history);
-    if (issues.length > NONE) {
+    if (issues.length > NO_ISSUES) {
       return { issues };
     }
     return {

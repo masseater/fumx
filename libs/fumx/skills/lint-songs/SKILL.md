@@ -1,6 +1,6 @@
 ---
 name: lint-songs
-description: Use when setting up or tuning the music linter of @r_masseater/fumx for .fumx songs, such as checking a song for notes outside the key, parts outside a singer's range, melody leaps, semitone clashes, parallel fifths or chord changes Bach avoids, choosing and configuring the rules of @r_masseater/fumx-rules under the fumx key in vite.config.ts, turning a rule off or changing its options, excluding drafts, running fumx, reading its findings, and silencing a finding that is intended with a fumx-ignore comment. Not for writing a new rule in TypeScript.
+description: Use when setting up or tuning the music linter of @r_masseater/fumx for .fumx songs, such as checking a song for notes outside the key, parts outside a singer's range, melody leaps, semitone clashes, parallel fifths or chord changes Bach avoids, choosing and configuring the rules of @r_masseater/fumx-rules under the fumx key in vite.config.ts, turning a rule off or changing its options, excluding drafts, running fumx, reading its findings, and allowing a passage that breaks a rule on purpose. Not for writing a new rule in TypeScript.
 ---
 
 # lint-songs
@@ -80,43 +80,21 @@ export default defineConfig({
 });
 ```
 
-### Silence an intended finding in the song
+### Allow a passage that breaks a rule on purpose
 
-Write the directive in a `//` or `/* */` comment, name the rules separated by commas, and give the reason after `--`:
+Turn that one rule off for that one song, and leave the song as it is:
 
-```fumx
-bar {
-  vox:  F5 1/4, Ab4 1/4, G4 1/2  // fumx-ignore pop/out-of-key -- borrowed from the parallel minor
-}
+```ts
+overrides: [{ files: ["songs/borrowed.fumx"], rules: { "pop/out-of-key": "off" } }],
 ```
 
-- `fumx-ignore` covers the findings on the comment's own line, the last one of a `/* */` over several lines.
-- `fumx-ignore-next-line` covers the findings on the line after the comment.
-- `fumx-ignore-file` covers the whole file, wherever the comment is.
-- `fumx-disable` and `fumx-enable` cover the lines between them.
-
-Without rule names a directive silences every rule. Parse errors (`fumx/parse`) cannot be silenced; fix the song instead.
+No comment in a song silences a finding. Parse errors (`fumx/parse`) cannot be turned off; fix the song instead.
 
 ## Common Mistakes
 
-### HIGH: `fumx-ignore` on the line above the note
+### HIGH: turning a rule off everywhere for one song
 
-Wrong:
-
-```fumx
-  // fumx-ignore pop/out-of-key
-  vox: F5 1/4, Ab4 1/4, G4 1/2
-```
-
-`fumx-ignore` covers only its own line, so the finding stays. Put it at the end of the note's line, or write `fumx-ignore-next-line` above it.
-
-### HIGH: a directive without rule names on a line with other findings
-
-`// fumx-ignore` with no names also hides every other finding on that line, such as a `pop/part-range` finding for another note in the same line. Name the rule.
-
-### HIGH: separating rule names with spaces, or the reason without `--`
-
-`fumx-ignore pop/out-of-key pop/part-range` reads as one unknown name and silences nothing; write `pop/out-of-key, pop/part-range`. The reason starts at a `--` with a space on each side.
+`rules: { "pop/out-of-key": "off" }` for one borrowed note also hides wrong notes in every other song, and `ignores: ["songs/borrowed.fumx"]` hides every other finding of that song. Name the song and the rule in `overrides`.
 
 ### HIGH: naming a rule that no plugin has
 
@@ -136,12 +114,10 @@ Zero findings on a song whose tracks lack `role`, or whose part is `mute`, does 
 
 ## Completion
 
-Run `vp exec fumx` in the directory of the `vite.config.ts`. The task is done when the command loads the key without a failure, every remaining finding is either fixed in the song or silenced with a named rule and a reason, and the exit code is 0.
+Run `vp exec fumx` in the directory of the `vite.config.ts`. The task is done when the command loads the key without a failure, every remaining finding is either fixed in the song or turned off for its song in `overrides`, and the exit code is 0.
 
 ## 出典
 
 - [the linter](../../src/linter.ts)
 - [the check of one song](../../src/lint.ts)
-- [suppression comments](../../src/suppressions.ts)
 - [lint tests](../../src/lint.boundary.test.ts)
-- [suppression tests](../../src/suppressions.boundary.test.ts)

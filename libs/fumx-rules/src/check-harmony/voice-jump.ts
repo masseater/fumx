@@ -1,5 +1,5 @@
 import { defineRule } from "@r_masseater/fumx";
-import { ticksPerWhole } from "@r_masseater/fumx/song";
+import { roles, ticksPerWhole } from "@r_masseater/fumx/song";
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { Note, VoiceLeading } from "tonal";
 
@@ -7,6 +7,8 @@ import { numberOr } from "#/rule-options.ts";
 import type { Rule, Sounding } from "#/song-types.ts";
 import { hasRole, neighborsOf, onsetsOf, reporterOf, tracksOf } from "#/voices.ts";
 import type { Onset, Reporter } from "#/voices.ts";
+
+const isHarmony = hasRole([roles().harmony]);
 
 /** @hime5 fumx-rules.voice-jump.major-third */
 const MAJOR_THIRD = 4;
@@ -84,7 +86,7 @@ export const voiceJump: Rule = defineRule({
   options: Options,
   check: (context) => {
     const check = checkChange(reporterOf(context), context.options.max);
-    const harmony = pipe(context.soundings, Arr.filter(hasRole(["harmony"])));
+    const harmony = pipe(context.soundings, Arr.filter(isHarmony));
     for (const track of tracksOf(harmony)) {
       for (const change of neighborsOf(chordsOf(track))) {
         check(change);

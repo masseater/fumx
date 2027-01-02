@@ -5,13 +5,13 @@ import type { From } from "#/from.ts";
 import { controllerKeyOf } from "#/timeline/index.ts";
 import type { TimelineControl, Unwritten } from "#/timeline/index.ts";
 
-import { isPlayableMeter } from "./check-events.ts";
+import { isPlayableMeter } from "./playable-meter.ts";
 
-/** @hime5 fumx.midi-unwritten.none */
-const NONE = 0;
+/** @hime5 fumx.midi-unwritten.no-duration */
+const NO_DURATION = 0;
 
-/** @hime5 fumx.midi-unwritten.next */
-const NEXT = 1;
+/** @hime5 fumx.midi-unwritten.control-step */
+const CONTROL_STEP = 1;
 
 /** @hime5 fumx.midi-unwritten.parameter-selectors */
 const PARAMETER_SELECTORS = { minimum: 98, maximum: 101 } as const;
@@ -34,7 +34,7 @@ const WRITTEN: ReadonlySet<string> = new Set([
 
 const isWritten = Match.type<MidiEvent>().pipe(
   Match.discriminators("type")({
-    setTempo: (tempo) => tempo.microsecondsPerBeat > NONE,
+    setTempo: (tempo) => tempo.microsecondsPerBeat > NO_DURATION,
     timeSignature: isPlayableMeter,
   }),
   Match.orElse((other) => WRITTEN.has(other.type)),
@@ -57,7 +57,7 @@ const isReplaced = (control: TimelineControl, next: TimelineControl): boolean =>
 const replacedOf: From<readonly TimelineControl[], number> = (controls) =>
   Arr.countBy(controls, (control, index) =>
     pipe(
-      Arr.get(controls, index + NEXT),
+      Arr.get(controls, index + CONTROL_STEP),
       Option.exists((next) => isReplaced(control, next)),
     ),
   );

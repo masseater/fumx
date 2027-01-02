@@ -1,4 +1,4 @@
-import { chordsOf, firstIndexIn } from "@r_masseater/fumx/song";
+import { chordsOf, firstIndexIn, modes } from "@r_masseater/fumx/song";
 import { Array as Arr, Function as Func, Option, Record as Rec, String as Str, pipe } from "effect";
 import { Chord, Note } from "tonal";
 
@@ -47,8 +47,8 @@ const TRIADS: Readonly<Record<string, string>> = {
 /** @hime5 fumx-rules.degrees.relative-major-offset */
 const RELATIVE_MAJOR = 3;
 
-/** @hime5 fumx-rules.degrees.previous-offset */
-const FIRST = 1;
+/** @hime5 fumx-rules.degrees.tonic-degree */
+const TONIC_DEGREE = 1;
 
 /** @hime5 fumx-rules.degrees.step */
 export interface Step {
@@ -65,7 +65,7 @@ const kindOf = (type: string, quality: string): Option.Option<string> =>
   );
 
 const majorTonicOf = (key: Pick<KeySpan, "mode" | "pitchClass">): number => {
-  if (key.mode === "minor") {
+  if (key.mode === modes().minor) {
     return key.pitchClass + RELATIVE_MAJOR;
   }
   return key.pitchClass;
@@ -135,7 +135,7 @@ const stepOf =
 
 const isNewChord = (step: Step, index: number, steps: readonly Step[]): boolean =>
   !pipe(
-    Arr.get(steps, index - FIRST),
+    Arr.get(steps, index - TONIC_DEGREE),
     Option.exists((previous) => previous.token === step.token),
   );
 

@@ -10,16 +10,22 @@ import {
 } from "effect";
 import { Csv } from "effect/encoding";
 
-import { sortedRecord } from "#/sorted-record.ts";
 import type { StyleTable } from "#/style-table.ts";
 
-import { tokensOf } from "./chordonomicon.ts";
+import { tokenReader } from "./chordonomicon.ts";
+import { sortedRecord } from "./sorted-record.ts";
 
-/** @hime5 fumx-rules.genre-tables.one */
-const ONE = 1;
+/** @hime5 fumx-rules.genre-tables.one-time */
+const ONE_TIME = 1;
 
-/** @hime5 fumx-rules.genre-tables.none */
-const NONE = 0;
+/** @hime5 fumx-rules.genre-tables.starting-tokens */
+const STARTING_TOKENS = 1;
+
+/** @hime5 fumx-rules.genre-tables.shortest-context */
+const SHORTEST_CONTEXT = 1;
+
+/** @hime5 fumx-rules.genre-tables.unseen */
+const UNSEEN = 0;
 
 /** @hime5 fumx-rules.genre-tables.all-genres */
 const ALL = "all";
@@ -84,12 +90,12 @@ const counterOf = (limits: TableLimits): Counter => {
   const counts = new Map<string, Map<string, Map<string, Cell>>>();
   const add = (genre: string, tokens: readonly string[]): void => {
     const contexts = counts.getOrInsertComputed(genre, () => new Map());
-    for (const index of Arr.drop(Arr.fromIterable(tokens.keys()), ONE)) {
+    for (const index of Arr.drop(Arr.fromIterable(tokens.keys()), STARTING_TOKENS)) {
       const next = Arr.getUnsafe(tokens, index);
-      for (const length of Arr.range(ONE, Math.min(limits.order, index))) {
+      for (const length of Arr.range(SHORTEST_CONTEXT, Math.min(limits.order, index))) {
         const context = Arr.join(tokens.slice(index - length, index), " ");
         const following = contexts.getOrInsertComputed(context, () => new Map());
-        following.getOrInsertComputed(next, () => ({ count: NONE })).count += ONE;
+        following.getOrInsertComputed(next, () => ({ count: UNSEEN })).count += ONE_TIME;
       }
     }
   };
@@ -134,6 +140,7 @@ export const genreTablesOf = Effect.fn(function* genreTablesOf<Failure>(
   limits: TableLimits,
 ) {
   const counter = counterOf(limits);
+  const tokensOf = tokenReader();
   const record = (row: Readonly<Record<string, string>>): void => {
     const tokens = tokensOf(
       pipe(
@@ -153,10 +160,10 @@ export const genreTablesOf = Effect.fn(function* genreTablesOf<Failure>(
     Stream.pipeThroughChannel(Csv.decode({ headers: true })),
     Stream.mapError((cause) => UnreadableCorpus.make({ message: String(cause) })),
     Stream.runFold(
-      () => NONE,
+      () => UNSEEN,
       (seen: number, row: Readonly<Record<string, string>>): number => {
         record(row);
-        return seen + ONE;
+        return seen + ONE_TIME;
       },
     ),
   );

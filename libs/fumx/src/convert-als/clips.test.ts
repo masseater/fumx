@@ -9,14 +9,26 @@ import type { AlsClip } from "./live-set.ts";
 /** @hime5 fumx.convert-als.clips-test.runs */
 const RUNS = 200;
 
-/** @hime5 fumx.convert-als.clips-test.none */
-const NONE = 0;
+/** @hime5 fumx.convert-als.clips-test.no-length */
+const NO_LENGTH = 0;
 
-/** @hime5 fumx.convert-als.clips-test.one */
-const ONE = 1;
+/** @hime5 fumx.convert-als.clips-test.no-notes */
+const NO_NOTES = 0;
+
+/** @hime5 fumx.convert-als.clips-test.clip-start */
+const CLIP_START = 0;
+
+/** @hime5 fumx.convert-als.clips-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.convert-als.clips-test.shortest-note */
+const SHORTEST_NOTE = 1;
+
+/** @hime5 fumx.convert-als.clips-test.end-step */
+const END_STEP = 1;
 
 /** @hime5 fumx.convert-als.clips-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.convert-als.clips-test.most */
 const MOST = { notes: 8, rare: 8 };
@@ -71,7 +83,7 @@ interface Sounding {
 }
 
 /** @hime5 fumx.convert-als.clips-test.tenths-arbitrary */
-const tenths = oneof(integer({ min: 1, max: 1270 }), constantFrom(NONE));
+const tenths = oneof(integer({ min: 1, max: 1270 }), constantFrom(CLIP_START));
 
 /** @hime5 fumx.convert-als.clips-test.mostly */
 const mostly = oneof({ arbitrary: constantFrom(true), weight: MOST.rare }, constantFrom(false));
@@ -104,7 +116,7 @@ const lengths = oneof({ arbitrary: integer({ min: 0, max: 40 }), weight: 40 }, c
 /** @hime5 fumx.convert-als.clips-test.loop-lengths */
 const loopLengths = oneof(
   { arbitrary: integer({ min: 1, max: 12 }), weight: MOST.rare },
-  constantFrom(NONE),
+  constantFrom(NO_LENGTH),
 );
 
 const clips: Arbitrary<Clip> = record({
@@ -118,7 +130,7 @@ const clips: Arbitrary<Clip> = record({
   notes,
 });
 
-const comesRound = ({ isLooped, loopLength }: Clip): boolean => isLooped && loopLength > NONE;
+const comesRound = ({ isLooped, loopLength }: Clip): boolean => isLooped && loopLength > NO_LENGTH;
 
 const positionAt =
   (clip: Clip) =>
@@ -132,7 +144,7 @@ const positionAt =
 
 const heldIn = (clip: Clip, step: number, note: Note): number =>
   pipe(
-    Arr.makeBy(Math.max(note.length, ONE), (passed) => passed),
+    Arr.makeBy(Math.max(note.length, SHORTEST_NOTE), (passed) => passed),
     Arr.takeWhile(
       (passed) =>
         passed < note.length &&
@@ -146,7 +158,7 @@ const nearest = (value: number): number => Math.floor((value + ROUNDS_UP) / TENT
 const releaseOf = ({ release }: Note): number =>
   pipe(
     release,
-    Option.filter((value) => value !== NONE),
+    Option.filter((value) => value !== NO_LENGTH),
     Option.match({ onNone: () => DEFAULT_RELEASE, onSome: nearest }),
   );
 
@@ -160,7 +172,7 @@ const soundingIn = (clip: Clip): readonly Sounding[] => {
     Arr.sortBy(byPitch),
   );
   return pipe(
-    Arr.makeBy(clip.length + ONE, (step) => step),
+    Arr.makeBy(clip.length + END_STEP, (step) => step),
     Arr.filter((step) => step < clip.length),
     Arr.flatMap((step) =>
       pipe(
@@ -178,7 +190,7 @@ const soundingIn = (clip: Clip): readonly Sounding[] => {
   );
 };
 
-const flagOf = (isSet: boolean): "true" | "false" =>
+const flagOf = (isSet: boolean): AlsClip["Loop"]["LoopOn"]["Value"] =>
   Option.match(
     Option.liftPredicate("true" as const, () => isSet),
     { onNone: () => "false", onSome: (flag) => flag },
@@ -268,7 +280,7 @@ oracleProperty({
   },
   model: soundingIn,
   reached: (clip, _trace, sounding) => {
-    const isPlaying = sounding.length > NONE;
+    const isPlaying = sounding.length > NO_NOTES;
     const isRound = comesRound(clip) && isPlaying;
     const lengthsOf = pipe(
       clip.notes,
@@ -278,8 +290,8 @@ oracleProperty({
       {
         "a loop that comes round": isRound && clip.length > clip.loopLength,
         "a marker outside the loop":
-          isRound && !Num.between(clip.marker, { minimum: NONE, maximum: clip.loopLength }),
-        "a loop without length": clip.isLooped && isPlaying && clip.loopLength === NONE,
+          isRound && !Num.between(clip.marker, { minimum: CLIP_START, maximum: clip.loopLength }),
+        "a loop without length": clip.isLooped && isPlaying && clip.loopLength === NO_LENGTH,
         "a note that is cut": pipe(
           sounding,
           Arr.some(({ length }) => !Arr.contains(lengthsOf, length)),
@@ -290,7 +302,7 @@ oracleProperty({
             clip.notes,
             Arr.some(({ isEnabled }) => !isEnabled),
           ),
-        "a disabled clip": clip.isDisabled && clip.notes.length > NONE,
+        "a disabled clip": clip.isDisabled && clip.notes.length > NO_NOTES,
       },
       Rec.filter(Boolean),
       Rec.keys,

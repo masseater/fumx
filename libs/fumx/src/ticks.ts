@@ -9,8 +9,8 @@ export const ticksPerWhole = (): typeof TICKS_PER_WHOLE => TICKS_PER_WHOLE;
 /** @hime5 fumx.ticks.fraction-pattern */
 const FRACTION = /^(?<numerator>\d+)\/(?<denominator>\d+)$/u;
 
-/** @hime5 fumx.ticks.zero */
-const NONE = 0;
+/** @hime5 fumx.ticks.no-ticks */
+const NO_TICKS = 0;
 
 /** @hime5 fumx.ticks.fraction */
 export interface Fraction {
@@ -19,7 +19,7 @@ export interface Fraction {
 }
 
 const gcdOf = (left: number, right: number): number => {
-  if (right === NONE) {
+  if (right === NO_TICKS) {
     return left;
   }
   return gcdOf(right, left % right);
@@ -38,7 +38,7 @@ export const partsOf = (text: string): Option.Option<Fraction> =>
       numerator: Number(numerator),
       denominator: Number(denominator),
     })),
-    Option.filter(({ denominator }) => denominator > NONE),
+    Option.filter(({ denominator }) => denominator > NO_TICKS),
   );
 
 export const ticksOf = (text: string): Option.Option<number> =>
@@ -49,7 +49,7 @@ export const ticksOf = (text: string): Option.Option<number> =>
   );
 
 export const fractionOf = (ticks: number): string => {
-  if (ticks === NONE) {
+  if (ticks === NO_TICKS) {
     return "0";
   }
   const divisor = gcdOf(ticks, TICKS_PER_WHOLE);

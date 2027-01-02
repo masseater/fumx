@@ -22,14 +22,59 @@ const PATH = "/song.fumx";
 /** @hime5 fumx.read-song.read-song-test.runs */
 const RUNS = 100;
 
-/** @hime5 fumx.read-song.read-song-test.none */
-const NONE = 0;
+/** @hime5 fumx.read-song.read-song-test.song-start */
+const SONG_START = 0;
 
-/** @hime5 fumx.read-song.read-song-test.one */
-const ONE = 1;
+/** @hime5 fumx.read-song.read-song-test.unplaced */
+const UNPLACED = 0;
+
+/** @hime5 fumx.read-song.read-song-test.no-target */
+const NO_TARGET = 0;
+
+/** @hime5 fumx.read-song.read-song-test.no-length */
+const NO_LENGTH = 0;
+
+/** @hime5 fumx.read-song.read-song-test.bare-note */
+const BARE_NOTE = 0;
+
+/** @hime5 fumx.read-song.read-song-test.lowest-height */
+const LOWEST_HEIGHT = 0;
+
+/** @hime5 fumx.read-song.read-song-test.first-piece */
+const FIRST_PIECE = 0;
+
+/** @hime5 fumx.read-song.read-song-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.read-song.read-song-test.whole-term */
+const WHOLE_TERM = 1;
+
+/** @hime5 fumx.read-song.read-song-test.separator */
+const SEPARATOR = 1;
+
+/** @hime5 fumx.read-song.read-song-test.opening-bar */
+const OPENING_BAR = 1;
+
+/** @hime5 fumx.read-song.read-song-test.octaves-below-zero */
+const OCTAVES_BELOW_ZERO = 1;
+
+/** @hime5 fumx.read-song.read-song-test.lone-head */
+const LONE_HEAD = 1;
+
+/** @hime5 fumx.read-song.read-song-test.last-offset */
+const LAST_OFFSET = 1;
+
+/** @hime5 fumx.read-song.read-song-test.full-gate */
+const FULL_GATE = 1;
+
+/** @hime5 fumx.read-song.read-song-test.fewest-inner */
+const FEWEST_INNER = 1;
+
+/** @hime5 fumx.read-song.read-song-test.bar-step */
+const BAR_STEP = 1;
 
 /** @hime5 fumx.read-song.read-song-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.read-song.read-song-test.most */
 const MOST = { bars: 5, shapes: 6, grouped: 5, pitches: 3 };
@@ -61,8 +106,8 @@ const UNSET = "none";
 /** @hime5 fumx.read-song.read-song-test.detail */
 type Detail = Readonly<Record<string, unknown>>;
 
-/** @hime5 fumx.read-song.read-song-test.list */
-type List = "notes" | "hits" | "slices" | "edits" | "controls";
+/** @hime5 fumx.read-song.read-song-test.event-list */
+type EventList = "notes" | "hits" | "slices" | "edits" | "controls";
 
 /** @hime5 fumx.read-song.read-song-test.line */
 interface Line {
@@ -79,12 +124,12 @@ interface Mark {
 
 /** @hime5 fumx.read-song.read-song-test.head */
 interface Head extends Mark {
-  readonly list: List;
+  readonly list: EventList;
   readonly height: number;
 }
 
-/** @hime5 fumx.read-song.read-song-test.value */
-interface Value {
+/** @hime5 fumx.read-song.read-song-test.written-length */
+interface WrittenLength {
   readonly text: string;
   readonly ticks: number;
 }
@@ -100,7 +145,7 @@ interface Shape {
   readonly ratio: string;
   readonly inner: readonly Shape[];
   readonly heads: readonly Head[];
-  readonly value: Value;
+  readonly value: WrittenLength;
   readonly marks: readonly Mark[];
   readonly gate: Gate;
   readonly release: Mark;
@@ -108,7 +153,7 @@ interface Shape {
 
 /** @hime5 fumx.read-song.read-song-test.heard */
 interface Heard {
-  readonly list: List;
+  readonly list: EventList;
   readonly what: string;
   readonly column: number;
   readonly start: number;
@@ -190,7 +235,7 @@ interface Placed {
 
 /** @hime5 fumx.read-song.read-song-test.fact */
 interface Fact {
-  readonly list: List;
+  readonly list: EventList;
   readonly what: string;
   readonly line: number;
   readonly column: number;
@@ -280,7 +325,7 @@ const BENDS: readonly Mark[] = [
 
 const TURNS: readonly Mark[] = [NO_MARK, { text: "reverse", detail: { params: ["reverse"] } }];
 
-const DEFAULTS: Readonly<Record<List, Detail>> = {
+const DEFAULTS: Readonly<Record<EventList, Detail>> = {
   notes: { velocity: 1, release: UNSET, articulation: UNSET, lyric: UNSET, bend: [] },
   hits: { velocity: 1, release: UNSET, bend: [] },
   slices: { velocity: 1, params: [] },
@@ -318,7 +363,7 @@ const TUNINGS = [
 /** @hime5 fumx.read-song.read-song-test.octaves */
 const OCTAVES = pipe(
   Str.split("4 3 -1 9 0 1 2 5 6 7 8", " "),
-  Arr.map((text) => ({ text, start: (Number(text) + ONE) * OCTAVE })),
+  Arr.map((text) => ({ text, start: (Number(text) + OCTAVES_BELOW_ZERO) * OCTAVE })),
 );
 
 const PITCHES: readonly Head[] = pipe(
@@ -335,12 +380,12 @@ const PITCHES: readonly Head[] = pipe(
       detail: { midi, cents },
     };
   }),
-  Arr.filter(({ height }) => Num.between(height, { minimum: NONE, maximum: HIGHEST })),
+  Arr.filter(({ height }) => Num.between(height, { minimum: LOWEST_HEIGHT, maximum: HIGHEST })),
 );
 
 const headOf =
-  (list: List) =>
-  (text: string, detail: Detail): Head => ({ list, text, detail, height: NONE });
+  (list: EventList) =>
+  (text: string, detail: Detail): Head => ({ list, text, detail, height: LOWEST_HEIGHT });
 
 /** @hime5 fumx.read-song.read-song-test.kick */
 const KICK = headOf("hits")("kick", {});
@@ -381,14 +426,14 @@ const RAMPS: readonly Head[] = [
   headOf("controls")("-2st -> 0st", { value: -2, target: 0 }),
 ];
 
-const VALUES: readonly Value[] = pipe(
+const VALUES: readonly WrittenLength[] = pipe(
   Str.split("1/4 1/8 1/16 1/32 3/32 3/16 3/8 1/2 2/8 3/4 1/1 3/2", " "),
   Arr.map((text) => ({ text, ticks: ticksOf(text) })),
 );
 
-const NO_VALUE: Value = { text: "", ticks: NONE };
+const NO_VALUE: WrittenLength = { text: "", ticks: NO_LENGTH };
 
-const NO_TIME: Value = { text: "0/1", ticks: NONE };
+const NO_TIME: WrittenLength = { text: "0/1", ticks: NO_LENGTH };
 
 const RATIOS: Readonly<Record<string, Pick<Bar["meter"], "numerator" | "denominator">>> = {
   "3:2": { numerator: 2, denominator: 3 },
@@ -397,7 +442,7 @@ const RATIOS: Readonly<Record<string, Pick<Bar["meter"], "numerator" | "denomina
 
 const NO_METER: Meter = {
   text: "",
-  length: NONE,
+  length: NO_LENGTH,
   detail: { numerator: 0, denominator: 0, groups: [] },
 };
 
@@ -430,11 +475,11 @@ const steady = (bpm: number): TempoMark => ({
   header: `${String(bpm)}bpm`,
   from: bpm,
   target: bpm,
-  over: NONE,
+  over: NO_LENGTH,
   steps: [],
 });
 
-const NO_TEMPO: TempoMark = { ...steady(NONE), header: "" };
+const NO_TEMPO: TempoMark = { ...steady(NO_TARGET), header: "" };
 
 /** @hime5 fumx.read-song.read-song-test.bpm */
 const BPM = 120;
@@ -457,7 +502,7 @@ const NEW_TEMPOS: readonly TempoMark[] = [
   {
     ...NO_TEMPO,
     steps: [
-      { bpm: BPM, target: NONE },
+      { bpm: BPM, target: NO_TARGET },
       { bpm: SLOW, target: FAST },
     ],
   },
@@ -465,7 +510,7 @@ const NEW_TEMPOS: readonly TempoMark[] = [
     ...NO_TEMPO,
     steps: [
       { bpm: SLOW, target: FAST },
-      { bpm: BPM, target: NONE },
+      { bpm: BPM, target: NO_TARGET },
     ],
   },
 ];
@@ -520,7 +565,10 @@ const NO_MARKS: readonly Mark[] = [];
 const isRest = ({ heads }: Shape): boolean => Arr.isReadonlyArrayEmpty(heads);
 
 const ratioOf = ({ ratio }: Shape): Pick<Bar["meter"], "numerator" | "denominator"> =>
-  Option.getOrElse(Rec.get(RATIOS, ratio), () => ({ numerator: ONE, denominator: ONE }));
+  Option.getOrElse(Rec.get(RATIOS, ratio), () => ({
+    numerator: WHOLE_TERM,
+    denominator: WHOLE_TERM,
+  }));
 
 const lengthOf = (shape: Shape): number => {
   const { numerator, denominator } = ratioOf(shape);
@@ -529,7 +577,7 @@ const lengthOf = (shape: Shape): number => {
 };
 
 const divisorOf = (left: number, right: number): number => {
-  if (right === NONE) {
+  if (right === NO_LENGTH) {
     return left;
   }
   return divisorOf(right, left % right);
@@ -546,7 +594,7 @@ const saidIn = (words: readonly string[]): string =>
 const inOrder = (parts: readonly Written[]): Written => {
   const [[, length], placed] = Arr.mapAccum(
     parts,
-    [NONE, NONE] as readonly [number, number],
+    [NO_LENGTH, NO_LENGTH] as readonly [number, number],
     ([column, start], part) => [
       [column + part.text.length + ", ".length, start + part.length] as const,
       pipe(
@@ -568,10 +616,10 @@ const headsText = (heads: readonly Head[]): string => {
     Arr.map(({ text }) => text),
     Arr.join(" "),
   );
-  if (heads.length === NONE) {
+  if (heads.length === BARE_NOTE) {
     return "rest";
   }
-  if (heads.length === ONE) {
+  if (heads.length === LONE_HEAD) {
     return names;
   }
   return `[${names}]`;
@@ -581,16 +629,16 @@ const heardOf = (shape: Shape, last: number): readonly Heard[] => {
   const { ticks } = shape.value;
   const [, heard] = Arr.mapAccum(
     shape.heads,
-    Math.min(ONE, shape.heads.length - ONE),
+    Math.min(LAST_OFFSET, shape.heads.length - LAST_OFFSET),
     (column, { list, text, detail }) => {
       const details = [...shape.marks, shape.release];
       return [
-        column + text.length + ONE,
+        column + text.length + SEPARATOR,
         {
           list,
           what: text,
           column,
-          start: NONE,
+          start: SONG_START,
           length: ticks,
           sounding: ticks - last + last * shape.gate.share,
           detail: pipe(
@@ -657,7 +705,7 @@ const writtenWhole = (shape: Shape): Written => {
 const writtenPiece =
   (shape: Shape, pieces: readonly Piece[]) =>
   (piece: Piece, index: number): Placed => {
-    const isFirst = index === NONE;
+    const isFirst = index === FIRST_PIECE;
     const lengths = pipe(
       pieces,
       Arr.map(({ length }) => length),
@@ -668,11 +716,11 @@ const writtenPiece =
       Option.getOrElse(() => ""),
     );
     const closed = pipe(
-      Option.liftPredicate("tie", () => index < pieces.length - ONE),
+      Option.liftPredicate("tie", () => index < pieces.length - LAST_OFFSET),
       Option.getOrElse(() => saidIn([shape.gate.text, shape.release.text])),
     );
     const held = { ...shape, value: { ...shape.value, ticks: Num.sumAll(lengths) } };
-    const last = Option.getOrElse(Arr.last(lengths), () => NONE);
+    const last = Option.getOrElse(Arr.last(lengths), () => NO_LENGTH);
     const text = saidIn([headsText(shape.heads), fractionOf(piece.length), opened]);
     if (isRest(shape)) {
       return { frame: piece.frame, written: { text, length: piece.length, heard: [] } };
@@ -700,7 +748,7 @@ const piecesOf = (frames: readonly Frame[], at: number, length: number): readonl
     }),
     Arr.filter(
       (piece) =>
-        piece.length > NONE ||
+        piece.length > NO_LENGTH ||
         (piece.length === length && at < piece.frame.start + piece.frame.length),
     ),
   );
@@ -708,27 +756,31 @@ const piecesOf = (frames: readonly Frame[], at: number, length: number): readonl
 const placedIn =
   (frames: readonly Frame[]) =>
   (line: string, shapes: readonly Shape[]): readonly Placed[] => {
-    const [, placed] = Arr.mapAccum(shapes, NONE, (at, shape): [number, readonly Placed[]] => {
-      const length = lengthOf(shape);
-      const pieces = piecesOf(frames, at, length);
-      const covered = Num.sumAll(
-        pipe(
-          pieces,
-          Arr.map((piece) => piece.length),
-        ),
-      );
-      const whole = pipe(
-        Arr.head(pieces),
-        Option.filter((piece) => piece.length === length),
-      );
-      if (Option.isSome(whole)) {
-        return [at + length, [{ frame: whole.value.frame, written: writtenWhole(shape) }]];
-      }
-      if (shape.ratio === "" && (isRest(shape) || Arr.contains(TIED, line))) {
-        return [at + covered, pipe(pieces, Arr.map(writtenPiece(shape, pieces)))];
-      }
-      return [at, []];
-    });
+    const [, placed] = Arr.mapAccum(
+      shapes,
+      SONG_START,
+      (at, shape): [number, readonly Placed[]] => {
+        const length = lengthOf(shape);
+        const pieces = piecesOf(frames, at, length);
+        const covered = Num.sumAll(
+          pipe(
+            pieces,
+            Arr.map((piece) => piece.length),
+          ),
+        );
+        const whole = pipe(
+          Arr.head(pieces),
+          Option.filter((piece) => piece.length === length),
+        );
+        if (Option.isSome(whole)) {
+          return [at + length, [{ frame: whole.value.frame, written: writtenWhole(shape) }]];
+        }
+        if (shape.ratio === "" && (isRest(shape) || Arr.contains(TIED, line))) {
+          return [at + covered, pipe(pieces, Arr.map(writtenPiece(shape, pieces)))];
+        }
+        return [at, []];
+      },
+    );
     return Arr.flatten(placed);
   };
 
@@ -741,8 +793,12 @@ const writtenLine =
       Arr.map(({ written }) => written),
     );
     const { length } = inOrder(parts);
-    const rest = { text: `rest ${fractionOf(frame.length - length)}`, length: NONE, heard: [] };
-    if (parts.length === NONE) {
+    const rest = {
+      text: `rest ${fractionOf(frame.length - length)}`,
+      length: NO_LENGTH,
+      heard: [],
+    };
+    if (parts.length === BARE_NOTE) {
       return Option.none();
     }
     if (length === frame.length) {
@@ -754,11 +810,11 @@ const writtenLine =
 const framesOf = (bars: readonly BarPlan[]): readonly Frame[] => {
   const [, frames] = Arr.mapAccum(
     bars,
-    { start: NONE, length: NONE, index: ONE },
+    { start: SONG_START, length: NO_LENGTH, index: OPENING_BAR },
     ({ start, length, index }, bar) => {
       const kept = Math.max(bar.meter.length, length * Number(bar.meter.text === ""));
       return [
-        { start: start + kept, length: kept, index: index + ONE },
+        { start: start + kept, length: kept, index: index + BAR_STEP },
         { ...bar, index, start, length: kept },
       ];
     },
@@ -777,7 +833,7 @@ const namedAfter = (word: string, text: string): string => {
 };
 
 const stepText = ({ bpm, target }: TempoStep, length: number): string => {
-  if (target === NONE) {
+  if (target === NO_TARGET) {
     return `${String(bpm)}bpm ${fractionOf(length)}`;
   }
   return `${String(bpm)}bpm -> ${String(target)}bpm ${fractionOf(length)}`;
@@ -815,12 +871,12 @@ const factOf =
       detail: { ...detail, ...heard.detail },
     };
     if (heard.list === "controls") {
-      return { what: track, line: NONE, column: NONE, ...place };
+      return { what: track, line: UNPLACED, column: UNPLACED, ...place };
     }
     return {
       what: `${track} ${heard.what}`,
       line,
-      column: `  ${text}: `.length + heard.column + ONE,
+      column: `  ${text}: `.length + heard.column + SEPARATOR,
       ...place,
     };
   };
@@ -842,7 +898,7 @@ const scoreOf = (plan: Plan): Score => {
       return { line, writtenIn: writtenLine(placedIn(frames)(name, shapes)) };
     }),
   );
-  const [, written] = Arr.mapAccum(frames, HEADER.length + ONE, (at, frame) => {
+  const [, written] = Arr.mapAccum(frames, HEADER.length + SEPARATOR, (at, frame) => {
     const opening = openingOf(frame);
     const played = pipe(
       lines,
@@ -888,11 +944,11 @@ const tempoAt = (frames: readonly Frame[], frame: Frame): Detail => {
   const later = frame.index - own.index;
   const first = pipe(
     Arr.head(steps),
-    Option.filter(() => later === NONE),
+    Option.filter(() => later === NO_TARGET),
   );
   const last = pipe(
     Arr.last(steps),
-    Option.map((step) => step.target + step.bpm * Number(step.target === NONE)),
+    Option.map((step) => step.target + step.bpm * Number(step.target === NO_TARGET)),
     Option.getOrElse(() => target),
   );
   if (Option.isSome(first)) {
@@ -931,7 +987,7 @@ const barFactsOf = (frames: readonly Frame[]): readonly Detail[] =>
             offset: index * length,
             length,
             bpm,
-            target: orUnset(Option.liftPredicate(target, (one) => one > NONE)),
+            target: orUnset(Option.liftPredicate(target, (one) => one > NO_TARGET)),
           };
         }),
       ),
@@ -946,7 +1002,7 @@ type Timed = Pick<
 >;
 
 const heardIn =
-  (list: List) =>
+  (list: EventList) =>
   (what: string, timed: Timed, detail: Detail): Fact => ({
     list,
     what: `${timed.track} ${what}`,
@@ -962,9 +1018,9 @@ const heardIn =
 
 const barStart = ({ bars }: Song, index: number): number =>
   pipe(
-    Arr.get(bars, index - ONE),
+    Arr.get(bars, index - BAR_STEP),
     Option.map(({ start }) => start),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => SONG_START),
   );
 
 const controllerOf = (controller: Control["controller"]): Detail => {
@@ -975,7 +1031,7 @@ const controllerOf = (controller: Control["controller"]): Detail => {
 };
 
 /** @hime5 fumx.read-song.read-song-test.facts */
-type Facts = Readonly<Record<List, readonly unknown[]>> &
+type Facts = Readonly<Record<EventList, readonly unknown[]>> &
   Readonly<{ bars: readonly unknown[]; automations: readonly unknown[] }>;
 
 const barFacts = ({ tempo, tempoSteps, section, mark, ...bar }: Bar): Detail => ({
@@ -1000,7 +1056,7 @@ const noteFact = (note: Note): Fact =>
 const hitFact = (hit: Hit): Fact =>
   heardIn("hits")(
     hit.voice,
-    { ...hit, gate: ONE },
+    { ...hit, gate: FULL_GATE },
     {
       ...Struct.pick(hit, ["velocity", "bend"]),
       release: orUnset(hit.releaseVelocity),
@@ -1010,7 +1066,7 @@ const hitFact = (hit: Hit): Fact =>
 const sliceFact = (slice: Slice): Fact =>
   heardIn("slices")(
     `${slice.sample}.slice(${String(slice.index)})`,
-    { ...slice, gate: ONE },
+    { ...slice, gate: FULL_GATE },
     {
       ...Struct.pick(slice, ["sample", "index", "velocity"]),
       params: pipe(
@@ -1031,7 +1087,7 @@ const editFact = (edit: Edit): Fact => {
   );
   return heardIn("edits")(
     edit.edit,
-    { ...edit, gate: ONE },
+    { ...edit, gate: FULL_GATE },
     {
       every: orUnset(every),
       count: orUnset(count),
@@ -1045,8 +1101,8 @@ const controlFact =
   (control: Control): Fact => ({
     list: "controls",
     what: control.track,
-    line: NONE,
-    column: NONE,
+    line: UNPLACED,
+    column: UNPLACED,
     bar: control.bar,
     offset: control.start - barStart(song, control.bar),
     start: control.start,
@@ -1072,7 +1128,7 @@ const songFactsOf = (song: Song): Facts => ({
 const expectedOf = (plan: Plan): Facts => {
   const frames = framesOf(barsOf(plan));
   const { facts } = scoreOf(plan);
-  const listed = (list: List): readonly Fact[] =>
+  const listed = (list: EventList): readonly Fact[] =>
     pipe(
       facts,
       Arr.filter((fact) => fact.list === list),
@@ -1112,7 +1168,7 @@ const statesOf = (plan: Plan): readonly string[] => {
     {
       "a sound over a bar line": pipe(
         spans,
-        Arr.some((bars) => bars > ONE),
+        Arr.some((bars) => bars > OPENING_BAR),
       ),
       "a sound over three bars": pipe(
         spans,
@@ -1120,7 +1176,7 @@ const statesOf = (plan: Plan): readonly string[] => {
       ),
       "a sound of no length": pipe(
         facts,
-        Arr.some(({ length }) => length === NONE),
+        Arr.some(({ length }) => length === NO_LENGTH),
       ),
       "a chord": says(": [") || says(", ["),
       "a tuplet": says("tuplet"),
@@ -1148,7 +1204,7 @@ const statesOf = (plan: Plan): readonly string[] => {
 
 /** @hime5 fumx.read-song.read-song-test.closing */
 interface Closing {
-  readonly values: Arbitrary<Value>;
+  readonly values: Arbitrary<WrittenLength>;
   readonly gates: Arbitrary<Gate>;
   readonly releases: Arbitrary<Mark>;
 }
@@ -1192,7 +1248,7 @@ const lineOf = (shape: Arbitrary<Shape>): Arbitrary<readonly Shape[]> =>
 const tupletOf = (inner: Arbitrary<Shape>): Arbitrary<Shape> =>
   record({
     ratio: constantFrom(...Rec.keys(RATIOS)),
-    inner: array(inner, { minLength: ONE, maxLength: MOST.grouped }),
+    inner: array(inner, { minLength: FEWEST_INNER, maxLength: MOST.grouped }),
     heads: constantFrom(NO_HEADS),
     value: constantFrom(NO_VALUE),
     marks: unmarked,
@@ -1297,7 +1353,7 @@ oracleProperty({
   histories: {
     arbitrary: record({
       first: barOf(NEW_METERS, NEW_TEMPOS),
-      later: array(following, { maxLength: MOST.bars - ONE }),
+      later: array(following, { maxLength: MOST.bars - OPENING_BAR }),
       lines,
     }),
     runs: RUNS,

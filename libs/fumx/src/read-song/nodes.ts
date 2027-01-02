@@ -1,8 +1,6 @@
-import { Array as Arr, Function as Func, Predicate } from "effect";
-import { AstUtils, isCompositeCstNode } from "langium";
-import type { AstNode, CstNode } from "langium";
-
-import type { From } from "./problem.ts";
+import { Function as Func, Predicate } from "effect";
+import { AstUtils } from "langium";
+import type { AstNode } from "langium";
 
 export const nodesIn = Func.memoize((root: AstNode): readonly AstNode[] => {
   const nodes: AstNode[] = [];
@@ -15,19 +13,3 @@ export const nodesIn = Func.memoize((root: AstNode): readonly AstNode[] => {
   }
   return nodes;
 });
-
-export const tokensIn: From<CstNode, readonly CstNode[]> = (root) => {
-  const tokens: CstNode[] = [];
-  const waiting = [root];
-  let token = waiting.pop();
-  while (Predicate.isNotUndefined(token)) {
-    tokens.push(token);
-    if (isCompositeCstNode(token)) {
-      for (const part of Arr.reverse(token.content)) {
-        waiting.push(part);
-      }
-    }
-    token = waiting.pop();
-  }
-  return tokens;
-};

@@ -18,11 +18,17 @@ import type { Bar, Note, Song, Track } from "./index.ts";
 /** @hime5 fumx.song.native-song-test.runs */
 const RUNS = 200;
 
-/** @hime5 fumx.song.native-song-test.one */
-const ONE = 1;
+/** @hime5 fumx.song.native-song-test.first-seed */
+const FIRST_SEED = 1;
+
+/** @hime5 fumx.song.native-song-test.plain-amount */
+const PLAIN_AMOUNT = 1;
+
+/** @hime5 fumx.song.native-song-test.lone-kind */
+const LONE_KIND = 1;
 
 /** @hime5 fumx.song.native-song-test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [FIRST_SEED];
 
 /** @hime5 fumx.song.native-song-test.most */
 const MOST = { maxLength: 4 };
@@ -97,7 +103,7 @@ const UNREAD_OF_SONG: Omit<Song, "title" | "tracks" | "bars" | "notes"> = {
   ducks: [],
   master: [],
   mix: Option.none(),
-  tailSeconds: Option.some(ONE),
+  tailSeconds: Option.some(PLAIN_AMOUNT),
   hits: [],
   slices: [],
   edits: [],
@@ -114,15 +120,15 @@ const UNREAD_OF_TRACK: Pick<Track, "source" | "fx" | "sends"> = {
 
 /** @hime5 fumx.song.native-song-test.unread-of-bar */
 const UNREAD_OF_BAR: Pick<Bar, "tempo" | "tempoSteps"> = {
-  tempo: { bpm: ONE, ramp: Option.none() },
+  tempo: { bpm: PLAIN_AMOUNT, ramp: Option.none() },
   tempoSteps: [],
 };
 
 /** @hime5 fumx.song.native-song-test.unread-of-note */
 const UNREAD_OF_NOTE = {
-  nudgeMilliseconds: ONE,
-  nudgeSeconds: ONE,
-  releaseVelocity: Option.some(ONE),
+  nudgeMilliseconds: PLAIN_AMOUNT,
+  nudgeSeconds: PLAIN_AMOUNT,
+  releaseVelocity: Option.some(PLAIN_AMOUNT),
   articulation: Option.none(),
   lyric: Option.none(),
   bend: [],
@@ -212,7 +218,7 @@ oracleProperty({
             parts,
             Arr.filter((part) => Arr.isReadonlyArrayNonEmpty(part.notes)),
             Arr.length,
-          ) > ONE,
+          ) > LONE_KIND,
         "two tracks of one name": new Set(names).size < names.length,
       },
       Rec.filter(Boolean),
